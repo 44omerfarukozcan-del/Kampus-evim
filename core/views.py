@@ -69,28 +69,52 @@ def ana_sayfa(request):
     return render(request, 'core/ana_sayfa.html')
 
 def ilanlar_listesi(request):
-    aktif_ilanlar = Ilan.objects.filter(is_active=True).order_by('-olusturulma_tarihi')
-    arama_kelimesi = request.GET.get('q')
-    ilan_turu = request.GET.get('ilan_turu')
-    max_fiyat = request.GET.get('max_fiyat')
+    aktif_ilanlar = Ilan.objects.filter(is_active=True).select_related('kullanici').order_by('-olusturulma_tarihi')
+
+    arama_kelimesi = request.GET.get('q', '').strip()
+    ilan_turu = request.GET.get('ilan_turu', '').strip()
+    max_fiyat = request.GET.get('max_fiyat', '').strip()
+    sigara = request.GET.get('sigara', '').strip()
+    evcil_hayvan = request.GET.get('evcil_hayvan', '').strip()
+    uyku_duzeni = request.GET.get('uyku_duzeni', '').strip()
+    temizlik = request.GET.get('temizlik', '').strip()
 
     if arama_kelimesi:
-        aktif_ilanlar = aktif_ilanlar.filter(baslik__icontains=arama_kelimesi) | aktif_ilanlar.filter(aciklama__icontains=arama_kelimesi)
+        aktif_ilanlar = aktif_ilanlar.filter(
+            Q(baslik__icontains=arama_kelimesi) | Q(aciklama__icontains=arama_kelimesi)
+        )
     if ilan_turu:
         aktif_ilanlar = aktif_ilanlar.filter(ilan_turu=ilan_turu)
     if max_fiyat:
-        aktif_ilanlar = aktif_ilanlar.filter(fiyat__lte=max_fiyat)
+        try:
+            aktif_ilanlar = aktif_ilanlar.filter(fiyat__lte=float(max_fiyat))
+        except ValueError:
+            pass
+    if sigara:
+        aktif_ilanlar = aktif_ilanlar.filter(kullanici__profil__sigara_kullanimi=sigara)
+    if evcil_hayvan:
+        aktif_ilanlar = aktif_ilanlar.filter(kullanici__profil__evcil_hayvan=evcil_hayvan)
+    if uyku_duzeni:
+        aktif_ilanlar = aktif_ilanlar.filter(kullanici__profil__uyku_duzeni=uyku_duzeni)
+    if temizlik:
+        aktif_ilanlar = aktif_ilanlar.filter(kullanici__profil__temizlik_aliskanligi=temizlik)
 
+    ilan_listesi = list(aktif_ilanlar)
+
+    kullanici_profili = None
     if request.user.is_authenticated:
         kullanici_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=request.user)
-        for ilan in aktif_ilanlar:
-            ilan_sahibi_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=ilan.kullanici)
+
+    for ilan in ilan_listesi:
+        ilan_sahibi_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=ilan.kullanici)
+        ilan.sahip_profili = ilan_sahibi_profili
+        if kullanici_profili:
             if ilan.kullanici != request.user:
                 ilan.eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili)
             else:
                 ilan.eslesme_puani = 100
 
-    return render(request, 'core/ilanlar.html', {'ilanlar': aktif_ilanlar})
+    return render(request, 'core/ilanlar.html', {'ilanlar': ilan_listesi})
 
 # --- KAYIT VE DOĞRULAMA ---
 def kayit_ol(request):
@@ -429,3 +453,7 @@ def sohbet_detay(request, kullanici_id):
         'form': form,
         'eslesme_puani': eslesme_puani
     })
+
+
+def gizlilik_politikasi(request):
+    return render(request, 'core/gizlilik_politikasi.html')

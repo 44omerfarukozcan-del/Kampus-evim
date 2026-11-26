@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from . import views 
 
 urlpatterns = [
+    path('gizlilik-politikasi/', views.gizlilik_politikasi, name='gizlilik_politikasi'),
     # ---- TEMEL SAYFALAR ----
     path('', views.ana_sayfa, name='ana_sayfa'),
     path('giris/', views.giris_yap, name='giris_yap'),

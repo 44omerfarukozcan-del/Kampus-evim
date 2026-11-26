@@ -7,11 +7,12 @@
 <!-- ARAMA VE FİLTRELEME ÇUBUĞU -->
 <div class="card shadow-sm border-0 p-4 mb-4">
     <form method="GET" action="{% url 'ilanlar' %}" class="row g-3 align-items-end">
-        <div class="col-md-4">
+        <!-- 1. Satır: Temel Filtreler -->
+        <div class="col-md-5">
             <label class="form-label fw-bold small">Kelime veya Semt Ara</label>
             <input type="text" name="q" class="form-control" placeholder="Örn: Atakum, Balkonlu..." value="{{ request.GET.q }}">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-4">
             <label class="form-label fw-bold small">İlan Türü</label>
             <select name="ilan_turu" class="form-select">
                 <option value="">Tümü</option>
@@ -23,9 +24,49 @@
             <label class="form-label fw-bold small">Maksimum Bütçe (TL)</label>
             <input type="number" name="max_fiyat" class="form-control" placeholder="Örn: 10000" value="{{ request.GET.max_fiyat }}">
         </div>
-        <div class="col-md-2 d-grid gap-2">
-            <button type="submit" class="btn btn-primary fw-bold">Filtrele</button>
-            <a href="{% url 'ilanlar' %}" class="btn btn-outline-secondary btn-sm">Temizle</a>
+
+        <!-- 2. Satır: Yaşam Alışkanlıkları Filtreleri -->
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">🚬 Sigara Kullanımı</label>
+            <select name="sigara" class="form-select">
+                <option value="">Tümü</option>
+                <option value="Hayır" {% if request.GET.sigara == 'Hayır' %}selected{% endif %}>Hayır</option>
+                <option value="Evet" {% if request.GET.sigara == 'Evet' %}selected{% endif %}>Evet</option>
+                <option value="Fark Etmez" {% if request.GET.sigara == 'Fark Etmez' %}selected{% endif %}>Fark Etmez</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">🐾 Evcil Hayvan</label>
+            <select name="evcil_hayvan" class="form-select">
+                <option value="">Tümü</option>
+                <option value="Var / Severim" {% if request.GET.evcil_hayvan == 'Var / Severim' %}selected{% endif %}>Var / Severim</option>
+                <option value="İstemiyorum" {% if request.GET.evcil_hayvan == 'İstemiyorum' %}selected{% endif %}>İstemiyorum</option>
+                <option value="Fark Etmez" {% if request.GET.evcil_hayvan == 'Fark Etmez' %}selected{% endif %}>Fark Etmez</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">🌙 Uyku Düzeni</label>
+            <select name="uyku_duzeni" class="form-select">
+                <option value="">Tümü</option>
+                <option value="Erken Yatarım" {% if request.GET.uyku_duzeni == 'Erken Yatarım' %}selected{% endif %}>Erken Yatarım</option>
+                <option value="Gece Kuşuyum" {% if request.GET.uyku_duzeni == 'Gece Kuşuyum' %}selected{% endif %}>Gece Kuşuyum</option>
+                <option value="Esnek" {% if request.GET.uyku_duzeni == 'Esnek' %}selected{% endif %}>Esnek</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">✨ Temizlik Alışkanlığı</label>
+            <select name="temizlik" class="form-select">
+                <option value="">Tümü</option>
+                <option value="Çok Titizim" {% if request.GET.temizlik == 'Çok Titizim' %}selected{% endif %}>Çok Titizim</option>
+                <option value="Orta / Normal" {% if request.GET.temizlik == 'Orta / Normal' %}selected{% endif %}>Orta / Normal</option>
+                <option value="Rahatım" {% if request.GET.temizlik == 'Rahatım' %}selected{% endif %}>Rahatım</option>
+            </select>
+        </div>
+
+        <!-- Butonlar -->
+        <div class="col-12 d-flex justify-content-end gap-2 pt-2">
+            <a href="{% url 'ilanlar' %}" class="btn btn-outline-secondary px-4">Temizle</a>
+            <button type="submit" class="btn btn-primary fw-bold px-4">🔍 Filtrele</button>
         </div>
     </form>
 </div>
@@ -64,6 +105,15 @@
 
                     <h5 class="card-title fw-bold text-dark mb-1">{{ ilan.baslik }}</h5>
                     <p class="text-muted small mb-2">👤 @{{ ilan.kullanici.username }} • {{ ilan.olusturulma_tarihi|date:"d M Y" }}</p>
+
+                    <!-- YAŞAM ALIŞKANLIKLARI ETİKETLERİ -->
+                    {% if ilan.sahip_profili %}
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <span class="badge bg-light text-dark border">🚬 {{ ilan.sahip_profili.sigara_kullanimi }}</span>
+                        <span class="badge bg-light text-dark border">🐾 {{ ilan.sahip_profili.evcil_hayvan }}</span>
+                        <span class="badge bg-light text-dark border">🌙 {{ ilan.sahip_profili.uyku_duzeni }}</span>
+                    </div>
+                    {% endif %}
                     
                     <p class="card-text text-secondary small flex-grow-1">
                         {{ ilan.aciklama|truncatechars:100 }}
