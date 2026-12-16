@@ -7,7 +7,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
-from django.http import JsonResponse, Http404
+from django.http import JsonResponse, Http404, HttpResponse
 from django.utils import timezone
 from django.urls import reverse
 from .models import (
@@ -679,3 +679,59 @@ def ai_ilan_metni_api(request):
 
     sonuc = ai_ilan_metni_uret(veri)
     return JsonResponse(sonuc)
+
+
+# --- PWA (iPHONE & ANDROID ANA EKRAN UYGULAMASI) ---
+def pwa_manifest(request):
+    manifest = {
+        "name": "KampüsEvim — Güvenli Öğrenci Ev Arkadaşı",
+        "short_name": "KampüsEvim",
+        "description": "Samsun üniversite öğrencileri için .edu.tr ve adli sicil doğrulamalı güvenli ev arkadaşı platformu.",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "portrait-primary",
+        "background_color": "#0f2557",
+        "theme_color": "#0f2557",
+        "lang": "tr",
+        "icons": [
+            {
+                "src": "/media/pwa/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any maskable"
+            },
+            {
+                "src": "/media/pwa/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any maskable"
+            }
+        ]
+    }
+    return HttpResponse(
+        json.dumps(manifest, ensure_ascii=False),
+        content_type="application/manifest+json; charset=utf-8",
+    )
+
+
+def pwa_service_worker(request):
+    sw_js = """
+const CACHE_NAME = 'kampusevim-pwa-v1';
+self.addEventListener('install', (event) => {
+    self.skipWaiting();
+});
+self.addEventListener('activate', (event) => {
+    event.waitUntil(self.clients.claim());
+});
+self.addEventListener('fetch', (event) => {
+    // Her zaman güncel veriyi sunucudan çek (CSRF ve canlı sohbet koruması)
+    if (event.request.method !== 'GET') return;
+    event.respondWith(
+        fetch(event.request).catch(() => caches.match(event.request))
+    );
+});
+""".strip()
+    resp = HttpResponse(sw_js, content_type="application/javascript; charset=utf-8")
+    resp["Service-Worker-Allowed"] = "/"
+    return resp
