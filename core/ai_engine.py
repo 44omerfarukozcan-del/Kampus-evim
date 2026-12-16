@@ -236,7 +236,7 @@ def _kriterleri_cikar(metin):
         kriter['titiz'] = True
     if any(k in norm for k in ['eşyalı', 'esyali']):
         kriter['esyali'] = True
-    if any(k in norm for k in ['fatura dahil', 'faturalar dahil', 'her şey dahil', 'her sey dahil']):
+    if any(k in norm for k in ['fatura dahil', 'faturalar dahil', 'fatıra dahil', 'fatıralar dahil', 'her şey dahil', 'her sey dahil']):
         kriter['faturalar_dahil'] = True
     if any(k in norm for k in ['ucuz', 'ekonomik', 'uygun fiyat', 'en uygun', 'bütçe dostu', 'butce dostu']):
         kriter['ucuz_sirala'] = True
