@@ -309,24 +309,28 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         harita = L.map('ilanlarHaritasi').setView([41.318, 36.295], 11);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        const sokakKatmani = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
-            subdomains: 'abcd',
-            attribution: '&copy; OpenStreetMap &copy; CARTO'
+            attribution: 'Tiles &copy; Esri'
         }).addTo(harita);
+        const uyduKatmani = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri'
+        });
+        L.control.layers({ '🗺️ Sokak Haritası': sokakKatmani, '🛰️ Uydu Görünümü': uyduKatmani }).addTo(harita);
 
         // Samsun Üniversite Kampüsleri (Altın İşaretçiler)
         const kampusler = [
-            { ad: '🎓 Samsun Üniversitesi Canik Kampüsü', lat: 41.2738, lng: 36.3645 },
-            { ad: '🎓 Samsun Üniversitesi Ballıca Kampüsü', lat: 41.4882, lng: 36.0775 },
-            { ad: '🎓 OMÜ Kurupelit Kampüsü', lat: 41.3672, lng: 36.1885 }
+            { ad: '🎓 Samsun Üniversitesi Canik Kampüsü', kisa: '🎓 Canik Kampüsü', lat: 41.2738, lng: 36.3645 },
+            { ad: '🎓 Samsun Üniversitesi Ballıca Kampüsü', kisa: '🎓 Ballıca Kampüsü', lat: 41.4882, lng: 36.0775 },
+            { ad: '🎓 OMÜ Kurupelit Kampüsü', kisa: '🎓 OMÜ Kampüsü', lat: 41.3672, lng: 36.1885 }
         ];
         kampusler.forEach(k => {
             const kampusIcon = L.divIcon({
                 className: 'custom-campus-pin',
-                html: '<div style="background:#f59e0b;color:#0f172a;font-weight:800;padding:4px 9px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #0f2557;box-shadow:0 3px 10px rgba(0,0,0,0.25);">🎓 Kampüs</div>',
-                iconSize: [80, 28],
-                iconAnchor: [40, 14]
+                html: `<div style="display:inline-block;background:#f59e0b;color:#0f172a;font-weight:800;padding:4px 10px;border-radius:999px;font-size:11px;white-space:nowrap;border:2px solid #0f2557;box-shadow:0 3px 10px rgba(0,0,0,0.25);">${k.kisa}</div>`,
+                iconSize: null,
+                iconAnchor: [55, 14]
             });
             L.marker([k.lat, k.lng], { icon: kampusIcon }).addTo(harita).bindPopup(`<strong>${k.ad}</strong>`);
         });
@@ -336,8 +340,8 @@ document.addEventListener('DOMContentLoaded', function() {
         ilanVerisi.forEach(ilan => {
             const fiyatIcon = L.divIcon({
                 className: 'custom-price-pin',
-                html: `<div style="background:#0f2557;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #fbbf24;box-shadow:0 4px 12px rgba(0,0,0,0.3);">${ilan.fiyat.toLocaleString('tr-TR')} ₺</div>`,
-                iconSize: [74, 28],
+                html: `<div style="display:inline-block;background:#0f2557;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #fbbf24;box-shadow:0 4px 12px rgba(0,0,0,0.3);">${ilan.fiyat.toLocaleString('tr-TR')} ₺</div>`,
+                iconSize: null,
                 iconAnchor: [37, 14]
             });
 

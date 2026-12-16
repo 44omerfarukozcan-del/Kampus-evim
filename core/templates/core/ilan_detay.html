@@ -423,15 +423,19 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // CARTO Voyager Harita (403 engeli olmadan net görünüm)
+    // Esri World Street Map + Uydu Görünümü (API anahtarsız, 403 engeli yok)
     const lat = {{ harita_lat|stringformat:"f" }};
     const lng = {{ harita_lng|stringformat:"f" }};
     const map = L.map('detayHaritasi').setView([lat, lng], 14);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    const sokak = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
-        subdomains: 'abcd',
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+        attribution: 'Tiles &copy; Esri'
     }).addTo(map);
+    const uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+    });
+    L.control.layers({ '🗺️ Sokak': sokak, '🛰️ Uydu': uydu }).addTo(map);
 
     const marker = L.marker([lat, lng]).addTo(map);
     marker.bindPopup("<strong>{{ ilan.baslik|escapejs }}</strong><br>📍 {{ ilan.ilce|escapejs }}").openPopup();

@@ -19,6 +19,7 @@ SECRET_KEY = 'django-insecure-kampusevim-gizli-anahtar-12345'
 # 10. HAFTA CANLIYA ALMA AYARLARI (GÜVENLİK İÇİN DEBUG KAPATILDI, TÜM HOSTLARA İZİN VERİLDİ)
 DEBUG = False
 ALLOWED_HOSTS = ['*']
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
 # UYGULAMALAR
 INSTALLED_APPS = [
