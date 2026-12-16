@@ -2,11 +2,10 @@ import json
 import random
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.core.mail import send_mail
-from django.conf import settings
 from django.db.models import Q
 from django.http import JsonResponse, Http404
 from django.utils import timezone
@@ -19,7 +18,10 @@ from .forms import (
     KullaniciKayitFormu, SicilBelgesiForm, ProfilGuncellemeFormu,
     IlanForm, IlanSoruForm, MesajForm, SikayetForm
 )
-from .emails import yeni_mesaj_maili_gonder, yeni_soru_maili_gonder, soru_cevap_maili_gonder
+from .emails import (
+    yeni_mesaj_maili_gonder, yeni_soru_maili_gonder,
+    soru_cevap_maili_gonder, dogrulama_kodu_maili_gonder
+)
 from .ai_engine import ai_sohbet_yanitla, ai_ilan_metni_uret, ai_uyum_ozeti_uret
 
 
@@ -196,18 +198,7 @@ def kayit_ol(request):
 
             KullaniciProfili.objects.get_or_create(kullanici=kullanici)
 
-            mail_gitti = False
-            try:
-                send_mail(
-                    subject='KampüsEvim - E-Posta Doğrulama Kodunuz',
-                    message=f'Merhaba {kullanici.username},\n\nKampüsEvim hesabınızı aktifleştirmek için doğrulama kodunuz: {kod}',
-                    from_email=settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else None,
-                    recipient_list=[kullanici.email],
-                    fail_silently=False,
-                )
-                mail_gitti = True
-            except Exception:
-                pass
+            mail_gitti = dogrulama_kodu_maili_gonder(request, kullanici, kod)
 
             if mail_gitti:
                 request.session['dogrulanacak_kullanici_id'] = kullanici.id
@@ -632,6 +623,24 @@ def sohbet_detay(request, kullanici_id):
 
 def gizlilik_politikasi(request):
     return render(request, 'core/gizlilik_politikasi.html')
+
+
+# --- SMTP HATA KORUMALI ŞİFRE SIFIRLAMA GÖRÜNÜMÜ ---
+class GuvenliPasswordResetView(auth_views.PasswordResetView):
+    template_name = 'core/sifre_sifirla.html'
+    html_email_template_name = 'core/sifre_sifirla_mail.html'
+    subject_template_name = 'core/sifre_sifirla_konu.txt'
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except Exception:
+            messages.warning(
+                self.request,
+                "⚠️ Şifre sıfırlama e-postası şu an sunucu SMTP kısıtlaması nedeniyle gönderilemedi. "
+                "Lütfen destek hattımızla (WhatsApp) iletişime geçin."
+            )
+            return redirect('password_reset')
 
 
 # --- YAPAY ZEKA (KAMPÜSAİ) API ENDPOINTLERİ ---

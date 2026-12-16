@@ -36,10 +36,7 @@ urlpatterns = [
     path('mesajlar/<int:kullanici_id>/', views.sohbet_detay, name='sohbet_detay'),
 
     # ---- ŞİFRE SIFIRLAMA SAYFALARI ----
-    path('sifre-sifirla/', auth_views.PasswordResetView.as_view(
-        template_name='core/sifre_sifirla.html',
-        html_email_template_name='core/sifre_sifirla_mail.html'
-    ), name='password_reset'),
+    path('sifre-sifirla/', views.GuvenliPasswordResetView.as_view(), name='password_reset'),
 
     path('sifre-sifirla/basarili/', auth_views.PasswordResetDoneView.as_view(
         template_name='core/sifre_sifirla_basarili.html'

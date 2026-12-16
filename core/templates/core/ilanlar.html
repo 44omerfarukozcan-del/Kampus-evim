@@ -309,9 +309,10 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         harita = L.map('ilanlarHaritasi').setView([41.318, 36.295], 11);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 18,
-            attribution: '&copy; OpenStreetMap'
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19,
+            subdomains: 'abcd',
+            attribution: '&copy; OpenStreetMap &copy; CARTO'
         }).addTo(harita);
 
         // Samsun Üniversite Kampüsleri (Altın İşaretçiler)

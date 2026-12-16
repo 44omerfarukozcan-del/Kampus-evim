@@ -1,10 +1,12 @@
 {% extends 'core/base.html' %}
+{% block title %}Yeni Şifre Belirle - KampüsEvim{% endblock %}
 {% block content %}
 <style>
-    .auth-form input { display: block; width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 0.375rem; margin-bottom: 1rem; }
+    .auth-form input { display: block; width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 0.5rem; margin-bottom: 1rem; }
     .auth-form label { font-weight: bold; margin-bottom: 0.5rem; color: #333; }
-    .auth-form ul { list-style: none; padding-left: 0; color: #dc3545; font-size: 0.85em; }
-    .auth-form .helptext { font-size: 0.8em; color: #6c757d; display: block; margin-bottom: 15px;}
+    .auth-form ul.errorlist { list-style: none; padding-left: 0; color: #dc3545; font-size: 0.85em; }
+    .auth-form ul:not(.errorlist) { padding-left: 1.2rem; color: #64748b; font-size: 0.82em; }
+    .auth-form .helptext { font-size: 0.8em; color: #64748b; display: block; margin-bottom: 15px;}
 </style>
 <div class="container mt-5 mb-5">
     <div class="row justify-content-center">

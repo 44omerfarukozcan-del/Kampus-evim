@@ -79,12 +79,14 @@
                 {% if fotograflar|length > 1 %}
                     <div class="d-flex gap-2 overflow-auto pb-2 mb-3">
                         {% for foto_url in fotograflar %}
-                            <img src="{{ foto_url }}"
-                                 class="ke-thumb {% if forloop.first %}active{% endif %}"
-                                 data-bs-target="#ilanGaleri"
-                                 data-bs-slide-to="{{ forloop.counter0 }}"
-                                 onclick="document.querySelectorAll('.ke-thumb').forEach(t=>t.classList.remove('active'));this.classList.add('active');"
-                                 alt="Küçük önizleme {{ forloop.counter }}">
+                            <button type="button"
+                                    class="p-0 border-0 bg-transparent js-galeri-thumb"
+                                    data-index="{{ forloop.counter0 }}"
+                                    aria-label="Fotoğraf {{ forloop.counter }}">
+                                <img src="{{ foto_url }}"
+                                     class="ke-thumb {% if forloop.first %}active{% endif %}"
+                                     alt="Küçük önizleme {{ forloop.counter }}">
+                            </button>
                         {% endfor %}
                     </div>
                 {% endif %}
@@ -404,12 +406,31 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Çoklu Fotoğraf Galerisi Senkronizasyonu
+    const galeriEl = document.getElementById('ilanGaleri');
+    if (galeriEl) {
+        const thumbs = document.querySelectorAll('.js-galeri-thumb');
+        thumbs.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const idx = parseInt(this.getAttribute('data-index'), 10);
+                bootstrap.Carousel.getOrCreateInstance(galeriEl).to(idx);
+            });
+        });
+        galeriEl.addEventListener('slid.bs.carousel', function(e) {
+            document.querySelectorAll('.ke-thumb').forEach((img, i) => {
+                img.classList.toggle('active', i === e.to);
+            });
+        });
+    }
+
+    // CARTO Voyager Harita (403 engeli olmadan net görünüm)
     const lat = {{ harita_lat|stringformat:"f" }};
     const lng = {{ harita_lng|stringformat:"f" }};
     const map = L.map('detayHaritasi').setView([lat, lng], 14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '&copy; OpenStreetMap'
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        subdomains: 'abcd',
+        attribution: '&copy; OpenStreetMap &copy; CARTO'
     }).addTo(map);
 
     const marker = L.marker([lat, lng]).addTo(map);

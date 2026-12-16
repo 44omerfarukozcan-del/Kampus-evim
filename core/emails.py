@@ -136,3 +136,18 @@ def sicil_onay_maili_gonder(request, sicil_belgesi):
     }
     konu = "KampüsEvim | Adli Sicil Belgeniz Onaylandı! Artık İlan Verebilirsiniz"
     return _html_mail_gonder(konu, 'core/emails/sicil_onay_mail.html', baglam, kullanici.email)
+
+
+def dogrulama_kodu_maili_gonder(request, kullanici, kod):
+    """Kayıt sırasında 6 haneli doğrulama kodunu şık HTML şablonla gönderir."""
+    if not kullanici or not kullanici.email:
+        return False
+
+    site_url = _site_url_olustur(request, reverse('ana_sayfa'))
+    baglam = {
+        'kullanici': kullanici,
+        'kod': kod,
+        'site_url': site_url,
+    }
+    konu = "KampüsEvim | E-Posta Doğrulama Kodunuz"
+    return _html_mail_gonder(konu, 'core/emails/dogrulama_kodu_mail.html', baglam, kullanici.email)

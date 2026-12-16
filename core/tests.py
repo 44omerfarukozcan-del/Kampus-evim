@@ -258,3 +258,9 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         response = self.client.get(reverse('ilan_detay', args=[self.ilan.id]))
         self.assertEqual(response.status_code, 200)
         self.assertIn('KampüsAI Akıllı İlan Analizi', response.content.decode('utf-8'))
+
+    @patch('django.contrib.auth.forms.PasswordResetForm.save', side_effect=OSError('SMTP blocked'))
+    def test_sifre_sifirla_smtp_hatasinda_500_vermez(self, _mock_save):
+        response = self.client.post(reverse('password_reset'), {'email': self.sahip.email})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('password_reset'))
