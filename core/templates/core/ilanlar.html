@@ -416,6 +416,11 @@ document.addEventListener('DOMContentLoaded', function() {
         btnHarita.classList.replace('btn-primary', 'btn-outline-primary');
         btnHarita.classList.add('bg-white');
     });
+
+    // Ana sayfadaki "Haritada Keşfet" butonundan (?gorunum=harita) gelindiyse haritayı otomatik aç
+    if (new URLSearchParams(window.location.search).get('gorunum') === 'harita') {
+        btnHarita.click();
+    }
 });
 </script>
 {% endblock %}
