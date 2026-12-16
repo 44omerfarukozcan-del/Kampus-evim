@@ -50,7 +50,7 @@ def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=8):
         "contents": [{"role": "user", "parts": [{"text": kullanici_mesaji}]}],
         "generationConfig": {
             "temperature": 0.6,
-            "maxOutputTokens": 450,
+            "maxOutputTokens": 2048,
         },
     }
     veri_bytes = json.dumps(payload).encode('utf-8')
@@ -629,7 +629,10 @@ def ai_uyum_ozeti_uret(ilan, sahip_profili, kullanici=None, kullanici_profili=No
         if kullanici_profili.temizlik_aliskanligi == sahip_profili.temizlik_aliskanligi:
             maddeler.append(f"✅ Temizlik standardınız birebir aynı ({sahip_profili.temizlik_aliskanligi}).")
     else:
-        maddeler.append(f"📍 {ilan.kampus_yakinligi} ulaşımı için konumlandırılmış {ilan.oda_sayisi} ilan.")
+        if ilan.ilan_turu == 'Oda Arayan':
+            maddeler.append(f"📍 {ilan.kampus_yakinligi} ulaşımı için {ilan.oda_sayisi} arayış ilanı.")
+        else:
+            maddeler.append(f"📍 {ilan.kampus_yakinligi} ulaşımına elverişli {ilan.oda_sayisi} daire.")
         if ilan.esya_durumu and ilan.faturalar_dahil:
             maddeler.append("💡 Eşyalı ve faturalar dahil olması ek masraf sürprizini ortadan kaldırır.")
         elif ilan.esya_durumu:

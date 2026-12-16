@@ -6,7 +6,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.http import JsonResponse, Http404, HttpResponse
 from django.utils import timezone
 from django.urls import reverse
@@ -273,7 +273,7 @@ def giris_yap(request):
                     return redirect('eposta_dogrula')
                 login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
                 next_url = request.POST.get('next') or request.GET.get('next')
-                if next_url and next_url.startswith('/'):
+                if next_url and next_url.startswith('/') and not next_url.startswith('//'):
                     return redirect(next_url)
                 return redirect('ana_sayfa')
             else:
@@ -587,6 +587,11 @@ def sikayet_et(request):
 @login_required(login_url='/giris/')
 def mesajlar_kutusu(request):
     mesajlar = Mesaj.objects.filter(Q(gonderen=request.user) | Q(alici=request.user)).select_related('gonderen', 'alici').order_by('-tarih')
+    okunmamis_harita = dict(
+        Mesaj.objects.filter(alici=request.user, okundu=False)
+        .values_list('gonderen_id')
+        .annotate(sayi=Count('id'))
+    )
     konusulan_kisiler = []
     kisi_idleri = set()
 
@@ -596,7 +601,7 @@ def mesajlar_kutusu(request):
             kisi_idleri.add(karsi_taraf.id)
             karsi_taraf.son_mesaj = m.icerik
             karsi_taraf.son_tarih = m.tarih
-            karsi_taraf.okunmamis_var = Mesaj.objects.filter(gonderen=karsi_taraf, alici=request.user, okundu=False).count()
+            karsi_taraf.okunmamis_var = okunmamis_harita.get(karsi_taraf.id, 0)
             konusulan_kisiler.append(karsi_taraf)
 
     return render(request, 'core/mesajlar.html', {

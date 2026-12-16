@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load kampus_extras %}<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
@@ -49,7 +49,7 @@
                                             <a href="{{ ilan_url }}" style="color:#0d6efd; text-decoration:none;">{{ ilan.baslik }}</a>
                                         </div>
                                         <div style="font-size:13px; color:#475569;">
-                                            {{ ilan.ilan_turu }} &bull; {{ ilan.oda_sayisi }} &bull; <strong style="color:#15803d;">{{ ilan.fiyat|floatformat:0 }} ₺ / Ay</strong>
+                                            {{ ilan.ilan_turu }} &bull; {{ ilan.oda_sayisi }} &bull; <strong style="color:#15803d;">{{ ilan.fiyat|tl_format }} ₺ / Ay</strong>
                                         </div>
                                     </td>
                                 </tr>

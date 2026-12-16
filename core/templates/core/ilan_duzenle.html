@@ -26,6 +26,22 @@
             {{ form.enlem }}
             {{ form.boylam }}
 
+            {% if form.errors %}
+                <div class="alert alert-danger border-0 rounded-3 small mb-3">
+                    <strong>⚠️ Lütfen aşağıdaki alanları kontrol edin:</strong>
+                    <ul class="mb-0 mt-1">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
             <div class="row g-3">
                 <div class="col-12">
                     <label class="form-label fw-bold">{{ form.baslik.label }}</label>
