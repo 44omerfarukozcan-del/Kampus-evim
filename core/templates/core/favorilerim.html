@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load kampus_extras %}
 {% block title %}Favori İlanlarım - KampüsEvim{% endblock %}
 
 {% block content %}
@@ -38,7 +39,7 @@
                         </div>
                     {% endif %}
 
-                    <div class="ke-price-overlay">{{ ilan.fiyat|floatformat:0 }} ₺ <small>/ Ay</small></div>
+                    <div class="ke-price-overlay">{{ ilan.fiyat|tl_format }} ₺ <small>/ Ay</small></div>
                 </div>
 
                 <div class="p-4 d-flex flex-column flex-grow-1">

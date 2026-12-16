@@ -14,12 +14,14 @@ if _env_dosyasi.exists():
             os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
 # GÜVENLİK ANAHTARI
-SECRET_KEY = 'django-insecure-kampusevim-gizli-anahtar-12345'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-kampusevim-gizli-anahtar-12345')
 
 # 10. HAFTA CANLIYA ALMA AYARLARI (GÜVENLİK İÇİN DEBUG KAPATILDI, TÜM HOSTLARA İZİN VERİLDİ)
 DEBUG = False
 ALLOWED_HOSTS = ['*']
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SESSION_COOKIE_HTTPONLY = True
+X_FRAME_OPTIONS = 'DENY'
 
 # UYGULAMALAR
 INSTALLED_APPS = [

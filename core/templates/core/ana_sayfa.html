@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load kampus_extras %}
 
 {% block title %}KampüsEvim — Samsun Üniversite Öğrencileri İçin Güvenli Ev Arkadaşı{% endblock %}
 
@@ -245,7 +246,7 @@
                         </div>
 
                         <div class="ke-price-overlay">
-                            {{ ilan.fiyat|floatformat:0 }} ₺ <small>/ Ay</small>
+                            {{ ilan.fiyat|tl_format }} ₺ <small>/ Ay</small>
                         </div>
 
                         {% if ilan.foto_sayisi > 1 %}

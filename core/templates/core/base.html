@@ -34,6 +34,7 @@
             min-height: 100vh;
             background-color: var(--ke-bg);
             color: var(--ke-ink);
+            overflow-x: clip;
         }
         main {
             flex: 1;
@@ -358,6 +359,18 @@
             border-color: #2563eb;
             transform: translateY(-1px);
             color: inherit;
+        }
+        @media (max-width: 576px) {
+            .ke-ai-fab {
+                right: 14px;
+                bottom: 14px;
+                padding: 10px 14px;
+                font-size: 0.84rem;
+            }
+            .ke-ai-panel {
+                right: 14px;
+                bottom: 70px;
+            }
         }
     </style>
 </head>

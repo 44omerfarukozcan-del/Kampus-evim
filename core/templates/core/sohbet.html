@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load kampus_extras %}
 {% block title %}@{{ karsi_taraf.username }} ile Sohbet - KampüsEvim{% endblock %}
 
 {% block content %}
@@ -22,7 +23,7 @@
         {% if ilgili_ilan %}
         <div class="px-3 py-2 bg-light border-bottom d-flex justify-content-between align-items-center small">
             <span>🏠 İlgili İlan: <a href="{% url 'ilan_detay' ilgili_ilan.id %}" class="fw-bold text-decoration-none">{{ ilgili_ilan.baslik }}</a></span>
-            <span class="badge bg-success">{{ ilgili_ilan.fiyat|floatformat:0 }} ₺ / Ay</span>
+            <span class="badge bg-success">{{ ilgili_ilan.fiyat|tl_format }} ₺ / Ay</span>
         </div>
         {% endif %}
 
@@ -154,6 +155,17 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+
+    // Enter ile hızlı gönder (Shift+Enter yeni satır)
+    const mesajKutusuInput = mesajFormu.querySelector('textarea[name="icerik"]');
+    if (mesajKutusuInput) {
+        mesajKutusuInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                mesajFormu.dispatchEvent(new Event('submit', { cancelable: true }));
+            }
+        });
+    }
 
     setInterval(mesajlariGuncelle, 4000);
 });

@@ -2,20 +2,21 @@
 {% block title %}İlanı Sil - KampüsEvim{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow mt-5 border-danger">
-            <div class="card-body text-center p-5">
-                <h1 class="text-danger mb-4">⚠️ Dikkat!</h1>
-                <h5 class="mb-4">"<strong>{{ ilan.baslik }}</strong>" başlıklı ilanınızı tamamen silmek üzeresiniz.</h5>
-                <p class="text-muted mb-4">Bu işlem geri alınamaz. İlanınız yayından kalkacak ve kalıcı olarak silinecektir.</p>
-                
-                <form method="POST">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger btn-lg px-4 me-2">Evet, İlanı Sil</button>
-                    <a href="/profil/" class="btn btn-secondary btn-lg px-4">Vazgeç</a>
-                </form>
-            </div>
+<div class="row justify-content-center my-5">
+    <div class="col-md-7 col-lg-6">
+        <div class="ke-card border-danger border-opacity-25 p-4 p-md-5 text-center">
+            <div class="display-4 text-danger mb-3"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <h4 class="fw-bold mb-3">İlanı Silmek Üzeresiniz</h4>
+            <p class="mb-2">"<strong>{{ ilan.baslik }}</strong>" başlıklı ilanınız yayından kaldırılacak ve kalıcı olarak silinecektir.</p>
+            <p class="text-muted small mb-4">Bu işlem geri alınamaz.</p>
+
+            <form method="POST" class="d-flex justify-content-center gap-2 flex-wrap">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger fw-bold px-4 py-2 rounded-3">
+                    <i class="bi bi-trash3-fill me-1"></i>Evet, Kalıcı Olarak Sil
+                </button>
+                <a href="{% url 'profil' %}" class="btn btn-outline-secondary fw-bold px-4 py-2 rounded-3">Vazgeç</a>
+            </form>
         </div>
     </div>
 </div>

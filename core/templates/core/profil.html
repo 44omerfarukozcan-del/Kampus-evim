@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load kampus_extras %}
 {% block title %}Profilim - KampüsEvim{% endblock %}
 
 {% block content %}
@@ -102,7 +103,7 @@
                             <div class="d-flex flex-wrap gap-1 align-items-center">
                                 <span class="badge bg-primary bg-opacity-10 text-primary">{{ ilan.ilce }}</span>
                                 <span class="badge bg-light text-dark border">{{ ilan.oda_sayisi }}</span>
-                                <span class="fw-bold text-success ms-1">{{ ilan.fiyat|floatformat:0 }} ₺/Ay</span>
+                                <span class="fw-bold text-success ms-1">{{ ilan.fiyat|tl_format }} ₺/Ay</span>
                                 {% if not ilan.is_active %}<span class="badge bg-danger">Pasif</span>{% endif %}
                             </div>
                         </div>

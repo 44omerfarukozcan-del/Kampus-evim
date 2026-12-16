@@ -322,6 +322,13 @@ def profil_sayfasi(request):
     })
 
 
+def _gecerli_gorsel_mi(dosya):
+    if not dosya:
+        return False
+    icerik_tipi = getattr(dosya, 'content_type', '') or ''
+    return icerik_tipi.startswith('image/') and dosya.size <= 6 * 1024 * 1024
+
+
 # --- İLAN YÖNETİMİ (ÇOKLU FOTOĞRAF & HARİTA KONUMLU) ---
 @login_required(login_url='/giris/')
 def ilan_ekle(request):
@@ -343,7 +350,8 @@ def ilan_ekle(request):
             ilan.save()
 
             for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
-                IlanFotograf.objects.create(ilan=ilan, resim=ek_foto)
+                if _gecerli_gorsel_mi(ek_foto):
+                    IlanFotograf.objects.create(ilan=ilan, resim=ek_foto)
 
             messages.success(request, "🎉 İlanınız başarıyla yayınlandı!")
             return redirect('ilan_detay', id=ilan.id)
@@ -441,7 +449,8 @@ def ilan_duzenle(request, id):
         if form.is_valid():
             guncel_ilan = form.save()
             for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
-                IlanFotograf.objects.create(ilan=guncel_ilan, resim=ek_foto)
+                if _gecerli_gorsel_mi(ek_foto):
+                    IlanFotograf.objects.create(ilan=guncel_ilan, resim=ek_foto)
             messages.success(request, "✅ İlanınız güncellendi.")
             return redirect('ilan_detay', id=guncel_ilan.id)
     else:
