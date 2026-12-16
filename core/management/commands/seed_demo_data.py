@@ -210,8 +210,8 @@ ILANLAR = [
         'faturalar_dahil': False,
         'enlem': 41.2785,
         'boylam': 36.3560,
-        'kapak': 'ilan_resimleri/demo_08.jpg',
-        'galeri': ['ilan_resimleri/demo_14.jpg'],
+        'kapak': '',
+        'galeri': [],
         'aciklama': (
             "Samsun Üniversitesi Bilgisayar Mühendisliği 2. sınıf öğrencisiyim. Canik Kampüsü'ne kolay ulaşabileceğim "
             "Canik veya İlkadım civarında tek kişilik oda arıyorum.\n\n"
@@ -319,8 +319,8 @@ ILANLAR = [
         'faturalar_dahil': False,
         'enlem': 41.3335,
         'boylam': 36.2632,
-        'kapak': 'ilan_resimleri/demo_13.jpg',
-        'galeri': ['ilan_resimleri/demo_05.jpg'],
+        'kapak': '',
+        'galeri': [],
         'aciklama': (
             "Atakum sahil veya tramvay hattı üzerinde, düzenli ve temiz bir evde tek kişilik oda arıyorum. "
             "Psikoloji öğrencisiyim, adli sicil belgem onaylıdır.\n\n"
@@ -439,11 +439,14 @@ class Command(BaseCommand):
             if created:
                 olusturulan += 1
 
-            # Çoklu galeri fotoğrafları (tekrarsız)
-            mevcut_galeri = set(ilan.ek_fotograflar.values_list('resim', flat=True))
-            for foto_yolu in veri['galeri']:
-                if foto_yolu not in mevcut_galeri:
-                    IlanFotograf.objects.create(ilan=ilan, resim=foto_yolu)
+            # Çoklu galeri fotoğrafları (Oda Arayan için temizle, Ev Arkadaşı Arayan için ekle)
+            if veri['ilan_turu'] == 'Oda Arayan':
+                ilan.ek_fotograflar.all().delete()
+            else:
+                mevcut_galeri = set(ilan.ek_fotograflar.values_list('resim', flat=True))
+                for foto_yolu in veri['galeri']:
+                    if foto_yolu not in mevcut_galeri:
+                        IlanFotograf.objects.create(ilan=ilan, resim=foto_yolu)
 
             # Örnek soru-cevap
             if veri['soru']:

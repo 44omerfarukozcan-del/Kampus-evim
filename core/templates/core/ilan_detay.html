@@ -55,8 +55,22 @@
     <!-- SOL SÜTUN: ÇOKLU FOTOĞRAF GALERİSİ, ÖZELLİKLER, HARİTA, SORU-CEVAP -->
     <div class="col-lg-8">
         <div class="ke-card p-3 p-md-4 mb-4">
-            <!-- ÇOKLU FOTOĞRAF GALERİSİ (CAROUSEL) -->
-            {% if fotograflar %}
+            <!-- ÇOKLU FOTOĞRAF GALERİSİ veya ODA ARAYAN ÖĞRENCİ KARTI -->
+            {% if ilan.ilan_turu == 'Oda Arayan' %}
+                <div class="rounded-4 p-4 p-md-5 mb-4 text-white text-center shadow-sm" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 60%, #0ea5e9 100%);">
+                    <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold shadow" style="width: 78px; height: 78px; font-size: 2rem;">
+                        {{ ilan.kullanici.username|make_list|first|upper }}
+                    </div>
+                    <span class="badge bg-warning text-dark fw-bold px-3 py-2 mb-2">🔍 KALACAK ODA / EV ARIYOR</span>
+                    <h4 class="fw-bold mb-1">{{ ilan.kullanici.first_name }} {{ ilan.kullanici.last_name }} (@{{ ilan.kullanici.username }})</h4>
+                    <p class="mb-2 small" style="color: rgba(255,255,255,0.88);">
+                        🎓 {{ ilan_sahibi_profili.bolum|default:"Doğrulanmış Üniversite Öğrencisi" }} &bull; 📍 Hedef Bölge: {{ ilan.ilce }} &bull; 💰 Bütçe: {{ ilan.fiyat|tl_format }} ₺/Ay
+                    </p>
+                    <small class="d-inline-block px-3 py-1 rounded-pill" style="background: rgba(255,255,255,0.16);">
+                        ✅ Oda arayan ilanlarında ev fotoğrafı yerine onaylı öğrenci profil kartı gösterilir
+                    </small>
+                </div>
+            {% elif fotograflar %}
                 <div id="ilanGaleri" class="carousel slide mb-3" data-bs-ride="false">
                     <div class="carousel-inner rounded-4 overflow-hidden shadow-sm">
                         {% for foto_url in fotograflar %}
@@ -350,7 +364,12 @@
                 <div class="ke-listing-card position-relative h-100">
                     <a href="{% url 'ilan_detay' benzer.id %}" class="d-block text-decoration-none">
                         <div class="ke-img-wrap" style="height: 165px;">
-                            {% if benzer.ilan_resmi %}
+                            {% if benzer.ilan_turu == 'Oda Arayan' %}
+                                <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-2" style="background: linear-gradient(135deg, #0f2557, #1d4ed8, #0ea5e9);">
+                                    <span class="badge bg-warning text-dark fw-bold mb-1">🔍 ODA ARIYOR</span>
+                                    <small class="fw-semibold">@{{ benzer.kullanici.username }}</small>
+                                </div>
+                            {% elif benzer.ilan_resmi %}
                                 <img src="{{ benzer.ilan_resmi.url }}" alt="{{ benzer.baslik }}" loading="lazy" decoding="async">
                             {% endif %}
                             <div class="ke-img-gradient"></div>

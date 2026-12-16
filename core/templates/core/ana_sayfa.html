@@ -207,7 +207,17 @@
             <div class="col-md-6 col-lg-4">
                 <div class="ke-listing-card h-100 d-flex flex-column">
                     <div class="ke-img-wrap">
-                        {% if ilan.ilan_resmi %}
+                        {% if ilan.ilan_turu == 'Oda Arayan' %}
+                            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-3" style="background: linear-gradient(135deg, #0f2557 0%, #1e40af 55%, #0ea5e9 100%);">
+                                <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center fw-bold shadow mb-2" style="width: 58px; height: 58px; font-size: 1.5rem;">
+                                    {{ ilan.kullanici.username|make_list|first|upper }}
+                                </div>
+                                <span class="badge bg-warning text-dark fw-bold mb-1 px-3 py-1">🔍 ODA ARIYOR</span>
+                                <small class="fw-semibold" style="color: rgba(255,255,255,0.92);">
+                                    {% if ilan.sahip_profili and ilan.sahip_profili.bolum %}🎓 {{ ilan.sahip_profili.bolum }}{% else %}🎓 Doğrulanmış Öğrenci{% endif %}
+                                </small>
+                            </div>
+                        {% elif ilan.ilan_resmi %}
                             <img src="{{ ilan.ilan_resmi.url }}" alt="{{ ilan.baslik }}" loading="lazy" decoding="async">
                         {% else %}
                             <div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary">

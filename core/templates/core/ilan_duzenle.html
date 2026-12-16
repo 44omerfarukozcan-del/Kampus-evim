@@ -61,13 +61,19 @@
                         <label class="form-check-label fw-semibold" for="{{ form.faturalar_dahil.id_for_label }}">💡 Faturalar Dahil</label>
                     </div>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-6 js-foto-alani">
                     <label class="form-label fw-bold">{{ form.ilan_resmi.label }}</label>
                     {{ form.ilan_resmi }}
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-6 js-foto-alani">
                     <label class="form-label fw-bold">📸 Yeni Galeri Fotoğrafları Ekle</label>
                     <input type="file" name="ek_fotograflar" class="form-control" accept="image/*" multiple>
+                </div>
+                <div class="col-12 d-none" id="odaArayanBilgi">
+                    <div class="alert alert-info border-0 rounded-3 small mb-0">
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        <strong>Oda Arayan</strong> ilanlarında ev fotoğrafı gerekmez; ilanınız özel Öğrenci Arayış Kartı ile gösterilir.
+                    </div>
                 </div>
                 <div class="col-12">
                     <label class="form-label fw-bold">{{ form.aciklama.label }}</label>
@@ -110,6 +116,19 @@ document.addEventListener('DOMContentLoaded', function() {
         const pos = marker.getLatLng();
         guncelle(pos.lat, pos.lng);
     });
+
+    const turSelect = document.getElementById('id_ilan_turu');
+    const fotoAlanlari = document.querySelectorAll('.js-foto-alani');
+    const odaArayanBilgi = document.getElementById('odaArayanBilgi');
+    function turGuncelle() {
+        const odaAriyor = turSelect && turSelect.value === 'Oda Arayan';
+        fotoAlanlari.forEach(el => el.classList.toggle('d-none', odaAriyor));
+        if (odaArayanBilgi) odaArayanBilgi.classList.toggle('d-none', !odaAriyor);
+    }
+    if (turSelect) {
+        turSelect.addEventListener('change', turGuncelle);
+        turGuncelle();
+    }
 });
 </script>
 {% endblock %}

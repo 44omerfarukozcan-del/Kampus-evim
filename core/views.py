@@ -347,11 +347,14 @@ def ilan_ekle(request):
             ilan.kullanici = request.user
             if ilan.enlem is None or ilan.boylam is None:
                 ilan.enlem, ilan.boylam = ILCE_KOORDINATLARI.get(ilan.ilce, (41.3315, 36.2650))
+            if ilan.ilan_turu == 'Oda Arayan':
+                ilan.ilan_resmi = None
             ilan.save()
 
-            for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
-                if _gecerli_gorsel_mi(ek_foto):
-                    IlanFotograf.objects.create(ilan=ilan, resim=ek_foto)
+            if ilan.ilan_turu != 'Oda Arayan':
+                for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
+                    if _gecerli_gorsel_mi(ek_foto):
+                        IlanFotograf.objects.create(ilan=ilan, resim=ek_foto)
 
             messages.success(request, "🎉 İlanınız başarıyla yayınlandı!")
             return redirect('ilan_detay', id=ilan.id)
@@ -447,10 +450,16 @@ def ilan_duzenle(request, id):
     if request.method == 'POST':
         form = IlanForm(request.POST, request.FILES, instance=ilan)
         if form.is_valid():
-            guncel_ilan = form.save()
-            for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
-                if _gecerli_gorsel_mi(ek_foto):
-                    IlanFotograf.objects.create(ilan=guncel_ilan, resim=ek_foto)
+            guncel_ilan = form.save(commit=False)
+            if guncel_ilan.ilan_turu == 'Oda Arayan':
+                guncel_ilan.ilan_resmi = None
+                guncel_ilan.save()
+                guncel_ilan.ek_fotograflar.all().delete()
+            else:
+                guncel_ilan.save()
+                for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
+                    if _gecerli_gorsel_mi(ek_foto):
+                        IlanFotograf.objects.create(ilan=guncel_ilan, resim=ek_foto)
             messages.success(request, "✅ İlanınız güncellendi.")
             return redirect('ilan_detay', id=guncel_ilan.id)
     else:
