@@ -39,9 +39,9 @@ def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=8):
     if not api_key:
         return None
 
-    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
     modeller = [birincil]
-    for yedek in ('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'):
+    for yedek in ('gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'):
         if yedek not in modeller:
             modeller.append(yedek)
 
