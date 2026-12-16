@@ -37,6 +37,20 @@
         margin: 0;
         width: 230px !important;
     }
+    .ke-cluster-badge {
+        background: linear-gradient(135deg, #0f2557, #1d4ed8);
+        color: #ffffff;
+        border: 3px solid #fbbf24;
+        border-radius: 50%;
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 13px;
+        box-shadow: 0 4px 12px rgba(15, 37, 87, 0.38);
+    }
 </style>
 {% endblock %}
 
@@ -306,7 +320,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let leafletYukleniyor = false;
 
     function leafletYukleVeBaslat() {
-        if (window.L) {
+        if (window.L && window.L.markerClusterGroup) {
             haritayiBaslat();
             return;
         }
@@ -318,9 +332,20 @@ document.addEventListener('DOMContentLoaded', function() {
         css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css';
         document.head.appendChild(css);
 
+        const clusterCss = document.createElement('link');
+        clusterCss.rel = 'stylesheet';
+        clusterCss.href = 'https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.min.css';
+        document.head.appendChild(clusterCss);
+
         const js = document.createElement('script');
         js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js';
-        js.onload = haritayiBaslat;
+        js.onload = function() {
+            const clusterJs = document.createElement('script');
+            clusterJs.src = 'https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.min.js';
+            clusterJs.onload = haritayiBaslat;
+            clusterJs.onerror = haritayiBaslat;
+            document.body.appendChild(clusterJs);
+        };
         document.body.appendChild(js);
     }
 
@@ -356,8 +381,21 @@ document.addEventListener('DOMContentLoaded', function() {
             L.marker([k.lat, k.lng], { icon: kampusIcon }).addTo(harita).bindPopup(`<strong>${k.ad}</strong>`);
         });
 
-        // İlan İşaretçileri
+        // İlan İşaretçileri (Yakın olanlar şık küme rozetiyle gruplanır)
         const bounds = [];
+        const kumeGrubu = L.markerClusterGroup ? L.markerClusterGroup({
+            maxClusterRadius: 42,
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false,
+            iconCreateFunction: function(cluster) {
+                return L.divIcon({
+                    html: `<div class="ke-cluster-badge">${cluster.getChildCount()}</div>`,
+                    className: 'ke-cluster-wrap',
+                    iconSize: [38, 38]
+                });
+            }
+        }) : null;
+
         ilanVerisi.forEach(ilan => {
             const fiyatIcon = L.divIcon({
                 className: 'custom-price-pin',
@@ -384,9 +422,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             `;
 
-            L.marker([ilan.lat, ilan.lng], { icon: fiyatIcon }).addTo(harita).bindPopup(popupHtml);
+            const m = L.marker([ilan.lat, ilan.lng], { icon: fiyatIcon }).bindPopup(popupHtml);
+            if (kumeGrubu) {
+                kumeGrubu.addLayer(m);
+            } else {
+                m.addTo(harita);
+            }
             bounds.push([ilan.lat, ilan.lng]);
         });
+        if (kumeGrubu) {
+            harita.addLayer(kumeGrubu);
+        }
 
         if (bounds.length > 0 && bounds.length <= 6) {
             harita.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });

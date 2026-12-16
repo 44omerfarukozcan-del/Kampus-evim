@@ -36,9 +36,12 @@
                     {% endif %}
                     <div class="ke-img-gradient"></div>
 
-                    <a href="{% url 'favori_toggle' ilan.id %}" class="ke-fav-btn aktif" title="Favorilerden Çıkar">
-                        <i class="bi bi-heart-fill"></i>
-                    </a>
+                    <form method="POST" action="{% url 'favori_toggle' ilan.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="ke-fav-btn aktif" title="Favorilerden Çıkar" aria-label="Favorilerden Çıkar">
+                            <i class="bi bi-heart-fill"></i>
+                        </button>
+                    </form>
 
                     {% if ilan.eslesme_puani is not None %}
                         <div class="position-absolute top-0 end-0 m-2" style="z-index: 3;">

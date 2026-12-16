@@ -2,10 +2,10 @@
 {% block title %}Gizlilik Politikası ve KVKK Aydınlatma Metni - KampüsEvim{% endblock %}
 
 {% block content %}
-<div class="mx-auto" style="max-width: 860px;">
+<div class="mx-auto" style="max-width: 880px;">
     <div class="ke-card p-4 p-md-5">
         <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
-            <div class="rounded-3 d-flex align-items-center justify-content-center text-white" style="width: 52px; height: 52px; background: linear-gradient(135deg, #0f2557, #1d4ed8); font-size: 1.5rem;">
+            <div class="rounded-3 d-flex align-items-center justify-content-center text-white flex-shrink-0" style="width: 52px; height: 52px; background: linear-gradient(135deg, #0f2557, #1d4ed8); font-size: 1.5rem;">
                 <i class="bi bi-shield-lock-fill"></i>
             </div>
             <div>
@@ -14,29 +14,64 @@
             </div>
         </div>
 
-        <h5 class="fw-bold text-primary mt-3">1. Veri Sorumlusu ve Amaç</h5>
+        <h5 class="fw-bold text-primary mt-3">1. Veri Sorumlusu</h5>
         <p class="text-secondary" style="line-height: 1.75;">
-            KampüsEvim, yalnızca üniversite öğrencilerinin güvenli bir ortamda ev ve oda arkadaşı bulabilmesi amacıyla geliştirilmiş bir öğrenci topluluğu platformudur. Platforma yalnızca <code>.edu.tr</code> uzantılı kurumsal öğrenci e-posta adresleriyle kayıt olunabilir.
+            <strong>Veri Sorumlusu:</strong> KampüsEvim Öğrenci Projesi — <strong>Ömer Faruk Özcan</strong> (Samsun, Türkiye).<br>
+            <strong>İletişim:</strong> <code>kampusevim55@gmail.com</code> &bull; Destek Hattı: <code>0501 579 50 83</code>.<br>
+            KampüsEvim, yalnızca <code>.edu.tr</code> uzantılı üniversite öğrencilerinin güvenli biçimde ev ve oda arkadaşı bulabilmesi amacıyla geliştirilmiştir.
         </p>
 
-        <h5 class="fw-bold text-primary mt-4">2. İşlenen Kişisel Veriler</h5>
+        <h5 class="fw-bold text-primary mt-4">2. İşlenen Kişisel Veriler ve İşleme Amaçları</h5>
         <ul class="text-secondary" style="line-height: 1.8;">
-            <li><strong>Kimlik ve İletişim Verileri:</strong> Ad, soyad, kullanıcı adı, üniversite e-posta adresi (<code>.edu.tr</code>), isteğe bağlı telefon numarası ve bölüm bilgisi.</li>
-            <li><strong>Yaşam Alışkanlığı Tercihleri:</strong> Ev arkadaşlığı uyum yüzdesini hesaplamak için beyan edilen sigara, uyku düzeni, evcil hayvan ve temizlik tercihleri.</li>
-            <li><strong>Güvenlik Doğrulama Belgesi (Adli Sicil Kaydı):</strong> Yalnızca ilan yayınlamak isteyen kullanıcıların açık rızasıyla e-Devlet üzerinden yüklediği barkodlu PDF belgesi.</li>
+            <li><strong>Kimlik ve İletişim Verileri:</strong> Ad, soyad, kullanıcı adı, üniversite e-posta adresi (<code>.edu.tr</code>), isteğe bağlı telefon numarası ve bölüm bilgisi — <em>öğrenci kimliğinin doğrulanması ve platform içi iletişim amacıyla</em>.</li>
+            <li><strong>Yaşam Alışkanlığı Tercihleri:</strong> Sigara, uyku düzeni, evcil hayvan ve temizlik tercihleri — <em>ev arkadaşlığı uyum yüzdesinin (%) hesaplanması amacıyla</em>.</li>
+            <li><strong>Özel Nitelikli Kişisel Veri (Adli Sicil Kaydı):</strong> Yalnızca ilan yayınlamak isteyen kullanıcıların <strong>açık rızasıyla</strong> e-Devlet üzerinden yüklediği barkodlu PDF belgesi — <em>topluluk güvenliğini doğrulama amacıyla</em>.</li>
         </ul>
 
-        <h5 class="fw-bold text-primary mt-4">3. Verilerin Saklanması ve Güvenliği</h5>
-        <p class="text-secondary" style="line-height: 1.75;">
-            Yüklenen adli sicil belgeleri hiçbir şekilde diğer kullanıcılara veya üçüncü şahıslara gösterilmez; yalnızca yetkili platform yöneticisi tarafından doğrulama amacıyla incelenir. Kullanıcılar ilan ve mesaj ekranlarında şüpheli içerikleri tek tıkla moderasyon ekibine bildirebilir.
-        </p>
+        <h5 class="fw-bold text-primary mt-4">3. Veri Saklama Süresi ve İmha Takvimi</h5>
+        <div class="table-responsive mb-3">
+            <table class="table table-bordered table-sm small align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Veri Kategorisi</th>
+                        <th>Saklama Süresi</th>
+                        <th>İmha / Silme Yöntemi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Adli Sicil Belgesi (PDF)</strong></td>
+                        <td>Yönetici onayı sonrası en fazla <strong>1 akademik yıl</strong> (veya hesap silindiğinde derhal)</td>
+                        <td>Sunucu diskinden ve veritabanından kalıcı olarak silinir; hiçbir kullanıcıya gösterilmez.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Hesap & Profil Bilgileri</strong></td>
+                        <td>Üyelik devam ettiği sürece</td>
+                        <td>Kullanıcının silme talebinde en geç <strong>7 iş günü</strong> içinde kalıcı olarak silinir.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>İlan, Soru & Mesaj Kayıtları</strong></td>
+                        <td>İlan silinene veya üyelik sonlandırılana kadar</td>
+                        <td>Kullanıcı ilanını sildiğinde ilgili görseller ve kayıtlar kalıcı olarak kaldırılır.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-        <h5 class="fw-bold text-primary mt-4">4. KVKK Kapsamındaki Haklarınız</h5>
+        <h5 class="fw-bold text-primary mt-4">4. Kullanılan Altyapı ve Hizmet Sağlayıcılar</h5>
+        <ul class="text-secondary small" style="line-height: 1.8;">
+            <li><strong>Sunucu Barındırma:</strong> PythonAnywhere (HTTPS/TLS şifreli bağlantı ile güvenli erişim).</li>
+            <li><strong>E-Posta Bildirimleri:</strong> SMTP protokolü üzerinden yalnızca doğrulama kodu, şifre sıfırlama, yeni mesaj/soru ve sicil onay bildirimleri gönderilir.</li>
+            <li><strong>Harita Servisi:</strong> Esri World Street Map / Uydu katmanları (ilanlarda tam daire adresi değil, yalnızca yaklaşık mahalle/semt konumu gösterilir).</li>
+            <li><strong>Yapay Zeka Asistanı (KampüsAI / Google Gemini):</strong> Yalnızca öğrencinin sohbet kutusuna yazdığı arama metni ve kamuya açık ilan özetleri işlenir. <strong>Adli sicil belgeleri, şifreler ve özel mesajlar kesinlikle yapay zeka servislerine gönderilmez.</strong></li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-4">5. KVKK Madde 11 Kapsamındaki Haklarınız</h5>
         <p class="text-secondary mb-4" style="line-height: 1.75;">
-            6698 sayılı KVKK'nın 11. maddesi uyarınca kişisel verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini talep etme haklarına sahipsiniz. Hesabınızın ve yüklediğiniz tüm belgelerin kalıcı olarak silinmesi için destek hattımızdan bize ulaşabilirsiniz.
+            6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini isteme, açık rızanızı geri çekme ve hesabınızla birlikte tüm belgelerinizin silinmesini talep etme haklarına sahipsiniz. Taleplerinizi <code>kampusevim55@gmail.com</code> adresine kayıtlı <code>.edu.tr</code> e-postanızdan iletebilirsiniz.
         </p>
 
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'ana_sayfa' %}" class="btn btn-primary fw-bold px-4 rounded-3">Ana Sayfaya Dön</a>
             <a href="{% url 'ilanlar' %}" class="btn btn-outline-primary fw-bold px-4 rounded-3">İlanları İncele</a>
         </div>

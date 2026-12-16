@@ -173,12 +173,29 @@ document.addEventListener('DOMContentLoaded', function() {
         guncelle(pos.lat, pos.lng);
     });
 
+    const ilceKampus = {
+        'Atakum': 'Tramvay Hattı / Merkez',
+        'İlkadım': 'Tramvay Hattı / Merkez',
+        'Canik': 'Samsun Üni. Canik Kampüsü',
+        '19 Mayıs (Ballıca)': 'Samsun Üni. Ballıca Kampüsü',
+        'Tekkeköy': 'Samsun Üni. Canik Kampüsü',
+        'Diğer': 'Diğer'
+    };
+    const kampusSelect = document.getElementById('id_kampus_yakinligi');
+
     if (ilceSelect) {
+        // İlk açılışta ilçe-kampüs uyumunu sağla
+        if (kampusSelect && ilceKampus[ilceSelect.value]) {
+            kampusSelect.value = ilceKampus[ilceSelect.value];
+        }
         ilceSelect.addEventListener('change', function() {
             const c = ilceKoord[this.value];
             if (c) {
                 map.setView(c, 13);
                 guncelle(c[0], c[1]);
+            }
+            if (kampusSelect && ilceKampus[this.value]) {
+                kampusSelect.value = ilceKampus[this.value];
             }
         });
     }

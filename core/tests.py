@@ -127,7 +127,11 @@ class BildirimVeDuzeltmeTestleri(TestCase):
     def test_favori_toggle_ve_favorilerim(self):
         self.client.force_login(self.ogrenci)
         url = reverse('favori_toggle', args=[self.ilan.id])
-        r1 = self.client.get(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        # GET isteği durum değiştirmemeli (CSRF/HTTP güvenliği)
+        r_get = self.client.get(url)
+        self.assertEqual(r_get.status_code, 405)
+
+        r1 = self.client.post(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(r1.status_code, 200)
         self.assertTrue(r1.json()['favoride'])
         self.assertEqual(Favori.objects.count(), 1)
@@ -136,7 +140,7 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertEqual(fav_page.status_code, 200)
         self.assertIn(self.ilan.baslik, fav_page.content.decode('utf-8'))
 
-        r2 = self.client.get(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        r2 = self.client.post(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertFalse(r2.json()['favoride'])
         self.assertEqual(Favori.objects.count(), 0)
 

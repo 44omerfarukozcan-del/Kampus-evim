@@ -5,6 +5,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q, Count
 from django.http import JsonResponse, Http404, HttpResponse
@@ -509,7 +510,8 @@ def ilan_sil(request, id):
     return render(request, 'core/ilan_sil.html', {'ilan': ilan})
 
 
-# --- FAVORİ İLANLAR ---
+# --- FAVORİ İLANLAR (POST + CSRF KORUMALI) ---
+@require_POST
 @login_required(login_url='/giris/')
 def favori_toggle(request, ilan_id):
     ilan = get_object_or_404(Ilan, id=ilan_id, is_active=True)
