@@ -10,6 +10,20 @@ from .models import Ilan, KullaniciProfili
 
 logger = logging.getLogger(__name__)
 
+SITE_REHBERI = (
+    "Sen KampüsEvim platformunun (Samsun Üniversitesi ve OMÜ öğrencileri için .edu.tr ve adli sicil doğrulamalı "
+    "güvenli ev arkadaşı bulma platformu) yapay zeka asistanı KampüsAI'sın.\n"
+    "Platform sayfaları ve özellikleri:\n"
+    "- Profilim (/profil/): Profil fotoğrafı ekleme (+10 güven puanı), telefon (+10), bölüm ve yaşam alışkanlıkları (sigara, uyku, evcil hayvan, temizlik) güncelleme.\n"
+    "- Adli Sicil Belgesi (/belge-yukle/): e-Devlet PDF belgesi yükleme; yönetici onaylayınca +40 güven puanı, e-posta bildirimi ve ilan yayınlama yetkisi açılır.\n"
+    "- İlan Ver (/ilan-ekle/): Kapak + 6 galeri fotoğrafı, haritada konum seçme ve KampüsAI ile otomatik ilan metni yazma.\n"
+    "- Tüm İlanlar (/ilanlar/): İlçe (Atakum, İlkadım, Canik, 19 Mayıs/Ballıca, Tekkeköy), kampüs, bütçe, yaşam tarzı filtreleri ve interaktif harita görünümü.\n"
+    "- Favoriler (/favorilerim/): İlan kartlarındaki kalp butonuyla kaydetme.\n"
+    "- Mesajlar (/mesajlar/) ve Soru-Cevap: Canlı sohbet; yeni mesaj, yeni soru ve cevap geldiğinde Sahibinden tarzı e-posta bildirimi.\n"
+    "- Güvenlik & KVKK (/gizlilik-politikasi/): Sadece .edu.tr kayıt, ilan/kullanıcı şikayet bildirimi ve moderasyon.\n"
+    "Her zaman kısa, samimi, net ve Türkçe yanıt ver."
+)
+
 
 def _normalize_tr(metin):
     """Türkçe karakterleri küçük harfe güvenli biçimde çevirir."""
@@ -19,44 +33,123 @@ def _normalize_tr(metin):
     return metin.translate(tablo).lower().strip()
 
 
-def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=7):
-    """GEMINI_API_KEY tanımlıysa Google Gemini REST API'yi çağırır; hata olursa None döner."""
+def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=8):
+    """GEMINI_API_KEY tanımlıysa Google Gemini REST API'yi çağırır; başarısızsa None döner."""
     api_key = getattr(settings, 'GEMINI_API_KEY', '').strip()
     if not api_key:
         return None
 
-    model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+    modeller = [birincil]
+    for yedek in ('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'):
+        if yedek not in modeller:
+            modeller.append(yedek)
+
     payload = {
         "system_instruction": {"parts": [{"text": sistem_talimati}]},
         "contents": [{"role": "user", "parts": [{"text": kullanici_mesaji}]}],
         "generationConfig": {
             "temperature": 0.6,
             "maxOutputTokens": 450,
-            "thinkingConfig": {"thinkingBudget": 0},
         },
     }
+    veri_bytes = json.dumps(payload).encode('utf-8')
 
-    try:
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode('utf-8'),
-            headers={
-                'Content-Type': 'application/json',
-                'x-goog-api-key': api_key,
-            },
-            method='POST',
+    for model in modeller:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        try:
+            req = urllib.request.Request(
+                url,
+                data=veri_bytes,
+                headers={
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': api_key,
+                },
+                method='POST',
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                veri = json.loads(resp.read().decode('utf-8'))
+                adaylar = veri.get('candidates') or []
+                if adaylar:
+                    parcalar = adaylar[0].get('content', {}).get('parts', [])
+                    metin = ''.join(p.get('text', '') for p in parcalar).strip()
+                    if metin:
+                        return metin
+        except urllib.error.HTTPError as e:
+            govde = ''
+            try:
+                govde = e.read().decode('utf-8', errors='ignore')[:220]
+            except Exception:
+                pass
+            logger.warning("Gemini API HTTP %s (%s): %s", e.code, model, govde)
+            if e.code in (401, 403):
+                # Yetki/anahtar hatası diğer modellerde de aynı olur, hemen yerel motora geç
+                break
+        except Exception as e:
+            logger.warning("Gemini API bağlantı hatası (%s): %s", model, e)
+            break
+
+    return None
+
+
+def _yardim_yaniti_bul(norm):
+    """Profil, fotoğraf, şifre, sicil, favori, mesaj, harita gibi site kullanım sorularını tanır."""
+    if any(k in norm for k in ['profil', 'resim', 'fotoğraf', 'fotograf', 'avatar', 'telefon', 'bölüm', 'bolum', 'alışkanlık', 'aliskanlik', 'kriter']):
+        return (
+            "📸 **Profil Fotoğrafı & Bilgileri Güncelleme:**\n"
+            "1. Üst menüden **Profilim** sayfasına tıklayın.\n"
+            "2. **Profil Fotoğrafı** bölümünden fotoğrafınızı seçin (telefon, bölüm ve yaşam tercihlerinizi de buradan güncelleyebilirsiniz).\n"
+            "3. **Bilgilerimi Kaydet ve Güncelle** butonuna basın.\n"
+            "✨ Profil fotoğrafı eklediğinizde **Güven Skorunuz +10 puan** artar!"
         )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            veri = json.loads(resp.read().decode('utf-8'))
-            adaylar = veri.get('candidates') or []
-            if adaylar:
-                parcalar = adaylar[0].get('content', {}).get('parts', [])
-                metin = ''.join(p.get('text', '') for p in parcalar).strip()
-                if metin:
-                    return metin
-    except Exception:
-        logger.warning("Gemini API erişilemedi, yerel KampüsAI motoruna düşülüyor.", exc_info=True)
+    if any(k in norm for k in ['sicil', 'belge', 'e-devlet', 'edevlet']):
+        return (
+            "🛡️ **Adli Sicil Doğrulama Süreci:**\n"
+            "1. e-Devlet'ten barkodlu **Adli Sicil Kaydı (PDF)** belgenizi indirin.\n"
+            "2. **Profilim → Adli Sicil Belgesi Yükle** sayfasından PDF'i yükleyin.\n"
+            "3. Yönetici onayladığında size otomatik **e-posta bildirimi** gelir, güven skorunuz **+40 puan** yükselir ve ilan verme yetkiniz açılır.\n"
+            "Belgeniz KVKK kapsamında başka hiçbir kullanıcıyla paylaşılmaz."
+        )
+    if any(k in norm for k in ['şifre', 'sifre', 'parola', 'unuttum']):
+        return (
+            "🔐 **Şifre Sıfırlama:**\n"
+            "Giriş Yap sayfasındaki **Şifremi Unuttum?** linkine tıklayıp `.edu.tr` adresinizi girin; sıfırlama bağlantısı e-postanıza hemen gönderilir."
+        )
+    if any(k in norm for k in ['ilan ver', 'ilan ekle', 'ilan nasıl', 'ilan nasil', 'ilan sil', 'ilan düzenle', 'ilan duzenle', 'ilanım', 'ilanim']):
+        return (
+            "🏠 **İlan Yayınlama & Yönetme:**\n"
+            "• Yeni ilan için üst menüdeki sarı **İlan Ver** butonuna tıklayın (adli sicil onaylı hesaplar yayınlayabilir).\n"
+            "• İlan formunda **KampüsAI İlan Yazarı** ile tek tıkla başlık/açıklama oluşturabilir, 6 adede kadar galeri fotoğrafı ve harita konumu ekleyebilirsiniz.\n"
+            "• Mevcut ilanlarınızı **Profilim → Yayınladığım İlanlar** bölümünden düzenleyebilir veya silebilirsiniz."
+        )
+    if any(k in norm for k in ['favori', 'kalp', 'beğen', 'begen', 'kaydet']):
+        return (
+            "❤️ **Favori İlanlar:**\n"
+            "Beğendiğiniz ilanların sol üst köşesindeki **kalp ikonuna** tıklayarak favorilerinize ekleyebilir, üst menüdeki **Favoriler** sekmesinden hepsini tek yerde karşılaştırabilirsiniz."
+        )
+    if any(k in norm for k in ['mesaj', 'sohbet', 'dm', 'mail', 'bildirim']):
+        return (
+            "💬 **Mesajlaşma & E-Posta Bildirimleri:**\n"
+            "İlan detayındaki **Özel Mesaj (DM) Gönder** butonuyla ilan sahibiyle canlı sohbet başlatabilirsiniz. Yeni mesaj veya ilana soru geldiğinde kayıtlı `.edu.tr` adresinize otomatik bildirim maili gider."
+        )
+    if any(k in norm for k in ['harita', 'konum']):
+        return (
+            "🗺️ **Harita Görünümü:**\n"
+            "**Tüm İlanlar** sayfasında sağ üstteki **Harita Görünümü** butonuna tıklayarak Samsun'daki tüm ilanları fiyat pinleriyle, **Canik**, **Ballıca** ve **OMÜ** kampüslerine göre görebilirsiniz."
+        )
+    if any(k in norm for k in ['uyum', 'eşleşme', 'eslesme', 'güven skoru', 'guven skoru']):
+        return (
+            "🤝 **Uyum Yüzdesi & Güven Skoru:**\n"
+            "• **Uyum Skoru (%):** Profilinizdeki sigara, uyku düzeni, evcil hayvan ve temizlik alışkanlıklarının ilan sahibiyle eşleşme oranını hesaplar.\n"
+            "• **Güven Skoru (%):** `.edu.tr` (+40), onaylı adli sicil (+40), profil fotoğrafı (+10) ve telefon (+10) toplamından oluşur."
+        )
+    if any(k in norm for k in ['kvkk', 'gizlilik', 'güvenli', 'guvenli', 'şikayet', 'sikayet', 'edu.tr', 'nasıl kayıt', 'nasil kayit']):
+        return (
+            "🔒 **KampüsEvim 3 Katmanlı Güvenlik Sistemi:**\n"
+            "• **Sadece .edu.tr:** Yalnızca üniversite öğrencileri kayıt olabilir.\n"
+            "• **Adli Sicil Onayı:** İlan verebilmek için yönetici onaylı e-Devlet sicil belgesi zorunludur.\n"
+            "• **Şikayet & Moderasyon:** Her ilan ve sohbetteki **Bildir** butonuyla şüpheli durumları tek tıkla ekibimize iletebilirsiniz."
+        )
     return None
 
 
@@ -77,39 +170,32 @@ def _kriterleri_cikar(metin):
         'esyali': False,
         'faturalar_dahil': False,
         'ucuz_sirala': False,
-        'sadece_yardim': False,
+        'ilan_arama_niyeti': False,
     }
 
-    # Yardım / güvenlik sorusu mu?
-    yardim_kelimeleri = ['sicil', 'kvkk', 'güvenli', 'guvenli', 'nasıl kayıt', 'nasil kayit', 'nasıl ilan', 'nasil ilan', 'edu.tr', 'doğrulama', 'dogrulama', 'şikayet', 'sikayet', 'mail']
-    ilan_kelimeleri = ['ilan', 'ev', 'oda', 'daire', 'kira', 'bütçe', 'butce', 'öner', 'oner', 'bul', 'atakum', 'canik', 'ilkadım', 'ilkadim', 'ballıca', 'ballica', 'tekkeköy', 'tekkekoy', 'omü', 'omu', 'ucuz', 'fiyat']
-    if any(k in norm for k in yardim_kelimeleri) and not any(k in norm for k in ['atakum', 'canik', 'ilkadım', 'ilkadim', 'ballıca', 'ballica', 'tekkeköy', 'tekkekoy', 'öner', 'oner', 'ucuz', 'fiyat', 'bütçe', 'butce', 'oda', 'daire']):
-        kriter['sadece_yardim'] = True
-        return kriter
-
     # İlçe
-    if 'atakum' in norm or 'türkiş' in norm or 'turkis' in norm or 'denizevleri' in norm or 'körfez' in norm or 'korfez' in norm or 'kurupelit' in norm or 'mimar sinan' in norm:
+    if any(k in norm for k in ['atakum', 'türkiş', 'turkis', 'denizevleri', 'körfez', 'korfez', 'kurupelit', 'mimar sinan', 'ömürevleri', 'omurevleri']):
         kriter['ilce'] = 'Atakum'
-    elif 'canik' in norm or 'kuzey yıldızı' in norm or 'kuzey yildizi' in norm:
+    elif any(k in norm for k in ['canik', 'kuzey yıldızı', 'kuzey yildizi']):
         kriter['ilce'] = 'Canik'
-    elif 'ilkadım' in norm or 'ilkadim' in norm or 'çiftlik' in norm or 'ciftlik' in norm or '56' in norm or 'meydan' in norm:
+    elif any(k in norm for k in ['ilkadım', 'ilkadim', 'çiftlik', 'ciftlik', '56lar', '56\'lar', 'meydan']):
         kriter['ilce'] = 'İlkadım'
-    elif 'ballıca' in norm or 'ballica' in norm or '19 mayıs' in norm or '19 mayis' in norm:
+    elif any(k in norm for k in ['ballıca', 'ballica', '19 mayıs', '19 mayis']):
         kriter['ilce'] = '19 Mayıs (Ballıca)'
-    elif 'tekkeköy' in norm or 'tekkekoy' in norm:
+    elif any(k in norm for k in ['tekkeköy', 'tekkekoy']):
         kriter['ilce'] = 'Tekkeköy'
 
     # Kampüs
-    if 'canik kamp' in norm or ('canik' in norm and 'kampüs' in norm) or ('canik' in norm and 'kampus' in norm):
+    if 'canik kamp' in norm or ('canik' in norm and ('kampüs' in norm or 'kampus' in norm)):
         kriter['kampus'] = 'Samsun Üni. Canik Kampüsü'
-    elif 'ballıca' in norm or 'ballica' in norm or 'havacılık' in norm or 'havacilik' in norm:
+    elif any(k in norm for k in ['ballıca', 'ballica', 'havacılık', 'havacilik']):
         kriter['kampus'] = 'Samsun Üni. Ballıca Kampüsü'
-    elif 'omü' in norm or 'omu' in norm or 'kurupelit' in norm:
+    elif any(k in norm for k in ['omü', 'omu', 'kurupelit']):
         kriter['kampus'] = 'OMÜ Kurupelit Kampüsü'
-    elif 'tramvay' in norm or 'sahil' in norm:
+    elif any(k in norm for k in ['tramvay', 'sahil']):
         kriter['kampus'] = 'Tramvay Hattı / Merkez'
 
-    # Bütçe / Fiyat (Örn: "7000", "7.000", "7 bin", "6500 tl altı")
+    # Bütçe / Fiyat
     bin_eslesme = re.search(r'(\d+(?:[.,]\d+)?)\s*bin', norm)
     if bin_eslesme:
         try:
@@ -134,7 +220,7 @@ def _kriterleri_cikar(metin):
     # İlan türü
     if 'oda arayan' in norm:
         kriter['ilan_turu'] = 'Oda Arayan'
-    elif 'ev arkadaşı' in norm or 'ev arkadasi' in norm or 'boş oda' in norm or 'bos oda' in norm:
+    elif any(k in norm for k in ['ev arkadaşı', 'ev arkadasi', 'boş oda', 'bos oda']):
         kriter['ilan_turu'] = 'Ev Arkadaşı Arayan'
 
     # Yaşam alışkanlıkları & donanım
@@ -146,7 +232,7 @@ def _kriterleri_cikar(metin):
         kriter['erken_yatan'] = True
     if any(k in norm for k in ['gece', 'geç yatan', 'gec yatan']):
         kriter['gece_kusu'] = True
-    if any(k in norm for k in ['titiz', 'çok temiz', 'cok temiz', 'düzenli', 'duzenli']):
+    if any(k in norm for k in ['titiz', 'çok temiz', 'cok temiz']):
         kriter['titiz'] = True
     if any(k in norm for k in ['eşyalı', 'esyali']):
         kriter['esyali'] = True
@@ -155,6 +241,18 @@ def _kriterleri_cikar(metin):
     if any(k in norm for k in ['ucuz', 'ekonomik', 'uygun fiyat', 'en uygun', 'bütçe dostu', 'butce dostu']):
         kriter['ucuz_sirala'] = True
 
+    # Gerçekten ilan arama niyeti var mı?
+    arama_tetikleyicileri = [
+        'ev öner', 'ev oner', 'ilan öner', 'ilan oner', 'oda öner', 'oda oner',
+        'ev bul', 'oda bul', 'ilan bul', 'ev arıyorum', 'ev ariyorum', 'oda arıyorum', 'oda ariyorum',
+        'kiralık', 'kiralik', 'daire', 'kira', 'bütçe', 'butce', 'evler', 'ilanlar', 'yakını', 'yakini',
+    ]
+    kriter['ilan_arama_niyeti'] = bool(
+        kriter['ilce'] or kriter['kampus'] or kriter['max_fiyat'] or kriter['oda_sayisi'] or
+        kriter['ilan_turu'] or kriter['sigarasiz'] or kriter['evcil_dostu'] or
+        kriter['esyali'] or kriter['faturalar_dahil'] or kriter['ucuz_sirala'] or
+        any(t in norm for t in arama_tetikleyicileri)
+    )
     return kriter
 
 
@@ -270,7 +368,7 @@ def _ilanlari_puanla(kriter, user=None):
 
 
 def ai_sohbet_yanitla(mesaj, user=None):
-    """KampüsAI asistanı: hibrit Gemini + akıllı Türkçe veritabanı eşleştirme yanıtı üretir."""
+    """KampüsAI asistanı: hibrit Gemini + akıllı Türkçe site rehberi ve ilan eşleştirme motoru."""
     metin = (mesaj or '').strip()
     norm = _normalize_tr(metin)
 
@@ -283,17 +381,17 @@ def ai_sohbet_yanitla(mesaj, user=None):
 
     if not metin:
         return {
-            'yanit': "Merhaba! Ben KampüsAI 🤖 Samsun'da bütçene, kampüsüne ve yaşam alışkanlıklarına en uygun ev arkadaşını bulmana yardımcı olabilirim. Ne arıyorsun?",
+            'yanit': "Merhaba! Ben KampüsAI 🤖 Samsun'da bütçene, kampüsüne ve yaşam alışkanlıklarına en uygun ev arkadaşını bulmana ya da site kullanımında yardımcı olabilirim. Ne sormak istersin?",
             'ilanlar': [],
             'kaynak': 'kampus_ai',
             'oneriler': varsayilan_oneriler,
         }
 
-    # Kısa selamlama
+    # 1. Kısa selamlama
     if norm in ('merhaba', 'selam', 'slm', 'hey', 'naber', 'iyi günler', 'iyi gunler', 'selamlar'):
         ad = f" {user.first_name}" if (user and user.is_authenticated and user.first_name) else ""
         return {
-            'yanit': f"Merhaba{ad}! 👋 Ben **KampüsAI**, KampüsEvim'in akıllı öğrenci asistanıyım. Bana aradığın semti, bütçeni veya alışkanlıklarını yazman yeterli — örneğin *'Atakum'da 7000 TL altı sigara içmeyen ev arkadaşı'* diyebilirsin!",
+            'yanit': f"Merhaba{ad}! 👋 Ben **KampüsAI**, KampüsEvim'in akıllı öğrenci asistanıyım. İstersen sana uygun ev arkadaşı önerebilir (*'Atakum'da 7000 TL altı sigara içmeyen ev'*), istersen profil, belge yükleme veya güvenlik hakkında sorularını yanıtlayabilirim!",
             'ilanlar': [],
             'kaynak': 'kampus_ai',
             'oneriler': varsayilan_oneriler,
@@ -301,48 +399,38 @@ def ai_sohbet_yanitla(mesaj, user=None):
 
     kriter = _kriterleri_cikar(metin)
 
-    # Güvenlik / Platform yardım soruları
-    if kriter['sadece_yardim']:
-        if 'sicil' in norm or 'belge' in norm:
-            yerel_yanit = (
-                "🛡️ **Adli Sicil Doğrulama Süreci:**\n"
-                "1. e-Devlet'ten barkodlu Adli Sicil Kaydı PDF belgenizi indirin.\n"
-                "2. **Profilim → Adli Sicil Belgesi Yükle** sayfasından PDF'i yükleyin.\n"
-                "3. Yönetici onayladığında size otomatik **e-posta bildirimi** gelir, güven skorunuz **+40 puan** artar ve ilan yayınlama yetkiniz açılır.\n"
-                "Belgeniz KVKK kapsamında başka hiçbir kullanıcıyla paylaşılmaz."
-            )
-        elif 'kvkk' in norm or 'gizlilik' in norm or 'güven' in norm or 'guven' in norm or 'şikayet' in norm or 'sikayet' in norm:
-            yerel_yanit = (
-                "🔒 **KampüsEvim 3 Katmanlı Güvenlik Sistemi:**\n"
-                "• **Sadece .edu.tr:** Yalnızca üniversite öğrencileri kayıt olabilir.\n"
-                "• **Adli Sicil Onayı:** İlan verebilmek için yönetici onaylı e-Devlet sicil kaydı zorunludur.\n"
-                "• **Anında Moderasyon:** Her ilan ve sohbette bulunan **Şikayet Et** butonuyla şüpheli içerikleri tek tıkla bildirebilirsiniz."
-            )
-        elif 'mail' in norm or 'bildirim' in norm:
-            yerel_yanit = (
-                "📧 **Akıllı E-Posta Bildirimleri:**\n"
-                "Size yeni bir özel mesaj (DM) geldiğinde, ilanınıza soru sorulduğunda, sorduğunuz soru cevaplandığında veya adli sicil belgeniz onaylandığında kayıtlı `.edu.tr` adresinize anında bilgilendirme e-postası gönderilir."
-            )
-        else:
-            yerel_yanit = (
-                "🎓 **KampüsEvim Nasıl Çalışır?**\n"
-                "1. `.edu.tr` üniversite e-postanızla kayıt olun.\n"
-                "2. Profilinizde sigara, uyku, temizlik ve evcil hayvan tercihlerinizi belirleyin.\n"
-                "3. İlanları haritada inceleyip **% uyum skorunuzu** görün ve güvenle mesajlaşın!"
-            )
-
-        gemini_yanit = _gemini_cagir(
-            "Sen KampüsEvim platformunun (Samsun üniversite öğrencileri için .edu.tr ve adli sicil doğrulamalı ev arkadaşı platformu) yardımcı yapay zeka asistanı KampüsAI'sın. Kısa, samimi, güven verici ve Türkçe yanıt ver.",
-            metin,
-        )
+    # 2. Site kullanımı / Profil / Güvenlik / Nasıl yapılır soruları (ilan araması DEĞİLSE)
+    if not kriter['ilan_arama_niyeti']:
+        yerel_yardim = _yardim_yaniti_bul(norm)
+        gemini_yanit = _gemini_cagir(SITE_REHBERI, metin)
+        if gemini_yanit:
+            return {
+                'yanit': gemini_yanit,
+                'ilanlar': [],
+                'kaynak': 'gemini',
+                'oneriler': varsayilan_oneriler,
+            }
+        if yerel_yardim:
+            return {
+                'yanit': yerel_yardim,
+                'ilanlar': [],
+                'kaynak': 'kampus_ai',
+                'oneriler': varsayilan_oneriler,
+            }
         return {
-            'yanit': gemini_yanit or yerel_yanit,
+            'yanit': (
+                "Sana şu konularda anında yardımcı olabilirim 🤖:\n"
+                "• **İlan Önerisi:** *'Atakum'da 7000 TL altı eşyalı ev'*, *'Canik Kampüsü yakını'*, *'Evcil hayvan dostu'*\n"
+                "• **Profil & Fotoğraf:** Profil resmi, telefon ve yaşam kriteri güncelleme\n"
+                "• **Güvenlik & Sicil:** e-Devlet adli sicil yükleme, KVKK ve şikayet sistemi\n"
+                "• **İlan Verme & Mesajlaşma:** Çoklu fotoğraf, harita ve e-posta bildirimleri"
+            ),
             'ilanlar': [],
-            'kaynak': 'gemini' if gemini_yanit else 'kampus_ai',
-            'oneriler': ["Canik Kampüsü yakını ilanlar", "Atakum'da faturalar dahil evler", "En ucuz ilanlar hangileri?"],
+            'kaynak': 'kampus_ai',
+            'oneriler': varsayilan_oneriler,
         }
 
-    # Canlı ilan eşleştirme
+    # 3. Canlı ilan eşleştirme
     eslesenler = _ilanlari_puanla(kriter, user=user)
     ilan_kartlari = []
     ozet_satirlar = []
@@ -366,13 +454,12 @@ def ai_sohbet_yanitla(mesaj, user=None):
             f"- {ilan.baslik} ({ilan.ilce}, {ilan.kampus_yakinligi}, {ilan.oda_sayisi}, {int(ilan.fiyat)} TL, Eşyalı: {ilan.esya_durumu}, Faturalar dahil: {ilan.faturalar_dahil})"
         )
 
-    # Gemini API aktifse canlı ilan bağlamıyla doğal yanıt üret
     gemini_yanit = None
     if ilan_kartlari:
         sistem = (
-            "Sen KampüsEvim'in yapay zeka asistanı KampüsAI'sın. Samsun'daki üniversite öğrencilerine "
-            "aşağıdaki GERÇEK platform ilanlarına göre en fazla 3-4 cümlelik samimi, net Türkçe öneri sun. "
-            "Listede olmayan sahte ilan uydurma. Kartlar zaten altta gösterilecek, bu yüzden neden bu seçeneklerin uygun olduğunu kısaca özetle."
+            SITE_REHBERI + "\n"
+            "Öğrenciye aşağıdaki GERÇEK platform ilanlarına göre en fazla 3-4 cümlelik samimi, net Türkçe öneri sun. "
+            "Listede olmayan sahte ilan uydurma. Kartlar zaten altta gösterilecek."
         )
         prompt = f"Öğrencinin sorusu: {metin}\n\nVeritabanından eşleşen en iyi ilanlar:\n" + "\n".join(ozet_satirlar)
         gemini_yanit = _gemini_cagir(sistem, prompt)
@@ -415,7 +502,7 @@ def ai_sohbet_yanitla(mesaj, user=None):
         'yanit': yanit,
         'ilanlar': ilan_kartlari,
         'kaynak': kaynak,
-        'oneriler': ["Atakum tramvay yakını evler", "Faturalar dahil ilanlar", "Ballıca Kampüsü çevresi", "Güvenlik nasıl sağlanıyor?"],
+        'oneriler': ["Atakum tramvay yakını evler", "Faturalar dahil ilanlar", "Ballıca Kampüsü çevresi", "Profil fotoğrafı nasıl eklenir?"],
     }
 
 
@@ -452,7 +539,6 @@ def ai_ilan_metni_uret(veriler):
         except Exception:
             pass
 
-    # Akıllı yerel Türkçe ilan metni üreticisi (anında ve sıfır hata)
     donanim = "Eşyalı" if esyali else "Geniş"
     if ilan_turu == 'Oda Arayan':
         baslik = f"{ilce} {kampus.split()[0]} Yakını Düzenli Öğrenciden {oda} Oda Arayışı"[:115]
@@ -485,7 +571,6 @@ def ai_ilan_metni_uret(veriler):
 
 def ai_uyum_ozeti_uret(ilan, sahip_profili, kullanici=None, kullanici_profili=None):
     """İlan detay sayfası için hızlı, sıfır gecikmeli AI Fiyat, Güven ve Uyum Analizi üretir."""
-    # 1. İlçe ortalama fiyat karşılaştırması
     ortalama_dict = Ilan.objects.filter(is_active=True, ilce=ilan.ilce).aggregate(ort=Avg('fiyat'))
     ilce_ort = float(ortalama_dict['ort'] or ilan.fiyat)
     fiyat = float(ilan.fiyat)
@@ -501,7 +586,6 @@ def ai_uyum_ozeti_uret(ilan, sahip_profili, kullanici=None, kullanici_profili=No
         fiyat_etiket = f"Piyasa Ortalamasında ({ilan.ilce} ort: {int(ilce_ort):,} ₺)".replace(',', '.')
         fiyat_renk = "primary"
 
-    # 2. Güven analizi
     guven = sahip_profili.guven_skoru
     if guven >= 80:
         guven_notu = f"Yüksek Güven (%{guven}): .edu.tr ve onaylı adli sicil doğrulaması tamamlanmış."
@@ -510,7 +594,6 @@ def ai_uyum_ozeti_uret(ilan, sahip_profili, kullanici=None, kullanici_profili=No
     else:
         guven_notu = f"Temel Profil (%{guven}): Yüz yüze görüşme ve belge kontrolü önerilir."
 
-    # 3. Kişiselleştirilmiş alışkanlık analizi
     maddeler = []
     if kullanici and kullanici.is_authenticated and kullanici != ilan.kullanici and kullanici_profili:
         if kullanici_profili.sigara_kullanimi == sahip_profili.sigara_kullanimi:
@@ -521,7 +604,7 @@ def ai_uyum_ozeti_uret(ilan, sahip_profili, kullanici=None, kullanici_profili=No
         if kullanici_profili.uyku_duzeni == sahip_profili.uyku_duzeni:
             maddeler.append(f"✅ Uyku düzeniniz uyumlu ({sahip_profili.uyku_duzeni}).")
         elif 'Esnek' in (kullanici_profili.uyku_duzeni, sahip_profili.uyku_duzeni):
-            maddeler.append(f"👍 Esnek uyku düzeni sayesinde rahat anlaşabilirsiniz.")
+            maddeler.append("👍 Esnek uyku düzeni sayesinde rahat anlaşabilirsiniz.")
         else:
             maddeler.append(f"⚠️ Uyku saatleri farklı ({kullanici_profili.uyku_duzeni} vs {sahip_profili.uyku_duzeni}).")
 

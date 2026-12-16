@@ -230,6 +230,17 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         veri = response.json()
         self.assertIn('e-Devlet', veri['yanit'])
 
+    def test_kampus_ai_profil_fotografi_sorusunu_yanitlar(self):
+        response = self.client.post(
+            reverse('ai_sohbet_api'),
+            data='{"mesaj": "profilime resim koymak istiyorum"}',
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        veri = response.json()
+        self.assertEqual(veri['ilanlar'], [])
+        self.assertIn('Profilim', veri['yanit'])
+
     def test_kampus_ai_ilan_metni_uretir(self):
         self.client.force_login(self.sahip)
         response = self.client.post(
