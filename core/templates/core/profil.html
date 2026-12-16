@@ -108,7 +108,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        <form method="POST" action="{% url 'ilan_durum_degistir' ilan.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm {% if ilan.is_active %}btn-outline-warning text-dark{% else %}btn-outline-success{% endif %} rounded-3">
+                                {% if ilan.is_active %}⏸️ Pasife Al{% else %}▶️ Yayına Al{% endif %}
+                            </button>
+                        </form>
                         <a href="{% url 'ilan_duzenle' ilan.id %}" class="btn btn-sm btn-outline-primary rounded-3">Düzenle</a>
                         <a href="{% url 'ilan_sil' ilan.id %}" class="btn btn-sm btn-outline-danger rounded-3">Sil</a>
                     </div>

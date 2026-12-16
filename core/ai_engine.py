@@ -570,21 +570,36 @@ def ai_ilan_metni_uret(veriler):
 
 
 def ai_uyum_ozeti_uret(ilan, sahip_profili, kullanici=None, kullanici_profili=None):
-    """İlan detay sayfası için hızlı, sıfır gecikmeli AI Fiyat, Güven ve Uyum Analizi üretir."""
-    ortalama_dict = Ilan.objects.filter(is_active=True, ilce=ilan.ilce).aggregate(ort=Avg('fiyat'))
+    """İlan detay sayfası için hızlı, sıfır gecikmeli AI Fiyat/Bütçe, Güven ve Uyum Analizi üretir."""
+    ev_ilanlari = Ilan.objects.filter(is_active=True, ilce=ilan.ilce, ilan_turu='Ev Arkadaşı Arayan')
+    ortalama_dict = ev_ilanlari.aggregate(ort=Avg('fiyat'))
+    if not ortalama_dict['ort']:
+        ortalama_dict = Ilan.objects.filter(is_active=True, ilce=ilan.ilce).aggregate(ort=Avg('fiyat'))
     ilce_ort = float(ortalama_dict['ort'] or ilan.fiyat)
     fiyat = float(ilan.fiyat)
     fark_yuzde = round(((fiyat - ilce_ort) / ilce_ort) * 100) if ilce_ort else 0
+    ort_metin = f"{int(ilce_ort):,} ₺".replace(',', '.')
 
-    if fark_yuzde <= -8:
-        fiyat_etiket = f"Fırsat Fiyat ({ilan.ilce} ortalamasının %{abs(fark_yuzde)} altında)"
-        fiyat_renk = "success"
-    elif fark_yuzde >= 12:
-        fiyat_etiket = f"Ortalamanın %{fark_yuzde} Üzerinde ({ilan.ilce} ort: {int(ilce_ort):,} ₺)".replace(',', '.')
-        fiyat_renk = "warning"
+    if ilan.ilan_turu == 'Oda Arayan':
+        if fark_yuzde >= 5:
+            fiyat_etiket = f"Güçlü Bütçe ({ilan.ilce} ev ort: {ort_metin})"
+            fiyat_renk = "success"
+        elif fark_yuzde <= -12:
+            fiyat_etiket = f"Ekonomik Bütçe ({ilan.ilce} ev ort: {ort_metin})"
+            fiyat_renk = "warning"
+        else:
+            fiyat_etiket = f"Gerçekçi Bütçe ({ilan.ilce} ev ort: {ort_metin})"
+            fiyat_renk = "primary"
     else:
-        fiyat_etiket = f"Piyasa Ortalamasında ({ilan.ilce} ort: {int(ilce_ort):,} ₺)".replace(',', '.')
-        fiyat_renk = "primary"
+        if fark_yuzde <= -8:
+            fiyat_etiket = f"Fırsat Fiyat ({ilan.ilce} ortalamasının %{abs(fark_yuzde)} altında)"
+            fiyat_renk = "success"
+        elif fark_yuzde >= 12:
+            fiyat_etiket = f"Ortalamanın %{fark_yuzde} Üzerinde ({ilan.ilce} ort: {ort_metin})"
+            fiyat_renk = "warning"
+        else:
+            fiyat_etiket = f"Piyasa Ortalamasında ({ilan.ilce} ort: {ort_metin})"
+            fiyat_renk = "primary"
 
     guven = sahip_profili.guven_skoru
     if guven >= 80:

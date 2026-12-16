@@ -89,7 +89,7 @@ class KullaniciProfili(models.Model):
     @property
     def guven_skoru(self):
         skor = 0
-        if self.kullanici.email and self.kullanici.email.endswith('.edu.tr'):
+        if self.kullanici.email and self.kullanici.email.endswith('.edu.tr') and (self.kullanici.eposta_dogrulandi or self.kullanici.is_staff):
             skor += 40
         try:
             belge = self.kullanici.sicilbelgesi

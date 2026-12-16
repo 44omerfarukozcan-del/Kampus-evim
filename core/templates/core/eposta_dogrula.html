@@ -23,6 +23,12 @@
                         <i class="bi bi-patch-check-fill me-1"></i>Hesabımı Doğrula
                     </button>
                 </form>
+                <form method="POST" class="mt-3">
+                    {% csrf_token %}
+                    <button type="submit" name="kodu_tekrar_gonder" value="1" class="btn btn-link btn-sm text-decoration-none fw-semibold">
+                        🔄 Kod gelmedi mi? Yeni doğrulama kodu gönder
+                    </button>
+                </form>
             </div>
         </div>
     </div>

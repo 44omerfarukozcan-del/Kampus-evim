@@ -125,7 +125,7 @@ class IlanForm(forms.ModelForm):
             'baslik': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Atakum sahile yakın 2+1 daireye ev arkadaşı'}),
             'ilce': forms.Select(attrs={'class': 'form-select'}),
             'kampus_yakinligi': forms.Select(attrs={'class': 'form-select'}),
-            'fiyat': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Örn: 6500'}),
+            'fiyat': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Örn: 6500', 'min': '500', 'max': '100000'}),
             'esya_durumu': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'faturalar_dahil': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'ilan_resmi': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
@@ -133,6 +133,12 @@ class IlanForm(forms.ModelForm):
             'enlem': forms.HiddenInput(),
             'boylam': forms.HiddenInput(),
         }
+
+    def clean_fiyat(self):
+        fiyat = self.cleaned_data.get('fiyat')
+        if fiyat is None or fiyat < 500 or fiyat > 100000:
+            raise forms.ValidationError("Aylık kira / bütçe 500 TL ile 100.000 TL arasında olmalıdır!")
+        return fiyat
 
 
 # 4. ADLİ SİCİL BELGESİ YÜKLEME FORMU (Sunucu Taraflı PDF & Boyut + KVKK Doğrulamalı)

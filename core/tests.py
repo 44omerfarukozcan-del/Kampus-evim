@@ -264,3 +264,37 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         response = self.client.post(reverse('password_reset'), {'email': self.sahip.email})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse('password_reset'))
+
+    def test_dogrulanmamis_kodlu_kullanici_giris_yapamaz(self):
+        Kullanici.objects.create_user(
+            username='bekleyen_ogr',
+            email='bekleyen@samsun.edu.tr',
+            password='TestPassword123!',
+            eposta_dogrulandi=False,
+            dogrulama_kodu='654321',
+        )
+        r = self.client.post(reverse('giris_yap'), {'username': 'bekleyen_ogr', 'password': 'TestPassword123!'})
+        self.assertRedirects(r, reverse('eposta_dogrula'))
+
+    def test_negatif_veya_cok_dusuk_fiyat_reddedilir(self):
+        from .forms import IlanForm
+        form = IlanForm(data={
+            'baslik': 'Test', 'ilan_turu': 'Oda Arayan', 'ilce': 'Atakum',
+            'kampus_yakinligi': 'Tramvay Hattı / Merkez', 'oda_sayisi': '1+1',
+            'fiyat': -500, 'aciklama': 'Deneme',
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn('fiyat', form.errors)
+
+    def test_ayni_ilana_mukerrer_sikayet_engellenir(self):
+        self.client.force_login(self.ogrenci)
+        self.client.post(reverse('sikayet_et'), {'ilan_id': self.ilan.id, 'neden': 'Diğer', 'aciklama': 'İlk'})
+        self.client.post(reverse('sikayet_et'), {'ilan_id': self.ilan.id, 'neden': 'Diğer', 'aciklama': 'İkinci'})
+        self.assertEqual(Sikayet.objects.filter(bildiren=self.ogrenci, ilan=self.ilan).count(), 1)
+
+    def test_ilan_durum_pasife_alma_calisir(self):
+        self.client.force_login(self.sahip)
+        r = self.client.post(reverse('ilan_durum_degistir', args=[self.ilan.id]))
+        self.assertEqual(r.status_code, 302)
+        self.ilan.refresh_from_db()
+        self.assertFalse(self.ilan.is_active)

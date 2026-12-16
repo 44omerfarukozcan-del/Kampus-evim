@@ -227,6 +227,16 @@ def eposta_dogrula(request):
     kullanici = get_object_or_404(Kullanici, id=kullanici_id)
 
     if request.method == 'POST':
+        if 'kodu_tekrar_gonder' in request.POST:
+            yeni_kod = str(random.randint(100000, 999999))
+            kullanici.dogrulama_kodu = yeni_kod
+            kullanici.save(update_fields=['dogrulama_kodu'])
+            if dogrulama_kodu_maili_gonder(request, kullanici, yeni_kod):
+                messages.info(request, "📧 Yeni 6 haneli doğrulama kodu e-postanıza gönderildi.")
+            else:
+                messages.warning(request, "⚠️ E-posta şu an gönderilemedi, lütfen biraz sonra tekrar deneyin.")
+            return redirect('eposta_dogrula')
+
         girilen_kod = request.POST.get('kod', '').strip()
         if girilen_kod == kullanici.dogrulama_kodu:
             kullanici.is_active = True
@@ -243,7 +253,7 @@ def eposta_dogrula(request):
     return render(request, 'core/eposta_dogrula.html', {'email': kullanici.email})
 
 
-# --- GİRİŞ VE ÇIKIŞ (GÜVENLİ) ---
+# --- GİRİŞ VE ÇIKIŞ (GÜVENLİ & DOĞRULAMA KONTROLLÜ) ---
 def giris_yap(request):
     if request.method == 'POST':
         girilen_bilgi = request.POST.get('username', '').strip()
@@ -257,6 +267,10 @@ def giris_yap(request):
             if not kullanici.is_active:
                 messages.error(request, "⚠️ Bu hesap yönetici tarafından pasife alınmıştır. Destek hattı ile iletişime geçin.")
             elif kullanici.check_password(sifre):
+                if not kullanici.eposta_dogrulandi and kullanici.dogrulama_kodu:
+                    request.session['dogrulanacak_kullanici_id'] = kullanici.id
+                    messages.warning(request, "📧 Giriş yapmadan önce üniversite e-postanıza gönderilen 6 haneli doğrulama kodunu girmelisiniz.")
+                    return redirect('eposta_dogrula')
                 login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
                 next_url = request.POST.get('next') or request.GET.get('next')
                 if next_url and next_url.startswith('/'):
@@ -468,6 +482,21 @@ def ilan_duzenle(request, id):
 
 
 @login_required(login_url='/giris/')
+def ilan_durum_degistir(request, id):
+    ilan = get_object_or_404(Ilan, id=id)
+    if ilan.kullanici != request.user:
+        return redirect('profil')
+    if request.method == 'POST':
+        ilan.is_active = not ilan.is_active
+        ilan.save(update_fields=['is_active'])
+        if ilan.is_active:
+            messages.success(request, "✅ İlanınız tekrar yayına alındı.")
+        else:
+            messages.info(request, "⏸️ İlanınız pasife alındı (artık diğer kullanıcılara görünmez).")
+    return redirect('profil')
+
+
+@login_required(login_url='/giris/')
 def ilan_sil(request, id):
     ilan = get_object_or_404(Ilan, id=id)
     if ilan.kullanici != request.user:
@@ -532,16 +561,22 @@ def sikayet_et(request):
         kullanici_id = request.POST.get('kullanici_id')
 
         if form.is_valid():
-            sikayet = form.save(commit=False)
-            sikayet.bildiren = request.user
-            if ilan_id:
-                sikayet.ilan = Ilan.objects.filter(id=ilan_id).first()
-                if sikayet.ilan:
-                    sikayet.sikayet_edilen_kullanici = sikayet.ilan.kullanici
-            elif kullanici_id:
-                sikayet.sikayet_edilen_kullanici = Kullanici.objects.filter(id=kullanici_id).first()
-            sikayet.save()
-            messages.success(request, "🛡️ Bildiriminiz moderasyon ekibimize iletildi. Güvenliğimiz için teşekkür ederiz.")
+            hedef_ilan = Ilan.objects.filter(id=ilan_id).first() if ilan_id else None
+            hedef_kullanici = (
+                hedef_ilan.kullanici if hedef_ilan
+                else (Kullanici.objects.filter(id=kullanici_id).first() if kullanici_id else None)
+            )
+            if hedef_ilan and Sikayet.objects.filter(bildiren=request.user, ilan=hedef_ilan, durum='Beklemede').exists():
+                messages.info(request, "ℹ️ Bu ilan için incelemede olan bir bildiriminiz zaten bulunuyor.")
+            elif (not hedef_ilan) and hedef_kullanici and Sikayet.objects.filter(bildiren=request.user, sikayet_edilen_kullanici=hedef_kullanici, ilan__isnull=True, durum='Beklemede').exists():
+                messages.info(request, "ℹ️ Bu kullanıcı için incelemede olan bir bildiriminiz zaten bulunuyor.")
+            else:
+                sikayet = form.save(commit=False)
+                sikayet.bildiren = request.user
+                sikayet.ilan = hedef_ilan
+                sikayet.sikayet_edilen_kullanici = hedef_kullanici
+                sikayet.save()
+                messages.success(request, "🛡️ Bildiriminiz moderasyon ekibimize iletildi. Güvenliğimiz için teşekkür ederiz.")
         else:
             messages.error(request, "⚠️ Lütfen şikayet nedenini ve açıklamasını eksiksiz doldurun.")
 

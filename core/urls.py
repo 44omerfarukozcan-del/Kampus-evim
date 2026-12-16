@@ -20,6 +20,7 @@ urlpatterns = [
     path('ilan-ekle/', views.ilan_ekle, name='ilan_ekle'),
     path('ilan-detay/<int:id>/', views.ilan_detay, name='ilan_detay'),
     path('ilan-duzenle/<int:id>/', views.ilan_duzenle, name='ilan_duzenle'),
+    path('ilan-durum/<int:id>/', views.ilan_durum_degistir, name='ilan_durum_degistir'),
     path('ilan-sil/<int:id>/', views.ilan_sil, name='ilan_sil'),
 
     # ---- FAVORİLER VE ŞİKAYET/MODERASYON ----

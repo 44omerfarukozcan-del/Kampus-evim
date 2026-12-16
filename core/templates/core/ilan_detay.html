@@ -127,7 +127,7 @@
                 </div>
                 <div class="text-md-end bg-success bg-opacity-10 px-3 py-2 rounded-3 border border-success border-opacity-25">
                     <div class="fs-3 text-success fw-bold lh-1">{{ ilan.fiyat|tl_format }} ₺</div>
-                    <small class="text-muted fw-semibold">Aylık Kira / Bütçe</small>
+                    <small class="text-muted fw-semibold">{% if ilan.ilan_turu == 'Oda Arayan' %}Maks. Aylık Bütçe{% else %}Aylık Kira{% endif %}</small>
                 </div>
             </div>
 
@@ -135,7 +135,7 @@
             <div class="row g-2 mb-4">
                 <div class="col-6 col-md-3">
                     <div class="ke-spec-tile">
-                        <div class="small text-muted">📍 İlçe</div>
+                        <div class="small text-muted">📍 {% if ilan.ilan_turu == 'Oda Arayan' %}Hedef İlçe{% else %}İlçe{% endif %}</div>
                         <div class="fw-bold small">{{ ilan.ilce }}</div>
                     </div>
                 </div>
@@ -147,13 +147,13 @@
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="ke-spec-tile">
-                        <div class="small text-muted">🛋️ Eşya Durumu</div>
-                        <div class="fw-bold small">{% if ilan.esya_durumu %}Eşyalı{% else %}Eşyasız{% endif %}</div>
+                        <div class="small text-muted">🛋️ {% if ilan.ilan_turu == 'Oda Arayan' %}Eşya Tercihi{% else %}Eşya Durumu{% endif %}</div>
+                        <div class="fw-bold small">{% if ilan.esya_durumu %}Eşyalı{% else %}{% if ilan.ilan_turu == 'Oda Arayan' %}Fark Etmez{% else %}Eşyasız{% endif %}{% endif %}</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="ke-spec-tile">
-                        <div class="small text-muted">💡 Faturalar</div>
+                        <div class="small text-muted">💡 {% if ilan.ilan_turu == 'Oda Arayan' %}Fatura Tercihi{% else %}Faturalar{% endif %}</div>
                         <div class="fw-bold small">{% if ilan.faturalar_dahil %}Kiraya Dahil{% else %}Ortak Paylaşım{% endif %}</div>
                     </div>
                 </div>
