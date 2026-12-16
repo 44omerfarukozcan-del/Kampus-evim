@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load kampus_extras %}
 
-{% block title %}KampüsEvim — Samsun Üniversite Öğrencileri İçin Güvenli Ev Arkadaşı{% endblock %}
+{% block title %}KampüsEvim — Samsun'daki Üniversite Öğrencileri İçin Güvenli Ev Arkadaşı{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -63,6 +63,78 @@
         align-items: center;
         justify-content: center;
         font-size: 1.15rem;
+    }
+    .ke-promo-card {
+        background: radial-gradient(circle at 90% 15%, rgba(251, 191, 36, 0.18), transparent 42%),
+                    linear-gradient(135deg, #091838 0%, #102a63 55%, #173d8c 100%);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 22px;
+        box-shadow: 0 22px 50px rgba(7, 17, 39, 0.22);
+        overflow: hidden;
+    }
+    .ke-video-shell {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #061026;
+        border: 2px solid rgba(251, 191, 36, 0.45);
+        box-shadow: 0 18px 42px rgba(2, 8, 23, 0.55);
+        aspect-ratio: 16 / 9;
+    }
+    .ke-video-shell video {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+    }
+    .ke-play-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: rgba(7, 18, 42, 0.28);
+        cursor: pointer;
+        transition: background 0.25s ease, opacity 0.25s ease;
+        border: 0;
+        width: 100%;
+        padding: 0;
+    }
+    .ke-play-overlay:hover {
+        background: rgba(7, 18, 42, 0.14);
+    }
+    .ke-play-circle {
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f5b700, #ffd447);
+        color: #091838;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        box-shadow: 0 0 0 10px rgba(245, 183, 0, 0.24), 0 14px 32px rgba(0, 0, 0, 0.45);
+        transition: transform 0.22s ease;
+    }
+    .ke-play-overlay:hover .ke-play-circle {
+        transform: scale(1.08);
+    }
+    .ke-play-overlay.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+    }
+    .ke-promo-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.11);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #e2e8f0;
     }
 </style>
 {% endblock %}
@@ -132,6 +204,9 @@
                             <i class="bi bi-map-fill me-1"></i>İlanları & Haritayı İncele
                         </a>
                     {% endif %}
+                    <a href="#tanitim-filmi" id="keHeroPlayBtn" class="btn btn-outline-warning px-4 py-2 rounded-3 fw-semibold text-nowrap">
+                        <i class="bi bi-play-circle-fill me-1"></i>Tanıtım Filmini İzle
+                    </a>
                 </div>
             </div>
         </div>
@@ -184,6 +259,59 @@
                 <div>
                     <div class="fs-3 fw-bold text-dark lh-1">{{ istatistikler.toplam_etkilesim }}</div>
                     <div class="small text-muted fw-semibold mt-1">Soru & Mesaj Etkileşimi</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- RESMİ SESLİ TANITIM FİLMİ VİTRİNİ -->
+<section id="tanitim-filmi" class="mb-5" style="scroll-margin-top: 90px;">
+    <div class="ke-promo-card p-4 p-lg-5 text-white">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-5">
+                <span class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill mb-3">
+                    <i class="bi bi-camera-reels-fill me-1"></i>2 Dakikada KampüsEvim
+                </span>
+                <h2 class="fw-bold mb-3" style="line-height: 1.22;">
+                    Platformumuzu Sesli Tanıtım Filmiyle Keşfet
+                </h2>
+                <p class="mb-4" style="color: rgba(255,255,255,0.84); line-height: 1.65;">
+                    Samsun'daki tüm üniversite öğrencileri için geliştirilen .edu.tr doğrulama, harita, anlık e-posta bildirimi ve Google Gemini destekli KampüsAI deneyimini tek videoda izleyin.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <span class="ke-promo-chip"><i class="bi bi-volume-up-fill text-warning"></i>Türkçe Sesli Anlatım</span>
+                    <span class="ke-promo-chip"><i class="bi bi-stars text-info"></i>Canlı Ekran Görüntüleri</span>
+                    <span class="ke-promo-chip"><i class="bi bi-badge-hd-fill text-success"></i>HD 16:9</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" id="kePromoStartBtn" class="btn ke-btn-gold px-4 py-2 fw-bold">
+                        <i class="bi bi-play-fill me-1"></i>Şimdi Oynat
+                    </button>
+                    <button type="button" id="kePromoFsBtn" class="btn btn-outline-light px-3 py-2 rounded-3 fw-semibold">
+                        <i class="bi bi-arrows-fullscreen me-1"></i>Tam Ekran
+                    </button>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="ke-video-shell">
+                    <video id="kePromoVideo"
+                           controls
+                           playsinline
+                           preload="none"
+                           poster="/media/tanitim/kampusevim_poster.jpg"
+                           aria-label="KampüsEvim Türkçe Sesli Tanıtım Filmi">
+                        <source src="/media/tanitim/kampusevim_tanitim.mp4" type="video/mp4">
+                        Tarayıcınız HTML5 video oynatmayı desteklemiyor.
+                    </video>
+                    <button type="button" id="kePlayOverlay" class="ke-play-overlay" aria-label="Tanıtım filmini oynat">
+                        <span class="ke-play-circle">
+                            <i class="bi bi-play-fill" style="margin-left: 4px;"></i>
+                        </span>
+                        <span class="badge bg-dark bg-opacity-75 text-white mt-3 px-3 py-2 rounded-pill fw-semibold">
+                            Sesli Tanıtım Filmini Başlat (02:01)
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -360,4 +488,41 @@
         </div>
     </div>
 </section>
+
+<script>
+(function() {
+    var video = document.getElementById('kePromoVideo');
+    var overlay = document.getElementById('kePlayOverlay');
+    var startBtn = document.getElementById('kePromoStartBtn');
+    var fsBtn = document.getElementById('kePromoFsBtn');
+    var heroBtn = document.getElementById('keHeroPlayBtn');
+    if (!video || !overlay) return;
+
+    function startPromo() {
+        overlay.classList.add('is-hidden');
+        var p = video.play();
+        if (p && typeof p.catch === 'function') { p.catch(function() {}); }
+    }
+
+    overlay.addEventListener('click', startPromo);
+    if (startBtn) startBtn.addEventListener('click', startPromo);
+    if (fsBtn) {
+        fsBtn.addEventListener('click', function() {
+            startPromo();
+            if (video.requestFullscreen) video.requestFullscreen();
+            else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        });
+    }
+    if (heroBtn) {
+        heroBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var sec = document.getElementById('tanitim-filmi');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(startPromo, 450);
+        });
+    }
+    video.addEventListener('play', function() { overlay.classList.add('is-hidden'); });
+    video.addEventListener('ended', function() { overlay.classList.remove('is-hidden'); });
+})();
+</script>
 {% endblock %}
