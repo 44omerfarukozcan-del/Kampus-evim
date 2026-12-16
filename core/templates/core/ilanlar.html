@@ -155,7 +155,7 @@
 <div id="haritaAlani" class="ke-card p-3 mb-4 d-none">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 px-1">
         <div class="d-flex flex-wrap align-items-center gap-1">
-            <button type="button" class="btn btn-sm btn-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.320" data-lng="36.290" data-zoom="12">📍 Samsun Merkez</button>
+            <button type="button" class="btn btn-sm btn-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.320" data-lng="36.275" data-zoom="12">📍 Samsun Merkez</button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.274" data-lng="36.364" data-zoom="14">🎓 Canik Kampüsü</button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.488" data-lng="36.078" data-zoom="14">🎓 Ballıca Kampüsü</button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.345" data-lng="36.245" data-zoom="13">🎓 OMÜ / Atakum</button>
@@ -311,7 +311,7 @@ document.addEventListener('DOMContentLoaded', function() {
             setTimeout(() => harita.invalidateSize(), 120);
             return;
         }
-        harita = L.map('ilanlarHaritasi').setView([41.320, 36.290], 12);
+        harita = L.map('ilanlarHaritasi').setView([41.320, 36.275], 12);
         const sokakKatmani = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
             attribution: 'Tiles &copy; Esri'
