@@ -4,6 +4,15 @@ from pathlib import Path
 # BASE_DIR
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# .env dosyasını oku (GitHub'a gönderilmeden gizli anahtarları yükler)
+_env_dosyasi = BASE_DIR / '.env'
+if _env_dosyasi.exists():
+    for _satir in _env_dosyasi.read_text(encoding='utf-8').splitlines():
+        _satir = _satir.strip()
+        if _satir and not _satir.startswith('#') and '=' in _satir:
+            _k, _v = _satir.split('=', 1)
+            os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+
 # GÜVENLİK ANAHTARI
 SECRET_KEY = 'django-insecure-kampusevim-gizli-anahtar-12345'
 
@@ -101,3 +110,7 @@ EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'kampusevim55@gmail.com')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'bohoviclwfsqhqhk')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'KampüsEvim <kampusevim55@gmail.com>')
 SITE_URL = os.environ.get('SITE_URL', 'https://omerozcnn.pythonanywhere.com')
+
+# --- YAPAY ZEKA (KAMPÜSAİ / GEMİNİ API) AYARLARI ---
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-2.5-flash')

@@ -207,3 +207,43 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         response = self.client.get('/olmayan-bir-sayfa-xyz/')
         self.assertEqual(response.status_code, 404)
         self.assertIn('Aradığınız sayfa bulunamadı', response.content.decode('utf-8'))
+
+    def test_kampus_ai_sohbet_ilan_onerir(self):
+        response = self.client.post(
+            reverse('ai_sohbet_api'),
+            data='{"mesaj": "Atakum 8000 TL altı eşyalı ev öner"}',
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        veri = response.json()
+        self.assertIn('yanit', veri)
+        self.assertEqual(len(veri['ilanlar']), 1)
+        self.assertEqual(veri['ilanlar'][0]['id'], self.ilan.id)
+
+    def test_kampus_ai_guvenlik_sorusunu_yanitlar(self):
+        response = self.client.post(
+            reverse('ai_sohbet_api'),
+            data='{"mesaj": "Adli sicil belgesi nasıl yüklenir?"}',
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        veri = response.json()
+        self.assertIn('e-Devlet', veri['yanit'])
+
+    def test_kampus_ai_ilan_metni_uretir(self):
+        self.client.force_login(self.sahip)
+        response = self.client.post(
+            reverse('ai_ilan_metni_api'),
+            data='{"ilan_turu":"Ev Arkadaşı Arayan","ilce":"Canik","kampus_yakinligi":"Samsun Üni. Canik Kampüsü","oda_sayisi":"3+1","fiyat":"6000","esya_durumu":true,"faturalar_dahil":false,"notlar":"fiber internetli"}',
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        veri = response.json()
+        self.assertIn('Canik', veri['baslik'])
+        self.assertIn('fiber internetli', veri['aciklama'])
+
+    def test_ilan_detay_ai_analiz_gosterir(self):
+        self.client.force_login(self.ogrenci)
+        response = self.client.get(reverse('ilan_detay', args=[self.ilan.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('KampüsAI Akıllı İlan Analizi', response.content.decode('utf-8'))

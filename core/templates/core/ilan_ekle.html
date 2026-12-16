@@ -76,6 +76,25 @@
                     <div class="form-text">Oda, salon, mutfak, balkon için en fazla 6 ek fotoğraf seçebilirsiniz.</div>
                 </div>
 
+                <!-- YAPAY ZEKA İLAN METNİ YAZICI -->
+                <div class="col-12">
+                    <div class="p-3 rounded-4 border" style="background: linear-gradient(135deg, #eff6ff 0%, #fffbeb 100%); border-color: #bfdbfe !important;">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <span class="fw-bold small" style="color: var(--ke-navy);">
+                                <i class="bi bi-stars text-primary me-1"></i>KampüsAI İlan Yazarı
+                            </span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary">Tek Tıkla Başlık & Açıklama</span>
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="aiNotlarInput" class="form-control" placeholder="Kısa notlar yaz (Örn: tramvaya 3 dk, fiber internet, balkonlu, sessiz)...">
+                            <button type="button" id="btnAiMetinYaz" class="btn btn-primary fw-bold px-3">
+                                <i class="bi bi-magic me-1"></i>AI ile İlan Metni Yaz
+                            </button>
+                        </div>
+                        <div id="aiMetinDurum" class="small text-muted mt-1">Yukarıdaki ilçe, kampüs, oda ve fiyat bilgilerine göre profesyonel metin üretir.</div>
+                    </div>
+                </div>
+
                 <div class="col-12">
                     <label class="form-label fw-bold">{{ form.aciklama.label }}</label>
                     {{ form.aciklama }}
@@ -139,6 +158,42 @@ document.addEventListener('DOMContentLoaded', function() {
                 map.setView(c, 13);
                 guncelle(c[0], c[1]);
             }
+        });
+    }
+
+    // KampüsAI İlan Metni Yazıcı
+    const btnAi = document.getElementById('btnAiMetinYaz');
+    const durumEl = document.getElementById('aiMetinDurum');
+    if (btnAi) {
+        btnAi.addEventListener('click', function() {
+            btnAi.disabled = true;
+            durumEl.innerHTML = '<span class="text-primary fw-semibold">✨ KampüsAI ilan metninizi hazırlıyor...</span>';
+            const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+            const payload = {
+                ilan_turu: document.getElementById('id_ilan_turu')?.value,
+                ilce: document.getElementById('id_ilce')?.value,
+                kampus_yakinligi: document.getElementById('id_kampus_yakinligi')?.value,
+                oda_sayisi: document.getElementById('id_oda_sayisi')?.value,
+                fiyat: document.getElementById('id_fiyat')?.value,
+                esya_durumu: document.getElementById('id_esya_durumu')?.checked,
+                faturalar_dahil: document.getElementById('id_faturalar_dahil')?.checked,
+                notlar: document.getElementById('aiNotlarInput')?.value
+            };
+            fetch("{% url 'ai_ilan_metni_api' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                body: JSON.stringify(payload)
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.baslik) document.getElementById('id_baslik').value = data.baslik;
+                if (data.aciklama) document.getElementById('id_aciklama').value = data.aciklama;
+                durumEl.innerHTML = '<span class="text-success fw-semibold">✅ Başlık ve açıklama KampüsAI tarafından dolduruldu! Dilerseniz düzenleyebilirsiniz.</span>';
+            })
+            .catch(() => {
+                durumEl.innerHTML = '<span class="text-danger">Metin üretilirken hata oluştu, lütfen tekrar deneyin.</span>';
+            })
+            .finally(() => { btnAi.disabled = false; });
         });
     }
 });

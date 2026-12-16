@@ -142,6 +142,26 @@
                 </div>
             </div>
 
+            <!-- KAMPÜSAİ AKILLI FİYAT, GÜVEN VE UYUM ANALİZİ -->
+            {% if ai_analiz %}
+            <div class="p-3 p-md-4 rounded-4 mb-4" style="background: linear-gradient(135deg, #f0f6ff 0%, #fefce8 100%); border: 1px solid #bfdbfe;">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div class="fw-bold" style="color: var(--ke-navy);">
+                        <i class="bi bi-stars text-primary me-1"></i>KampüsAI Akıllı İlan Analizi
+                    </div>
+                    <span class="badge bg-{{ ai_analiz.fiyat_renk }} px-3 py-2">{{ ai_analiz.fiyat_etiket }}</span>
+                </div>
+                <div class="small fw-semibold text-success mb-2">
+                    <i class="bi bi-shield-fill-check me-1"></i>{{ ai_analiz.guven_notu }}
+                </div>
+                <ul class="list-unstyled small text-dark mb-0 d-grid gap-1">
+                    {% for madde in ai_analiz.maddeler %}
+                        <li>{{ madde }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
             <hr>
             <h5 class="fw-bold mb-2"><i class="bi bi-file-text-fill text-primary me-2"></i>İlan Açıklaması</h5>
             <p class="text-secondary" style="white-space: pre-line; line-height: 1.75;">{{ ilan.aciklama }}</p>

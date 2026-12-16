@@ -20,6 +20,7 @@ from .forms import (
     IlanForm, IlanSoruForm, MesajForm, SikayetForm
 )
 from .emails import yeni_mesaj_maili_gonder, yeni_soru_maili_gonder, soru_cevap_maili_gonder
+from .ai_engine import ai_sohbet_yanitla, ai_ilan_metni_uret, ai_uyum_ozeti_uret
 
 
 # --- YARDIMCI: İLÇE VARSAYILAN HARİTA KOORDİNATLARI (SAMSUN) ---
@@ -374,6 +375,7 @@ def ilan_detay(request, id):
 
     eslesme_puani = None
     favori_mi = False
+    kullanici_profili = None
     if request.user.is_authenticated:
         favori_mi = Favori.objects.filter(kullanici=request.user, ilan=ilan).exists()
         if request.user != ilan.kullanici:
@@ -418,6 +420,8 @@ def ilan_detay(request, id):
         .order_by('-olusturulma_tarihi')[:3]
     )
 
+    ai_analiz = ai_uyum_ozeti_uret(ilan, ilan_sahibi_profili, request.user, kullanici_profili)
+
     context = {
         'ilan': ilan,
         'fotograflar': ilan.tum_fotograflar,
@@ -430,6 +434,7 @@ def ilan_detay(request, id):
         'harita_lat': lat,
         'harita_lng': lng,
         'benzer_ilanlar': benzer_ilanlar,
+        'ai_analiz': ai_analiz,
     }
     return render(request, 'core/ilan_detay.html', context)
 
@@ -627,3 +632,32 @@ def sohbet_detay(request, kullanici_id):
 
 def gizlilik_politikasi(request):
     return render(request, 'core/gizlilik_politikasi.html')
+
+
+# --- YAPAY ZEKA (KAMPÜSAİ) API ENDPOINTLERİ ---
+def ai_sohbet_api(request):
+    if request.method != 'POST':
+        return JsonResponse({'hata': 'Yalnızca POST desteklenir.'}, status=405)
+
+    try:
+        veri = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        veri = request.POST
+
+    mesaj = (veri.get('mesaj') or '').strip()
+    sonuc = ai_sohbet_yanitla(mesaj, user=request.user)
+    return JsonResponse(sonuc)
+
+
+@login_required(login_url='/giris/')
+def ai_ilan_metni_api(request):
+    if request.method != 'POST':
+        return JsonResponse({'hata': 'Yalnızca POST desteklenir.'}, status=405)
+
+    try:
+        veri = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        veri = request.POST
+
+    sonuc = ai_ilan_metni_uret(veri)
+    return JsonResponse(sonuc)

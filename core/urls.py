@@ -27,6 +27,10 @@ urlpatterns = [
     path('favori-toggle/<int:ilan_id>/', views.favori_toggle, name='favori_toggle'),
     path('sikayet-et/', views.sikayet_et, name='sikayet_et'),
 
+    # ---- YAPAY ZEKA (KAMPÜSAİ) API UÇLARI ----
+    path('api/ai/sohbet/', views.ai_sohbet_api, name='ai_sohbet_api'),
+    path('api/ai/ilan-metni/', views.ai_ilan_metni_api, name='ai_ilan_metni_api'),
+
     # ---- DM (ÖZEL MESAJLAŞMA) SAYFALARI ----
     path('mesajlar/', views.mesajlar_kutusu, name='mesajlar_kutusu'),
     path('mesajlar/<int:kullanici_id>/', views.sohbet_detay, name='sohbet_detay'),
