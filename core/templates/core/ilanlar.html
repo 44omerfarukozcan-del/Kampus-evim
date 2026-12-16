@@ -4,11 +4,19 @@
 
 {% block extra_head %}
 <style>
+    #haritaAlani {
+        scroll-margin-top: 84px;
+    }
     #ilanlarHaritasi {
-        height: 520px;
+        height: 500px;
         width: 100%;
         border-radius: 16px;
         z-index: 1;
+    }
+    @media (max-width: 576px) {
+        #ilanlarHaritasi {
+            height: 380px;
+        }
     }
     .ke-filter-box {
         background: #ffffff;
@@ -396,6 +404,9 @@ document.addEventListener('DOMContentLoaded', function() {
         btnListe.classList.replace('btn-primary', 'btn-outline-primary');
         btnListe.classList.add('bg-white');
         leafletYukleVeBaslat();
+        setTimeout(() => {
+            haritaAlani.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
     });
 
     btnListe.addEventListener('click', function() {
