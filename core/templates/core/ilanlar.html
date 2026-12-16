@@ -2,7 +2,6 @@
 {% block title %}Tüm İlanlar & Harita - KampüsEvim{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
     #ilanlarHaritasi {
         height: 520px;
@@ -170,7 +169,7 @@
             <div class="ke-listing-card h-100 d-flex flex-column position-relative">
                 <div class="ke-img-wrap">
                     {% if ilan.ilan_resmi %}
-                        <img src="{{ ilan.ilan_resmi.url }}" alt="{{ ilan.baslik }}">
+                        <img src="{{ ilan.ilan_resmi.url }}" alt="{{ ilan.baslik }}" loading="lazy" decoding="async">
                     {% else %}
                         <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-secondary">
                             <i class="bi bi-camera fs-2 opacity-50"></i>
@@ -212,8 +211,8 @@
                         {{ ilan.fiyat|floatformat:0 }} ₺ <small>/ Ay</small>
                     </div>
 
-                    {% if ilan.tum_fotograflar|length > 1 %}
-                        <span class="ke-photo-count"><i class="bi bi-images me-1"></i>{{ ilan.tum_fotograflar|length }}</span>
+                    {% if ilan.foto_sayisi > 1 %}
+                        <span class="ke-photo-count"><i class="bi bi-images me-1"></i>{{ ilan.foto_sayisi }}</span>
                     {% endif %}
                 </div>
 
@@ -276,15 +275,33 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const btnListe = document.getElementById('btnListeGorunum');
     const btnHarita = document.getElementById('btnHaritaGorunum');
-    const listeAlani = document.getElementById('listeAlani');
     const haritaAlani = document.getElementById('haritaAlani');
     const ilanVerisi = {{ harita_verisi_json|safe }};
     let harita = null;
+    let leafletYukleniyor = false;
+
+    function leafletYukleVeBaslat() {
+        if (window.L) {
+            haritayiBaslat();
+            return;
+        }
+        if (leafletYukleniyor) return;
+        leafletYukleniyor = true;
+
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css';
+        document.head.appendChild(css);
+
+        const js = document.createElement('script');
+        js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js';
+        js.onload = haritayiBaslat;
+        document.body.appendChild(js);
+    }
 
     function haritayiBaslat() {
         if (harita) {
@@ -356,7 +373,7 @@ document.addEventListener('DOMContentLoaded', function() {
         btnHarita.classList.remove('bg-white');
         btnListe.classList.replace('btn-primary', 'btn-outline-primary');
         btnListe.classList.add('bg-white');
-        haritayiBaslat();
+        leafletYukleVeBaslat();
     });
 
     btnListe.addEventListener('click', function() {

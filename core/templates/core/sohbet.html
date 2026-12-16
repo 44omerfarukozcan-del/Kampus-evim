@@ -96,6 +96,7 @@ document.addEventListener('DOMContentLoaded', function() {
     mesajKutusu.scrollTop = mesajKutusu.scrollHeight;
 
     function mesajlariGuncelle() {
+        if (document.hidden) return;
         fetch(window.location.href, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
@@ -154,7 +155,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    setInterval(mesajlariGuncelle, 2000);
+    setInterval(mesajlariGuncelle, 4000);
 });
 </script>
 {% endblock %}

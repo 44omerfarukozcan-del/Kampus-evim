@@ -305,6 +305,7 @@
                                     <span class="badge bg-warning text-dark fw-bold">{{ user.toplam_bildirim_sayisi }} Yeni</span>
                                 </li>
 
+                                {% if user.okunmamis_mesaj_sayisi > 0 %}
                                 {% for m in user.okunmamis_mesajlar_son %}
                                     <li>
                                         <a class="dropdown-item p-3 border-bottom text-wrap bildirim-item" href="{% url 'sohbet_detay' m.gonderen.id %}">
@@ -316,7 +317,9 @@
                                         </a>
                                     </li>
                                 {% endfor %}
+                                {% endif %}
 
+                                {% if user.bekleyen_soru_sayisi > 0 %}
                                 {% for s in user.bekleyen_sorular_son %}
                                     <li>
                                         <a class="dropdown-item p-3 border-bottom text-wrap bildirim-item" href="{% url 'ilan_detay' s.ilan.id %}">
@@ -329,6 +332,7 @@
                                         </a>
                                     </li>
                                 {% endfor %}
+                                {% endif %}
 
                                 {% if user.toplam_bildirim_sayisi == 0 %}
                                     <li class="p-4 text-center text-muted">

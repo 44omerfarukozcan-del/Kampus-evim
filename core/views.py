@@ -39,21 +39,27 @@ def _kullanici_favori_idleri(user):
     return set()
 
 
+def _profil_getir(user):
+    try:
+        return user.profil
+    except KullaniciProfili.DoesNotExist:
+        profil, _ = KullaniciProfili.objects.get_or_create(kullanici=user)
+        return profil
+
+
 # --- ANA SAYFA (CANLI İSTATİSTİKLER & VİTRİN İLANLARI) ---
 def ana_sayfa(request):
     son_ilanlar = list(
         Ilan.objects.filter(is_active=True)
-        .select_related('kullanici')
+        .select_related('kullanici', 'kullanici__profil')
         .prefetch_related('ek_fotograflar')
         .order_by('-olusturulma_tarihi')[:6]
     )
 
-    kullanici_profili = None
-    if request.user.is_authenticated:
-        kullanici_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=request.user)
+    kullanici_profili = _profil_getir(request.user) if request.user.is_authenticated else None
 
     for ilan in son_ilanlar:
-        ilan_sahibi_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=ilan.kullanici)
+        ilan_sahibi_profili = _profil_getir(ilan.kullanici)
         ilan.sahip_profili = ilan_sahibi_profili
         if kullanici_profili:
             if ilan.kullanici != request.user:
@@ -80,7 +86,7 @@ def ana_sayfa(request):
 def ilanlar_listesi(request):
     aktif_ilanlar = (
         Ilan.objects.filter(is_active=True)
-        .select_related('kullanici')
+        .select_related('kullanici', 'kullanici__profil')
         .prefetch_related('ek_fotograflar')
         .order_by('-olusturulma_tarihi')
     )
@@ -133,13 +139,11 @@ def ilanlar_listesi(request):
 
     ilan_listesi = list(aktif_ilanlar)
 
-    kullanici_profili = None
-    if request.user.is_authenticated:
-        kullanici_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=request.user)
+    kullanici_profili = _profil_getir(request.user) if request.user.is_authenticated else None
 
     harita_verisi = []
     for ilan in ilan_listesi:
-        ilan_sahibi_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=ilan.kullanici)
+        ilan_sahibi_profili = _profil_getir(ilan.kullanici)
         ilan.sahip_profili = ilan_sahibi_profili
         if kullanici_profili:
             if ilan.kullanici != request.user:
@@ -357,19 +361,23 @@ def ilan_ekle(request):
 
 
 def ilan_detay(request, id):
-    ilan = get_object_or_404(Ilan.objects.select_related('kullanici').prefetch_related('ek_fotograflar'), id=id)
+    ilan = get_object_or_404(
+        Ilan.objects.select_related('kullanici', 'kullanici__profil', 'kullanici__sicilbelgesi')
+        .prefetch_related('ek_fotograflar'),
+        id=id,
+    )
     if not ilan.is_active and not (request.user.is_authenticated and (request.user == ilan.kullanici or request.user.is_staff)):
         raise Http404("Bu ilan artık aktif değil.")
 
     sorular = ilan.sorular.select_related('soran').all().order_by('-olusturulma_tarihi')
-    ilan_sahibi_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=ilan.kullanici)
+    ilan_sahibi_profili = _profil_getir(ilan.kullanici)
 
     eslesme_puani = None
     favori_mi = False
     if request.user.is_authenticated:
         favori_mi = Favori.objects.filter(kullanici=request.user, ilan=ilan).exists()
         if request.user != ilan.kullanici:
-            kullanici_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=request.user)
+            kullanici_profili = _profil_getir(request.user)
             eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili)
 
     soru_form = IlanSoruForm()

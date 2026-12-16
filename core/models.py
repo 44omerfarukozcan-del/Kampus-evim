@@ -9,27 +9,39 @@ class Kullanici(AbstractUser):
 
     @property
     def okunmamis_mesaj_sayisi(self):
-        return self.alinan_mesajlar.filter(okundu=False).count()
+        if not hasattr(self, '_cache_okunmamis_mesaj_sayisi'):
+            self._cache_okunmamis_mesaj_sayisi = self.alinan_mesajlar.filter(okundu=False).count()
+        return self._cache_okunmamis_mesaj_sayisi
 
     @property
     def okunmamis_mesajlar_son(self):
-        return self.alinan_mesajlar.filter(okundu=False).select_related('gonderen').order_by('-tarih')[:5]
+        if not hasattr(self, '_cache_okunmamis_mesajlar_son'):
+            self._cache_okunmamis_mesajlar_son = list(
+                self.alinan_mesajlar.filter(okundu=False).select_related('gonderen').order_by('-tarih')[:5]
+            )
+        return self._cache_okunmamis_mesajlar_son
 
     @property
     def bekleyen_sorular_son(self):
-        return IlanSoru.objects.filter(
-            ilan__kullanici=self
-        ).filter(
-            models.Q(cevap_metni__isnull=True) | models.Q(cevap_metni='')
-        ).exclude(soran=self).select_related('ilan', 'soran').order_by('-olusturulma_tarihi')[:5]
+        if not hasattr(self, '_cache_bekleyen_sorular_son'):
+            self._cache_bekleyen_sorular_son = list(
+                IlanSoru.objects.filter(
+                    ilan__kullanici=self
+                ).filter(
+                    models.Q(cevap_metni__isnull=True) | models.Q(cevap_metni='')
+                ).exclude(soran=self).select_related('ilan', 'soran').order_by('-olusturulma_tarihi')[:5]
+            )
+        return self._cache_bekleyen_sorular_son
 
     @property
     def bekleyen_soru_sayisi(self):
-        return IlanSoru.objects.filter(
-            ilan__kullanici=self
-        ).filter(
-            models.Q(cevap_metni__isnull=True) | models.Q(cevap_metni='')
-        ).exclude(soran=self).count()
+        if not hasattr(self, '_cache_bekleyen_soru_sayisi'):
+            self._cache_bekleyen_soru_sayisi = IlanSoru.objects.filter(
+                ilan__kullanici=self
+            ).filter(
+                models.Q(cevap_metni__isnull=True) | models.Q(cevap_metni='')
+            ).exclude(soran=self).count()
+        return self._cache_bekleyen_soru_sayisi
 
     @property
     def toplam_bildirim_sayisi(self):
@@ -37,7 +49,9 @@ class Kullanici(AbstractUser):
 
     @property
     def favori_sayisi(self):
-        return self.favoriler.count()
+        if not hasattr(self, '_cache_favori_sayisi'):
+            self._cache_favori_sayisi = self.favoriler.count()
+        return self._cache_favori_sayisi
 
 
 # 2. ADLİ SİCİL BELGESİ MODELİ
@@ -166,10 +180,15 @@ class Ilan(models.Model):
         fotolar = []
         if self.ilan_resmi:
             fotolar.append(self.ilan_resmi.url)
-        for ek in self.ek_fotograflar.all().order_by('id'):
+        ekler = sorted(self.ek_fotograflar.all(), key=lambda x: x.id)
+        for ek in ekler:
             if ek.resim:
                 fotolar.append(ek.resim.url)
         return fotolar
+
+    @property
+    def foto_sayisi(self):
+        return (1 if self.ilan_resmi else 0) + len(self.ek_fotograflar.all())
 
 
 # 4B. İLAN ÇOKLU FOTOĞRAF GALERİSİ
