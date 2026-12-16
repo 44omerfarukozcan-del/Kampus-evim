@@ -266,7 +266,7 @@
                         </div>
 
                         <h5 class="fw-bold mb-1 text-dark" style="line-height: 1.35;">
-                            <a href="{% url 'ilan_detay' ilan.id %}" class="text-decoration-none text-dark stretched-link">{{ ilan.baslik }}</a>
+                            <a href="{% url 'ilan_detay' ilan.id %}" class="text-decoration-none text-dark">{{ ilan.baslik }}</a>
                         </h5>
                         <p class="small text-muted mb-2">
                             <i class="bi bi-building me-1 text-primary"></i>{{ ilan.kampus_yakinligi }}
@@ -280,7 +280,7 @@
                             <span class="text-muted fw-semibold">
                                 <i class="bi bi-patch-check-fill text-success me-1"></i>@{{ ilan.kullanici.username }}
                             </span>
-                            <span class="text-primary fw-bold">İncele <i class="bi bi-arrow-right"></i></span>
+                            <a href="{% url 'ilan_detay' ilan.id %}" class="text-primary fw-bold text-decoration-none">İncele <i class="bi bi-arrow-right"></i></a>
                         </div>
                     </div>
                 </div>

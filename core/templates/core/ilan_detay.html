@@ -347,17 +347,19 @@
     <div class="row g-3">
         {% for benzer in benzer_ilanlar %}
             <div class="col-md-4">
-                <div class="ke-listing-card h-100">
-                    <div class="ke-img-wrap" style="height: 165px;">
-                        {% if benzer.ilan_resmi %}
-                            <img src="{{ benzer.ilan_resmi.url }}" alt="{{ benzer.baslik }}">
-                        {% endif %}
-                        <div class="ke-img-gradient"></div>
-                        <div class="ke-price-overlay">{{ benzer.fiyat|tl_format }} ₺ <small>/ Ay</small></div>
-                    </div>
+                <div class="ke-listing-card position-relative h-100">
+                    <a href="{% url 'ilan_detay' benzer.id %}" class="d-block text-decoration-none">
+                        <div class="ke-img-wrap" style="height: 165px;">
+                            {% if benzer.ilan_resmi %}
+                                <img src="{{ benzer.ilan_resmi.url }}" alt="{{ benzer.baslik }}" loading="lazy" decoding="async">
+                            {% endif %}
+                            <div class="ke-img-gradient"></div>
+                            <div class="ke-price-overlay">{{ benzer.fiyat|tl_format }} ₺ <small>/ Ay</small></div>
+                        </div>
+                    </a>
                     <div class="p-3">
                         <div class="small text-primary fw-semibold mb-1">{{ benzer.oda_sayisi }} • {{ benzer.ilan_turu }}</div>
-                        <h6 class="fw-bold mb-2"><a href="{% url 'ilan_detay' benzer.id %}" class="text-decoration-none text-dark stretched-link">{{ benzer.baslik }}</a></h6>
+                        <h6 class="fw-bold mb-2"><a href="{% url 'ilan_detay' benzer.id %}" class="text-decoration-none text-dark">{{ benzer.baslik }}</a></h6>
                         <small class="text-muted">{{ benzer.kampus_yakinligi }}</small>
                     </div>
                 </div>
