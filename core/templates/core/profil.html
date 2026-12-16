@@ -4,34 +4,37 @@
 {% block content %}
 <div class="row g-4">
     <!-- SOL SÜTUN: KULLANICI KARTI VE GÜVEN SKORU -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 text-center p-4 mb-4">
+    <div class="col-lg-4">
+        <div class="ke-card p-4 text-center mb-4">
             {% if profil.profil_resmi and 'default.png' not in profil.profil_resmi.name %}
-                <img src="{{ profil.profil_resmi.url }}" alt="Profil Resmi" class="rounded-circle mx-auto mb-3 shadow-sm" style="width: 130px; height: 130px; object-fit: cover;">
+                <img src="{{ profil.profil_resmi.url }}" alt="Profil Resmi" class="rounded-circle mx-auto mb-3 shadow-sm border border-3 border-primary border-opacity-25" style="width: 120px; height: 120px; object-fit: cover;">
             {% else %}
-                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold" style="width: 130px; height: 130px; font-size: 3rem;">
+                <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold" style="width: 120px; height: 120px; font-size: 2.8rem; background: linear-gradient(135deg, #0f2557, #2563eb);">
                     {{ request.user.username|make_list|first|upper }}
                 </div>
             {% endif %}
-            
+
             <h4 class="fw-bold mb-0">@{{ request.user.username }}</h4>
             <p class="text-muted mb-1">{{ request.user.first_name }} {{ request.user.last_name }}</p>
-            <p class="small text-secondary mb-1">📧 {{ request.user.email }}</p>
+            <p class="small text-secondary mb-1"><i class="bi bi-envelope-fill text-primary me-1"></i>{{ request.user.email }}</p>
             {% if profil.telefon_numarasi %}
-                <p class="small text-secondary mb-1">📞 {{ profil.telefon_numarasi }}</p>
+                <p class="small text-secondary mb-1"><i class="bi bi-telephone-fill text-success me-1"></i>{{ profil.telefon_numarasi }}</p>
             {% endif %}
             {% if profil.bolum %}
-                <p class="small text-primary fw-bold mb-3">🎓 {{ profil.bolum }}</p>
+                <p class="small text-primary fw-bold mb-3"><i class="bi bi-mortarboard-fill me-1"></i>{{ profil.bolum }}</p>
             {% endif %}
 
             <!-- GÜVEN SKORU ÇUBUĞU -->
-            <div class="bg-light p-3 rounded border mb-3 mt-2">
+            <div class="bg-light p-3 rounded-3 border mb-3 mt-2 text-start">
                 <div class="d-flex justify-content-between mb-1">
                     <span class="fw-bold small">🛡️ Güven Skoru</span>
                     <span class="fw-bold text-success">%{{ profil.guven_skoru }}</span>
                 </div>
-                <div class="progress" style="height: 12px;">
+                <div class="progress mb-2" style="height: 10px;">
                     <div class="progress-bar bg-success" role="progressbar" style="width: {{ profil.guven_skoru }}%;"></div>
+                </div>
+                <div class="small text-muted" style="font-size: 0.74rem;">
+                    .edu.tr (+40) • Onaylı Sicil (+40) • Fotoğraf (+10) • Tel (+10)
                 </div>
             </div>
 
@@ -39,69 +42,78 @@
             <div class="d-grid gap-2">
                 {% if request.user.sicilbelgesi %}
                     {% if request.user.sicilbelgesi.onay_durumu %}
-                        <span class="badge bg-success p-2">✅ Adli Sicil Belgesi Onaylı</span>
+                        <span class="badge bg-success py-2 fs-6">✅ Adli Sicil Belgesi Onaylı</span>
                     {% else %}
-                        <span class="badge bg-warning text-dark p-2">⏳ Sicil Belgesi Onay Bekliyor</span>
+                        <span class="badge bg-warning text-dark py-2">⏳ Sicil Belgesi Yönetici Onayında</span>
                     {% endif %}
                 {% else %}
-                    <a href="/belge-yukle/" class="btn btn-outline-primary btn-sm">📄 Adli Sicil Belgesi Yükle (+40 Puan)</a>
+                    <a href="{% url 'belge_yukle' %}" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
+                        <i class="bi bi-file-earmark-arrow-up me-1"></i>Adli Sicil Belgesi Yükle (+40 Puan)
+                    </a>
                 {% endif %}
+                <a href="{% url 'favorilerim' %}" class="btn btn-outline-danger btn-sm fw-bold rounded-3">
+                    <i class="bi bi-heart-fill me-1"></i>Favori İlanlarım ({{ request.user.favori_sayisi }})
+                </a>
             </div>
         </div>
     </div>
 
-    <!-- SAĞ SÜTUN: PROFİL & EŞLEŞME KRİTERLERİ GÜNCELLEME FORMU -->
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0 p-4 mb-4">
-            <h4 class="mb-2 text-primary fw-bold">⚙️ Profil Bilgileri & Eşleşme Kriterleri</h4>
-            <p class="text-muted small mb-4">Ev arkadaşı arayan diğer öğrencilerle uyum yüzdesini (%) hesaplamak için alışkanlıklarınızı doğru seçin.</p>
-            
-            <form method="POST" action="/profil/" enctype="multipart/form-data">
-                {% csrf_token %}
-                
-                {% for field in form %}
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">{{ field.label }}</label>
-                        {{ field }}
-                        {% if field.errors %}
-                            <div class="text-danger small mt-1">
-                                {% for error in field.errors %}{{ error }}{% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-                {% endfor %}
+    <!-- SAĞ SÜTUN: PROFİL FORMU & İLANLARIM -->
+    <div class="col-lg-8">
+        <div class="ke-card p-4 mb-4">
+            <h4 class="mb-1 fw-bold" style="color: var(--ke-navy);"><i class="bi bi-sliders text-primary me-2"></i>Profil Bilgileri & Eşleşme Kriterleri</h4>
+            <p class="text-muted small mb-4">Ev arkadaşı uyum yüzdesinin (%) doğru hesaplanması için alışkanlıklarınızı güncel tutun.</p>
 
-                <button type="submit" class="btn btn-primary w-100 fw-bold py-2">💾 Bilgilerimi Kaydet ve Güncelle</button>
+            <form method="POST" action="{% url 'profil' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% for field in form %}
+                        <div class="{% if field.name == 'profil_resmi' %}col-12{% else %}col-md-6{% endif %}">
+                            <label class="form-label fw-bold small text-secondary">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in field.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mt-4 rounded-3">
+                    <i class="bi bi-save2-fill me-1"></i>Bilgilerimi Kaydet ve Güncelle
+                </button>
             </form>
         </div>
 
-        <!-- KULLANICININ KENDİ İLANLARI -->
-        <div class="card shadow-sm border-0 p-4">
+        <div class="ke-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="mb-0 text-primary fw-bold">📋 Yayınladığım İlanlar</h4>
-                <a href="/ilan-ekle/" class="btn btn-sm btn-success fw-bold">+ Yeni İlan Ekle</a>
+                <h4 class="mb-0 fw-bold" style="color: var(--ke-navy);"><i class="bi bi-house-door-fill text-primary me-2"></i>Yayınladığım İlanlar</h4>
+                <a href="{% url 'ilan_ekle' %}" class="btn ke-btn-gold btn-sm px-3">+ Yeni İlan</a>
             </div>
 
             {% for ilan in ilanlar %}
-                <div class="border rounded p-3 mb-3 d-flex justify-content-between align-items-center bg-white">
+                <div class="border rounded-3 p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3 bg-white">
                     <div class="d-flex align-items-center gap-3">
                         {% if ilan.ilan_resmi %}
-                            <img src="{{ ilan.ilan_resmi.url }}" class="rounded" style="width: 70px; height: 70px; object-fit: cover;">
+                            <img src="{{ ilan.ilan_resmi.url }}" class="rounded-3" style="width: 72px; height: 72px; object-fit: cover;">
                         {% endif %}
                         <div>
-                            <h5 class="mb-1"><a href="/ilan-detay/{{ ilan.id }}/" class="text-decoration-none">{{ ilan.baslik }}</a></h5>
-                            <span class="badge bg-primary">{{ ilan.ilan_turu }}</span>
-                            <span class="badge bg-secondary">{{ ilan.oda_sayisi }}</span>
-                            <span class="fw-bold text-success ms-2">{{ ilan.fiyat }} TL</span>
+                            <h6 class="fw-bold mb-1"><a href="{% url 'ilan_detay' ilan.id %}" class="text-decoration-none text-dark">{{ ilan.baslik }}</a></h6>
+                            <div class="d-flex flex-wrap gap-1 align-items-center">
+                                <span class="badge bg-primary bg-opacity-10 text-primary">{{ ilan.ilce }}</span>
+                                <span class="badge bg-light text-dark border">{{ ilan.oda_sayisi }}</span>
+                                <span class="fw-bold text-success ms-1">{{ ilan.fiyat|floatformat:0 }} ₺/Ay</span>
+                                {% if not ilan.is_active %}<span class="badge bg-danger">Pasif</span>{% endif %}
+                            </div>
                         </div>
                     </div>
                     <div class="d-flex gap-2">
-                        <a href="/ilan-duzenle/{{ ilan.id }}/" class="btn btn-sm btn-outline-primary">Düzenle</a>
-                        <a href="/ilan-sil/{{ ilan.id }}/" class="btn btn-sm btn-outline-danger">Sil</a>
+                        <a href="{% url 'ilan_duzenle' ilan.id %}" class="btn btn-sm btn-outline-primary rounded-3">Düzenle</a>
+                        <a href="{% url 'ilan_sil' ilan.id %}" class="btn btn-sm btn-outline-danger rounded-3">Sil</a>
                     </div>
                 </div>
             {% empty %}
-                <p class="text-muted mb-0">Henüz aktif bir ilanınız bulunmuyor.</p>
+                <p class="text-muted small mb-0">Henüz aktif bir ilanınız bulunmuyor.</p>
             {% endfor %}
         </div>
     </div>

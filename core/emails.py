@@ -1,0 +1,138 @@
+import logging
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.html import strip_tags
+
+logger = logging.getLogger(__name__)
+
+
+def _site_url_olustur(request, path):
+    """İstekten tam URL üretir; request yoksa canlı alan adına düşer."""
+    if request is not None:
+        return request.build_absolute_uri(path)
+    base_url = getattr(settings, 'SITE_URL', 'https://omerozcnn.pythonanywhere.com').rstrip('/')
+    return f"{base_url}{path}"
+
+
+def _html_mail_gonder(konu, sablon_yolu, baglam, alici_email):
+    """HTML + düz metin alternatifli bildirim e-postası gönderir. Hata olursa uygulamayı çökertmez."""
+    if not alici_email:
+        return False
+
+    try:
+        html_icerik = render_to_string(sablon_yolu, baglam)
+        duz_metin = strip_tags(html_icerik)
+        gonderen = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or getattr(settings, 'EMAIL_HOST_USER', None)
+
+        eposta = EmailMultiAlternatives(
+            subject=konu,
+            body=duz_metin,
+            from_email=gonderen,
+            to=[alici_email],
+        )
+        eposta.attach_alternative(html_icerik, 'text/html')
+        eposta.send(fail_silently=False)
+        return True
+    except Exception:
+        logger.exception("Bildirim e-postası gönderilemedi (alıcı=%s, konu=%s)", alici_email, konu)
+        return False
+
+
+def yeni_mesaj_maili_gonder(request, mesaj):
+    """Bir kullanıcıya yeni özel mesaj (DM) geldiğinde Sahibinden tarzı bildirim e-postası gönderir."""
+    alici = mesaj.alici
+    gonderen = mesaj.gonderen
+    if not alici or not alici.email or alici == gonderen:
+        return False
+
+    sohbet_url = _site_url_olustur(request, reverse('sohbet_detay', args=[gonderen.id]))
+    site_url = _site_url_olustur(request, reverse('ana_sayfa'))
+    gizlilik_url = _site_url_olustur(request, reverse('gizlilik_politikasi'))
+    ilan_url = _site_url_olustur(request, reverse('ilan_detay', args=[mesaj.ilan.id])) if mesaj.ilan else None
+
+    baglam = {
+        'alici': alici,
+        'gonderen': gonderen,
+        'mesaj': mesaj,
+        'ilan': mesaj.ilan,
+        'tarih': timezone.localtime(mesaj.tarih),
+        'sohbet_url': sohbet_url,
+        'ilan_url': ilan_url,
+        'site_url': site_url,
+        'gizlilik_url': gizlilik_url,
+    }
+    konu = f"KampüsEvim | @{gonderen.username} size yeni bir mesaj gönderdi"
+    return _html_mail_gonder(konu, 'core/emails/yeni_mesaj_mail.html', baglam, alici.email)
+
+
+def yeni_soru_maili_gonder(request, soru):
+    """Bir ilana yeni soru geldiğinde ilan sahibine Sahibinden tarzı bildirim e-postası gönderir."""
+    ilan = soru.ilan
+    ilan_sahibi = ilan.kullanici
+    soran = soru.soran
+    if not ilan_sahibi or not ilan_sahibi.email or ilan_sahibi == soran:
+        return False
+
+    ilan_url = _site_url_olustur(request, reverse('ilan_detay', args=[ilan.id]))
+    site_url = _site_url_olustur(request, reverse('ana_sayfa'))
+    gizlilik_url = _site_url_olustur(request, reverse('gizlilik_politikasi'))
+
+    baglam = {
+        'ilan_sahibi': ilan_sahibi,
+        'soran': soran,
+        'ilan': ilan,
+        'soru': soru,
+        'tarih': timezone.localtime(soru.olusturulma_tarihi),
+        'ilan_url': ilan_url,
+        'site_url': site_url,
+        'gizlilik_url': gizlilik_url,
+    }
+    konu = f'KampüsEvim | İlanınıza yeni soru geldi: "{ilan.baslik}"'
+    return _html_mail_gonder(konu, 'core/emails/yeni_soru_mail.html', baglam, ilan_sahibi.email)
+
+
+def soru_cevap_maili_gonder(request, soru):
+    """İlan sahibi bir soruyu cevapladığında soruyu soran kullanıcıya bildirim e-postası gönderir."""
+    ilan = soru.ilan
+    soran = soru.soran
+    ilan_sahibi = ilan.kullanici
+    if not soran or not soran.email or soran == ilan_sahibi:
+        return False
+
+    ilan_url = _site_url_olustur(request, reverse('ilan_detay', args=[ilan.id]))
+    site_url = _site_url_olustur(request, reverse('ana_sayfa'))
+    gizlilik_url = _site_url_olustur(request, reverse('gizlilik_politikasi'))
+
+    baglam = {
+        'soran': soran,
+        'ilan_sahibi': ilan_sahibi,
+        'ilan': ilan,
+        'soru': soru,
+        'tarih': timezone.localtime(timezone.now()),
+        'ilan_url': ilan_url,
+        'site_url': site_url,
+        'gizlilik_url': gizlilik_url,
+    }
+    konu = f'KampüsEvim | Sorunuz cevaplandı: "{ilan.baslik}"'
+    return _html_mail_gonder(konu, 'core/emails/soru_cevap_mail.html', baglam, soran.email)
+
+
+def sicil_onay_maili_gonder(request, sicil_belgesi):
+    """Adli sicil belgesi yönetici tarafından onaylandığında öğrenciye bildirim e-postası gönderir."""
+    kullanici = sicil_belgesi.kullanici
+    if not kullanici or not kullanici.email:
+        return False
+
+    ilan_ekle_url = _site_url_olustur(request, reverse('ilan_ekle'))
+    site_url = _site_url_olustur(request, reverse('ana_sayfa'))
+
+    baglam = {
+        'kullanici': kullanici,
+        'ilan_ekle_url': ilan_ekle_url,
+        'site_url': site_url,
+    }
+    konu = "KampüsEvim | Adli Sicil Belgeniz Onaylandı! Artık İlan Verebilirsiniz"
+    return _html_mail_gonder(konu, 'core/emails/sicil_onay_mail.html', baglam, kullanici.email)

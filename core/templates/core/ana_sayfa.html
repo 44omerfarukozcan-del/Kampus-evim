@@ -1,45 +1,352 @@
 {% extends 'core/base.html' %}
 
-{% block title %}Ana Sayfa - KampüsEvim{% endblock %}
+{% block title %}KampüsEvim — Samsun Üniversite Öğrencileri İçin Güvenli Ev Arkadaşı{% endblock %}
+
+{% block extra_head %}
+<style>
+    .ke-hero {
+        background: radial-gradient(circle at 85% 20%, rgba(251, 191, 36, 0.22), transparent 42%),
+                    linear-gradient(135deg, #0b1c44 0%, #14337a 52%, #1d4ed8 100%);
+        color: #ffffff;
+        padding: 4.2rem 0 4.8rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .ke-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        backdrop-filter: blur(8px);
+        padding: 6px 16px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #fef3c7;
+    }
+    .ke-hero-search {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 12px;
+        box-shadow: 0 20px 45px rgba(7, 17, 39, 0.35);
+    }
+    .ke-stat-card {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid rgba(15, 37, 87, 0.08);
+        padding: 1.35rem 1.25rem;
+        box-shadow: 0 10px 26px rgba(15, 37, 87, 0.08);
+        transition: transform 0.25s ease;
+    }
+    .ke-stat-card:hover {
+        transform: translateY(-4px);
+    }
+    .ke-stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+    }
+    .ke-step-num {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #0f2557, #2563eb);
+        color: #ffffff;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+    }
+</style>
+{% endblock %}
+
+{% block full_bleed_top %}
+<section class="ke-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-9 mx-auto text-center">
+                <div class="ke-hero-badge mb-3">
+                    <i class="bi bi-patch-check-fill text-warning"></i>
+                    Sadece .edu.tr Doğrulamalı & Adli Sicil Kontrollü Öğrenci Topluluğu
+                </div>
+                <h1 class="display-5 fw-800 mb-3" style="font-weight: 800; letter-spacing: -0.025em; line-height: 1.18;">
+                    Kampüsüne Yakın, Yaşam Tarzına Uyumlu <span style="color:#fbbf24;">Güvenli Ev Arkadaşını</span> Bul
+                </h1>
+                <p class="lead mb-4 mx-auto" style="color: rgba(255,255,255,0.85); max-width: 720px;">
+                    Atakum, İlkadım, Canik ve Ballıca çevresinde öğrenci evi veya oda arkadaşı arıyorsan; yapay uyum skoru, interaktif harita ve güvenli mesajlaşma ile doğru kişiyi dakikalar içinde keşfet.
+                </p>
+
+                <!-- HIZLI ARAMA ÇUBUĞU -->
+                <form method="GET" action="{% url 'ilanlar' %}" class="ke-hero-search mt-4 text-start">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-search"></i></span>
+                                <input type="text" name="q" class="form-control border-start-0" placeholder="Semt veya kelime (Örn: Atakum, tramvay)">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="ilce" class="form-select">
+                                <option value="">Tüm İlçeler (Samsun)</option>
+                                {% for deger, etiket in ilce_secenekleri %}
+                                    <option value="{{ deger }}">{{ etiket }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="ilan_turu" class="form-select">
+                                <option value="">Tüm İlan Türleri</option>
+                                <option value="Ev Arkadaşı Arayan">Ev Arkadaşı Arayan</option>
+                                <option value="Oda Arayan">Oda Arayan</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" class="btn ke-btn-gold py-2 fw-bold">
+                                <i class="bi bi-search me-1"></i>Ara
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- HIZLI AKSİYONLAR -->
+                <div class="d-flex justify-content-center flex-wrap gap-2 mt-4">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'ilan_ekle' %}" class="btn ke-btn-gold px-4 py-2">
+                            <i class="bi bi-plus-circle-fill me-1"></i>Hemen İlan Ver
+                        </a>
+                        <a href="{% url 'ilanlar' %}" class="btn btn-outline-light px-4 py-2 rounded-3 fw-semibold">
+                            <i class="bi bi-map-fill me-1"></i>Haritada Keşfet
+                        </a>
+                    {% else %}
+                        <a href="{% url 'kayit_ol' %}" class="btn ke-btn-gold px-4 py-2 text-nowrap">
+                            <i class="bi bi-person-plus-fill me-1"></i>.edu.tr ile Kayıt Ol
+                        </a>
+                        <a href="{% url 'ilanlar' %}" class="btn btn-outline-light px-4 py-2 rounded-3 fw-semibold text-nowrap">
+                            <i class="bi bi-map-fill me-1"></i>İlanları & Haritayı İncele
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
 
 {% block content %}
-<div class="p-5 mb-4 bg-white rounded-3 shadow-sm text-center">
-    <div class="container-fluid py-5">
-        <h1 class="display-5 fw-bold text-primary">KampüsEvim'e Hoş Geldiniz!</h1>
-        <p class="col-md-8 mx-auto fs-4 text-muted">
-            Üniversite öğrencileri için güvenilir ev ve oda arkadaşı bulma platformu.
-        </p>
-        
-        {% if user.is_authenticated %}
-            <div class="alert alert-success d-inline-block mt-3 shadow-sm">
-                Hoş geldin, <b>{{ user.email }}</b>! Sisteme başarıyla giriş yaptın.
-            </div><br>
-            <a href="/ilan-ekle/" class="btn btn-primary btn-lg mt-3 px-5">Hemen İlan Ver</a>
-        {% else %}
-            <a href="/kayit/" class="btn btn-primary btn-lg mt-3 px-5">Hemen Kayıt Ol</a>
-            <a href="/giris/" class="btn btn-outline-secondary btn-lg mt-3 px-5">Giriş Yap</a>
-        {% endif %}
+<!-- CANLI PLATFORM İSTATİSTİKLERİ (REKTÖR SUNUMU İÇİN ÖLÇÜLEBİLİR ÖZET) -->
+<section class="mb-5" style="margin-top: -3.2rem; position: relative; z-index: 4;">
+    <div class="row g-3">
+        <div class="col-6 col-lg-3">
+            <div class="ke-stat-card h-100 d-flex align-items-center gap-3">
+                <div class="ke-stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ istatistikler.toplam_ogrenci }}</div>
+                    <div class="small text-muted fw-semibold mt-1">Doğrulanmış Öğrenci</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ke-stat-card h-100 d-flex align-items-center gap-3">
+                <div class="ke-stat-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-shield-fill-check"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ istatistikler.onayli_sicil }}</div>
+                    <div class="small text-muted fw-semibold mt-1">Onaylı Adli Sicil</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ke-stat-card h-100 d-flex align-items-center gap-3">
+                <div class="ke-stat-icon bg-warning bg-opacity-25 text-warning">
+                    <i class="bi bi-houses-fill" style="color:#b45309;"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ istatistikler.aktif_ilan }}</div>
+                    <div class="small text-muted fw-semibold mt-1">Aktif Öğrenci İlanı</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ke-stat-card h-100 d-flex align-items-center gap-3">
+                <div class="ke-stat-icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-chat-heart-fill"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ istatistikler.toplam_etkilesim }}</div>
+                    <div class="small text-muted fw-semibold mt-1">Soru & Mesaj Etkileşimi</div>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
+</section>
 
-<div class="row text-center">
-    <div class="col-md-6 mb-3">
-        <div class="card shadow-sm h-100 border-0">
-            <div class="card-body">
-                <h5 class="card-title text-primary">Son İlanlar</h5>
-                <p class="card-text text-muted">Öğrenci evlerine veya boş odalara göz atın.</p>
-                <a href="/ilanlar/" class="btn btn-outline-primary">Tüm İlanları Gör</a>
+<!-- SON EKLENEN İLANLAR VİTRİNİ -->
+<section class="mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+            <span class="badge bg-primary bg-opacity-10 text-primary fw-bold px-3 py-2 rounded-pill mb-2">🔥 Güncel Vitrindeki İlanlar</span>
+            <h2 class="fw-bold mb-0">Samsun'da Öne Çıkan Öğrenci İlanları</h2>
+        </div>
+        <a href="{% url 'ilanlar' %}" class="btn btn-outline-primary fw-bold rounded-3 px-4">
+            Tüm {{ istatistikler.aktif_ilan }} İlanı Gör <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        {% for ilan in son_ilanlar %}
+            <div class="col-md-6 col-lg-4">
+                <div class="ke-listing-card h-100 d-flex flex-column">
+                    <div class="ke-img-wrap">
+                        {% if ilan.ilan_resmi %}
+                            <img src="{{ ilan.ilan_resmi.url }}" alt="{{ ilan.baslik }}">
+                        {% else %}
+                            <div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary">
+                                <i class="bi bi-image fs-1 opacity-50"></i>
+                            </div>
+                        {% endif %}
+                        <div class="ke-img-gradient"></div>
+
+                        <!-- Favori Kalp Butonu -->
+                        {% if user.is_authenticated %}
+                            <button type="button"
+                                    class="ke-fav-btn js-favori-btn {% if ilan.id in favori_ilan_idleri %}aktif{% endif %}"
+                                    data-url="{% url 'favori_toggle' ilan.id %}"
+                                    title="{% if ilan.id in favori_ilan_idleri %}Favorilerden Çıkar{% else %}Favorilere Ekle{% endif %}">
+                                <i class="bi {% if ilan.id in favori_ilan_idleri %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                            </button>
+                        {% else %}
+                            <a href="{% url 'giris_yap' %}" class="ke-fav-btn" title="Favorilere eklemek için giriş yapın">
+                                <i class="bi bi-heart"></i>
+                            </a>
+                        {% endif %}
+
+                        <!-- Uyum Puanı veya İlan Türü -->
+                        <div class="position-absolute top-0 end-0 m-2" style="z-index: 3;">
+                            {% if user.is_authenticated and ilan.eslesme_puani is not None %}
+                                {% if ilan.kullanici == user %}
+                                    <span class="badge bg-dark shadow-sm px-2 py-2">📌 Senin İlanın</span>
+                                {% else %}
+                                    <span class="badge bg-success shadow-sm px-2 py-2">🤝 %{{ ilan.eslesme_puani }} Uyum</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-warning text-dark{% endif %} shadow-sm px-2 py-2">
+                                    {{ ilan.ilan_turu }}
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="ke-price-overlay">
+                            {{ ilan.fiyat|floatformat:0 }} ₺ <small>/ Ay</small>
+                        </div>
+
+                        {% if ilan.tum_fotograflar|length > 1 %}
+                            <span class="ke-photo-count"><i class="bi bi-images me-1"></i>{{ ilan.tum_fotograflar|length }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">
+                                <i class="bi bi-geo-alt-fill me-1"></i>{{ ilan.ilce }}
+                            </span>
+                            <span class="badge bg-light text-dark border">{{ ilan.oda_sayisi }}</span>
+                            {% if ilan.esya_durumu %}
+                                <span class="badge bg-success bg-opacity-10 text-success">Eşyalı</span>
+                            {% endif %}
+                        </div>
+
+                        <h5 class="fw-bold mb-1 text-dark" style="line-height: 1.35;">
+                            <a href="{% url 'ilan_detay' ilan.id %}" class="text-decoration-none text-dark stretched-link">{{ ilan.baslik }}</a>
+                        </h5>
+                        <p class="small text-muted mb-2">
+                            <i class="bi bi-building me-1 text-primary"></i>{{ ilan.kampus_yakinligi }}
+                        </p>
+
+                        <p class="small text-secondary mb-3 flex-grow-1">
+                            {{ ilan.aciklama|truncatechars:95 }}
+                        </p>
+
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                            <span class="text-muted fw-semibold">
+                                <i class="bi bi-patch-check-fill text-success me-1"></i>@{{ ilan.kullanici.username }}
+                            </span>
+                            <span class="text-primary fw-bold">İncele <i class="bi bi-arrow-right"></i></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="ke-card p-5 text-center text-muted">Henüz aktif ilan bulunmuyor.</div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- 3 ADIMDA NASIL ÇALIŞIR? -->
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <span class="badge bg-warning bg-opacity-25 text-dark fw-bold px-3 py-2 rounded-pill mb-2">⚡ Nasıl Çalışır?</span>
+        <h2 class="fw-bold">3 Adımda Güvenli Ev Arkadaşı</h2>
+        <p class="text-muted mb-0">Üniversite öğrencileri için sıfırdan tasarlanan 3 katmanlı güvenlik ve eşleşme süreci</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="ke-card p-4 h-100">
+                <div class="ke-step-num mb-3">1</div>
+                <h5 class="fw-bold mb-2">.edu.tr Doğrulama & Profil</h5>
+                <p class="text-muted small mb-0" style="line-height:1.65;">
+                    Sadece üniversite uzantılı e-posta adresiyle kayıt ol. Sigara, uyku düzeni, temizlik ve evcil hayvan tercihlerini seçerek eşleşme profilini oluştur.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ke-card p-4 h-100">
+                <div class="ke-step-num mb-3">2</div>
+                <h5 class="fw-bold mb-2">Adli Sicil & Güven Skoru</h5>
+                <p class="text-muted small mb-0" style="line-height:1.65;">
+                    e-Devlet barkodlu adli sicil belgeni güvenle yükle. Yönetici onayından sonra güven skorun <strong>%100</strong>'e yaklaşsın ve ilan yayınlama yetkisi açıldığında e-posta ile haberdar ol.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ke-card p-4 h-100">
+                <div class="ke-step-num mb-3">3</div>
+                <h5 class="fw-bold mb-2">Akıllı Eşleşme & Anlık Bildirim</h5>
+                <p class="text-muted small mb-0" style="line-height:1.65;">
+                    Haritadan kampüsüne yakın ilanları incele, uyum yüzdesi yüksek öğrencilerle canlı sohbet et. Yeni mesaj veya soru geldiğinde anında e-posta bildirimi al.
+                </p>
             </div>
         </div>
     </div>
-    <div class="col-md-6 mb-3">
-        <div class="card shadow-sm h-100 border-0">
-            <div class="card-body">
-                <h5 class="card-title text-success">Güvenli Topluluk</h5>
-                <p class="card-text text-muted">Sadece edu.tr uzantılı öğrenci hesapları ile giriş yapılır.</p>
-                <a href="/belge-yukle/" class="btn btn-outline-success">Adli Sicil Belgeni Yükle</a>
+</section>
+
+<!-- KURUMSAL GÜVENLİK & KVKK VURGUSU -->
+<section class="mb-3">
+    <div class="p-4 p-md-5 rounded-4 text-white shadow-sm" style="background: linear-gradient(120deg, #0f2557 0%, #1e40af 100%);">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">🛡️ Kurumsal Güvenlik Standardı</span>
+                <h3 class="fw-bold mb-2">Öğrenci Güvenliği ve KVKK Önceliğimizdir</h3>
+                <p class="mb-0" style="color: rgba(255,255,255,0.85); line-height: 1.65;">
+                    KampüsEvim'de tüm ilanlar moderasyon ve şikayet bildirim mekanizmasıyla korunur; adli sicil belgeleri yalnızca doğrulama amacıyla saklanır ve üçüncü taraflarla paylaşılmaz.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{% url 'gizlilik_politikasi' %}" class="btn ke-btn-gold px-4 py-2 me-2 mb-2">KVKK & Gizlilik</a>
+                <a href="{% url 'belge_yukle' %}" class="btn btn-outline-light px-4 py-2 rounded-3 mb-2">Sicil Belgesi Yükle</a>
             </div>
         </div>
     </div>
-</div>
+</section>
 {% endblock %}

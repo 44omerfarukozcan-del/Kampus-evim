@@ -1,0 +1,69 @@
+{% extends 'core/base.html' %}
+{% block title %}Favori İlanlarım - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--ke-navy);">
+            <i class="bi bi-heart-fill text-danger me-2"></i>Favori İlanlarım
+        </h2>
+        <p class="text-muted small mb-0">Beğendiğiniz ve karşılaştırmak istediğiniz öğrenci ilanlarını buradan takip edebilirsiniz.</p>
+    </div>
+    <a href="{% url 'ilanlar' %}" class="btn btn-outline-primary fw-bold rounded-3">
+        <i class="bi bi-search me-1"></i>Yeni İlan Keşfet
+    </a>
+</div>
+
+<div class="row g-4">
+    {% for ilan in ilanlar %}
+        <div class="col-md-6 col-lg-4">
+            <div class="ke-listing-card h-100 d-flex flex-column">
+                <div class="ke-img-wrap">
+                    {% if ilan.ilan_resmi %}
+                        <img src="{{ ilan.ilan_resmi.url }}" alt="{{ ilan.baslik }}">
+                    {% else %}
+                        <div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary">
+                            <i class="bi bi-image fs-1 opacity-50"></i>
+                        </div>
+                    {% endif %}
+                    <div class="ke-img-gradient"></div>
+
+                    <a href="{% url 'favori_toggle' ilan.id %}" class="ke-fav-btn aktif" title="Favorilerden Çıkar">
+                        <i class="bi bi-heart-fill"></i>
+                    </a>
+
+                    {% if ilan.eslesme_puani is not None %}
+                        <div class="position-absolute top-0 end-0 m-2" style="z-index: 3;">
+                            <span class="badge bg-success shadow-sm px-2 py-2">🤝 %{{ ilan.eslesme_puani }} Uyum</span>
+                        </div>
+                    {% endif %}
+
+                    <div class="ke-price-overlay">{{ ilan.fiyat|floatformat:0 }} ₺ <small>/ Ay</small></div>
+                </div>
+
+                <div class="p-4 d-flex flex-column flex-grow-1">
+                    <div class="d-flex gap-1 mb-2">
+                        <span class="badge bg-primary bg-opacity-10 text-primary">📍 {{ ilan.ilce }}</span>
+                        <span class="badge bg-light text-dark border">{{ ilan.oda_sayisi }}</span>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">{{ ilan.baslik }}</h5>
+                    <p class="small text-muted mb-3 flex-grow-1">{{ ilan.aciklama|truncatechars:90 }}</p>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <small class="text-muted">@{{ ilan.kullanici.username }}</small>
+                        <a href="{% url 'ilan_detay' ilan.id %}" class="btn btn-primary btn-sm fw-bold rounded-3">İncele ➔</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="ke-card p-5 text-center">
+                <div class="display-4 text-danger opacity-50 mb-2"><i class="bi bi-heart"></i></div>
+                <h5 class="fw-bold mb-2">Henüz favori ilan eklemediniz</h5>
+                <p class="text-muted small mb-3">İlan kartlarının sol üst köşesindeki kalp ikonuna tıklayarak beğendiğiniz evleri kaydedebilirsiniz.</p>
+                <a href="{% url 'ilanlar' %}" class="btn btn-primary fw-bold px-4">Tüm İlanları İncele</a>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

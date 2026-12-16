@@ -1,19 +1,45 @@
 {% extends 'core/base.html' %}
+{% block title %}Gizlilik Politikası ve KVKK Aydınlatma Metni - KampüsEvim{% endblock %}
+
 {% block content %}
-<div class="container mt-5 mb-5">
-    <h2>KampüsEvim Gizlilik Politikası</h2>
-    <p><strong>Son Güncelleme:</strong> 20 Ekim 2026</p>
-    
-    <h4>1. Toplanan Veriler</h4>
-    <p>KampüsEvim, yalnızca üniversite öğrencilerinin güvenli bir şekilde ev arkadaşı bulabilmesi için ".edu.tr" uzantılı e-posta adreslerini ve güvenlik amacıyla kullanıcıların kendi rızasıyla yüklediği "Adli Sicil Belgeleri"ni toplar.</p>
+<div class="mx-auto" style="max-width: 860px;">
+    <div class="ke-card p-4 p-md-5">
+        <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+            <div class="rounded-3 d-flex align-items-center justify-content-center text-white" style="width: 52px; height: 52px; background: linear-gradient(135deg, #0f2557, #1d4ed8); font-size: 1.5rem;">
+                <i class="bi bi-shield-lock-fill"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold mb-1">Gizlilik Politikası ve KVKK Aydınlatma Metni</h2>
+                <small class="text-muted">6698 Sayılı Kişisel Verilerin Korunması Kanunu Kapsamında Bilgilendirme</small>
+            </div>
+        </div>
 
-    <h4>2. Verilerin Kullanımı</h4>
-    <p>Toplanan adli sicil belgeleri, yalnızca platformdaki kullanıcıların güvenliğini sağlamak ve hesap onay sürecini tamamlamak için kullanılır. Onay işlemi tamamlandıktan sonra bu belgeler üçüncü şahıslarla paylaşılmaz.</p>
+        <h5 class="fw-bold text-primary mt-3">1. Veri Sorumlusu ve Amaç</h5>
+        <p class="text-secondary" style="line-height: 1.75;">
+            KampüsEvim, yalnızca üniversite öğrencilerinin güvenli bir ortamda ev ve oda arkadaşı bulabilmesi amacıyla geliştirilmiş bir öğrenci topluluğu platformudur. Platforma yalnızca <code>.edu.tr</code> uzantılı kurumsal öğrenci e-posta adresleriyle kayıt olunabilir.
+        </p>
 
-    <h4>3. Veri Güvenliği ve Silme</h4>
-    <p>Kullanıcı verileri güvenli sunucularda saklanır. Hesabınızı sildiğinizde, yüklediğiniz tüm belgeler ve profil bilgileriniz veritabanımızdan kalıcı olarak silinir.</p>
+        <h5 class="fw-bold text-primary mt-4">2. İşlenen Kişisel Veriler</h5>
+        <ul class="text-secondary" style="line-height: 1.8;">
+            <li><strong>Kimlik ve İletişim Verileri:</strong> Ad, soyad, kullanıcı adı, üniversite e-posta adresi (<code>.edu.tr</code>), isteğe bağlı telefon numarası ve bölüm bilgisi.</li>
+            <li><strong>Yaşam Alışkanlığı Tercihleri:</strong> Ev arkadaşlığı uyum yüzdesini hesaplamak için beyan edilen sigara, uyku düzeni, evcil hayvan ve temizlik tercihleri.</li>
+            <li><strong>Güvenlik Doğrulama Belgesi (Adli Sicil Kaydı):</strong> Yalnızca ilan yayınlamak isteyen kullanıcıların açık rızasıyla e-Devlet üzerinden yüklediği barkodlu PDF belgesi.</li>
+        </ul>
 
-    <h4>4. İletişim</h4>
-    <p>Gizlilik politikamızla ilgili sorularınız için bizimle iletişime geçebilirsiniz.</p>
+        <h5 class="fw-bold text-primary mt-4">3. Verilerin Saklanması ve Güvenliği</h5>
+        <p class="text-secondary" style="line-height: 1.75;">
+            Yüklenen adli sicil belgeleri hiçbir şekilde diğer kullanıcılara veya üçüncü şahıslara gösterilmez; yalnızca yetkili platform yöneticisi tarafından doğrulama amacıyla incelenir. Kullanıcılar ilan ve mesaj ekranlarında şüpheli içerikleri tek tıkla moderasyon ekibine bildirebilir.
+        </p>
+
+        <h5 class="fw-bold text-primary mt-4">4. KVKK Kapsamındaki Haklarınız</h5>
+        <p class="text-secondary mb-4" style="line-height: 1.75;">
+            6698 sayılı KVKK'nın 11. maddesi uyarınca kişisel verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini talep etme haklarına sahipsiniz. Hesabınızın ve yüklediğiniz tüm belgelerin kalıcı olarak silinmesi için destek hattımızdan bize ulaşabilirsiniz.
+        </p>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'ana_sayfa' %}" class="btn btn-primary fw-bold px-4 rounded-3">Ana Sayfaya Dön</a>
+            <a href="{% url 'ilanlar' %}" class="btn btn-outline-primary fw-bold px-4 rounded-3">İlanları İncele</a>
+        </div>
+    </div>
 </div>
 {% endblock %}

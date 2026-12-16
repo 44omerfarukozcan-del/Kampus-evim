@@ -35,6 +35,10 @@ class Kullanici(AbstractUser):
     def toplam_bildirim_sayisi(self):
         return self.okunmamis_mesaj_sayisi + self.bekleyen_soru_sayisi
 
+    @property
+    def favori_sayisi(self):
+        return self.favoriler.count()
+
 
 # 2. ADLİ SİCİL BELGESİ MODELİ
 class SicilBelgesi(models.Model):
@@ -57,7 +61,7 @@ class KullaniciProfili(models.Model):
     kullanici = models.OneToOneField(Kullanici, on_delete=models.CASCADE, related_name='profil')
     telefon_numarasi = models.CharField(max_length=15, blank=True, null=True)
     profil_resmi = models.ImageField(upload_to='profil_resimleri/', default='profil_resimleri/default.png', blank=True, null=True)
-    
+
     # Eşleşme Kriterleri
     bolum = models.CharField(max_length=100, blank=True, null=True, verbose_name="Okuduğunuz Bölüm")
     sigara_kullanimi = models.CharField(max_length=20, choices=SIGARA_SECENEKLERI, default='Fark Etmez')
@@ -74,15 +78,19 @@ class KullaniciProfili(models.Model):
         if self.kullanici.email and self.kullanici.email.endswith('.edu.tr'):
             skor += 40
         try:
-            if hasattr(self.kullanici, 'sicilbelgesi') and self.kullanici.sicilbelgesi.dosya:
-                skor += 40
+            belge = self.kullanici.sicilbelgesi
+            if belge and belge.dosya:
+                if belge.onay_durumu:
+                    skor += 40
+                else:
+                    skor += 15  # Belge yüklendi, yönetici onayı bekliyor
         except Exception:
             pass
         if self.profil_resmi and 'default.png' not in self.profil_resmi.name:
             skor += 10
         if self.telefon_numarasi:
             skor += 10
-        return skor
+        return min(skor, 100)
 
     # İki kullanıcı arasındaki uyumu % olarak hesaplayan fonksiyon
     def eslesme_puani_hesapla(self, diger_profil):
@@ -112,24 +120,66 @@ class KullaniciProfili(models.Model):
         return puan
 
 
-# 4. İLAN MODELİ
+# 4. İLAN MODELİ (İlçe, Kampüs Yakınlığı, Harita Koordinatı & Donanım Dahil)
 class Ilan(models.Model):
     ILAN_TURLERI = (
         ('Oda Arayan', 'Oda Arayan'),
         ('Ev Arkadaşı Arayan', 'Ev Arkadaşı Arayan'),
     )
+    ILCE_SECENEKLERI = (
+        ('Atakum', 'Atakum'),
+        ('İlkadım', 'İlkadım'),
+        ('Canik', 'Canik'),
+        ('19 Mayıs (Ballıca)', '19 Mayıs (Ballıca)'),
+        ('Tekkeköy', 'Tekkeköy'),
+        ('Diğer', 'Diğer'),
+    )
+    KAMPUS_SECENEKLERI = (
+        ('Samsun Üni. Canik Kampüsü', 'Samsun Üni. Canik Kampüsü'),
+        ('Samsun Üni. Ballıca Kampüsü', 'Samsun Üni. Ballıca Kampüsü'),
+        ('OMÜ Kurupelit Kampüsü', 'OMÜ Kurupelit Kampüsü'),
+        ('Tramvay Hattı / Merkez', 'Tramvay Hattı / Merkez'),
+        ('Diğer', 'Diğer'),
+    )
+
     kullanici = models.ForeignKey(Kullanici, on_delete=models.CASCADE)
-    baslik = models.CharField(max_length=100)
+    baslik = models.CharField(max_length=120)
     aciklama = models.TextField()
     ilan_turu = models.CharField(max_length=50, choices=ILAN_TURLERI)
+    ilce = models.CharField(max_length=50, choices=ILCE_SECENEKLERI, default='Atakum', verbose_name="İlçe / Semt")
+    kampus_yakinligi = models.CharField(max_length=80, choices=KAMPUS_SECENEKLERI, default='Samsun Üni. Canik Kampüsü', verbose_name="Yakın Kampüs")
     fiyat = models.DecimalField(max_digits=10, decimal_places=2)
     oda_sayisi = models.CharField(max_length=20)
-    ilan_resmi = models.ImageField(upload_to='ilan_resimleri/', blank=True, null=True, verbose_name="İlan Görseli")
+    esya_durumu = models.BooleanField(default=True, verbose_name="Eşyalı")
+    faturalar_dahil = models.BooleanField(default=False, verbose_name="Faturalar Dahil")
+    enlem = models.FloatField(blank=True, null=True, verbose_name="Enlem (Harita)")
+    boylam = models.FloatField(blank=True, null=True, verbose_name="Boylam (Harita)")
+    ilan_resmi = models.ImageField(upload_to='ilan_resimleri/', blank=True, null=True, verbose_name="Kapak Görseli")
     olusturulma_tarihi = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
         return self.baslik
+
+    @property
+    def tum_fotograflar(self):
+        fotolar = []
+        if self.ilan_resmi:
+            fotolar.append(self.ilan_resmi.url)
+        for ek in self.ek_fotograflar.all().order_by('id'):
+            if ek.resim:
+                fotolar.append(ek.resim.url)
+        return fotolar
+
+
+# 4B. İLAN ÇOKLU FOTOĞRAF GALERİSİ
+class IlanFotograf(models.Model):
+    ilan = models.ForeignKey(Ilan, on_delete=models.CASCADE, related_name='ek_fotograflar')
+    resim = models.ImageField(upload_to='ilan_resimleri/galeri/')
+    eklenme_tarihi = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.ilan.baslik} - Ek Fotoğraf #{self.id}"
 
 
 # 5. İLAN ALTI SORU - CEVAP MODELİ
@@ -155,3 +205,50 @@ class Mesaj(models.Model):
 
     def __str__(self):
         return f"{self.gonderen.username} -> {self.alici.username}"
+
+
+# 7. FAVORİ İLANLAR MODELİ
+class Favori(models.Model):
+    kullanici = models.ForeignKey(Kullanici, on_delete=models.CASCADE, related_name='favoriler')
+    ilan = models.ForeignKey(Ilan, on_delete=models.CASCADE, related_name='favori_kayitlari')
+    eklenme_tarihi = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('kullanici', 'ilan')
+        ordering = ['-eklenme_tarihi']
+
+    def __str__(self):
+        return f"{self.kullanici.username} ❤️ {self.ilan.baslik}"
+
+
+# 8. ŞİKAYET & MODERASYON MODELİ
+class Sikayet(models.Model):
+    NEDEN_SECENEKLERI = (
+        ('Sahte / Yanıltıcı İlan', 'Sahte / Yanıltıcı İlan'),
+        ('Dolandırıcılık / Kapora Şüphesi', 'Dolandırıcılık / Kapora Şüphesi'),
+        ('Uygunsuz İçerik / Davranış', 'Uygunsuz İçerik / Davranış'),
+        ('Öğrenci Olmayan / Ticari İlan', 'Öğrenci Olmayan / Ticari İlan'),
+        ('Diğer', 'Diğer'),
+    )
+    DURUM_SECENEKLERI = (
+        ('Beklemede', 'Beklemede'),
+        ('İncelendi', 'İncelendi'),
+        ('Çözüldü', 'Çözüldü'),
+    )
+
+    bildiren = models.ForeignKey(Kullanici, on_delete=models.CASCADE, related_name='yaptigi_sikayetler')
+    ilan = models.ForeignKey(Ilan, on_delete=models.CASCADE, null=True, blank=True, related_name='sikayetler')
+    sikayet_edilen_kullanici = models.ForeignKey(
+        Kullanici, on_delete=models.CASCADE, null=True, blank=True, related_name='aldigi_sikayetler'
+    )
+    neden = models.CharField(max_length=80, choices=NEDEN_SECENEKLERI, verbose_name="Şikayet Nedeni")
+    aciklama = models.TextField(verbose_name="Açıklama")
+    durum = models.CharField(max_length=30, choices=DURUM_SECENEKLERI, default='Beklemede')
+    tarih = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-tarih']
+
+    def __str__(self):
+        hedef = self.ilan.baslik if self.ilan else (self.sikayet_edilen_kullanici.username if self.sikayet_edilen_kullanici else 'Genel')
+        return f"[{self.durum}] {self.neden} -> {hedef}"

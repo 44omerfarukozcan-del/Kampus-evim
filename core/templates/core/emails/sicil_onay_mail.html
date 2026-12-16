@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adli Sicil Belgeniz Onaylandı - KampüsEvim</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f3f5f8; font-family:'Segoe UI', Arial, Helvetica, sans-serif; color:#1f2937;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f3f5f8; padding:24px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e5e7eb; box-shadow:0 4px 16px rgba(15,23,42,0.06);">
+                    <tr>
+                        <td style="background-color:#0f2557; padding:20px 28px; border-bottom:4px solid #f59e0b;">
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td style="font-size:22px; font-weight:800; color:#ffffff;">🏠 KampüsEvim</td>
+                                    <td align="right">
+                                        <span style="display:inline-block; background-color:#16a34a; color:#ffffff; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px;">
+                                            ✅ BELGE ONAYLANDI
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:28px;">
+                            <p style="margin:0 0 12px; font-size:16px; color:#111827;">
+                                Merhaba <strong>{% if kullanici.first_name %}{{ kullanici.first_name }} {{ kullanici.last_name }}{% else %}{{ kullanici.username }}{% endif %}</strong>,
+                            </p>
+                            <p style="margin:0 0 20px; font-size:15px; line-height:1.6; color:#4b5563;">
+                                Harika haber! KampüsEvim'e yüklediğiniz <strong>Adli Sicil Belgeniz</strong> yöneticilerimiz tarafından incelendi ve <strong>onaylandı</strong>.
+                            </p>
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f0fdf4; border:1px solid #bbf7d0; border-left:4px solid #16a34a; border-radius:8px; margin-bottom:24px;">
+                                <tr>
+                                    <td style="padding:16px 18px; font-size:14px; line-height:1.6; color:#166534;">
+                                        <strong>🛡️ Hesabınız Artık Onaylı!</strong><br>
+                                        • Güven skorunuz otomatik olarak <strong>+40 puan</strong> yükseldi.<br>
+                                        • Artık oda veya ev arkadaşı ilanı yayınlayabilirsiniz.
+                                    </td>
+                                </tr>
+                            </table>
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td align="center">
+                                        <a href="{{ ilan_ekle_url }}" style="display:inline-block; background-color:#f59e0b; color:#111827; font-size:15px; font-weight:800; text-decoration:none; padding:13px 32px; border-radius:8px;">
+                                            Hemen İlan Yayınla ➔
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="background-color:#0f172a; padding:18px 28px; text-align:center; color:#cbd5e1; font-size:12px;">
+                            Bu bildirim <a href="{{ site_url }}" style="color:#fbbf24; text-decoration:none; font-weight:700;">KampüsEvim</a> tarafından otomatik olarak gönderilmiştir.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

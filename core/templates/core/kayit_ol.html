@@ -1,54 +1,79 @@
 {% extends 'core/base.html' %}
+{% block title %}Kayıt Ol - KampüsEvim{% endblock %}
 
 {% block content %}
 <style>
-    /* Django form kutularını otomatik olarak Bootstrap tarzı modern kutulara çevirir */
-    .auth-form input {
-        display: block;
-        width: 100%;
-        padding: 0.5rem 0.75rem;
-        font-size: 1rem;
-        line-height: 1.5;
-        color: #495057;
-        background-color: #fff;
-        border: 1px solid #ced4da;
-        border-radius: 0.375rem;
-        margin-bottom: 1rem;
-        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-    }
-    .auth-form input:focus {
-        border-color: #80bdff;
-        outline: 0;
-        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-    }
-    .auth-form label { font-weight: bold; margin-bottom: 0.5rem; color: #333; }
-    .auth-form ul { list-style: none; padding-left: 0; color: #dc3545; font-size: 0.85em; margin-top:-10px; }
-    .auth-form .helptext { font-size: 0.8em; color: #6c757d; display: block; margin-top: -10px; margin-bottom: 15px;}
+    .auth-form ul.errorlist { list-style: none; padding-left: 0; color: #dc3545; font-size: 0.84em; margin-bottom: 0.5rem; }
+    .auth-form ul:not(.errorlist) { padding-left: 1.2rem; color: #64748b; font-size: 0.8em; margin-top: 0.35rem; margin-bottom: 0.5rem; }
+    .auth-form .helptext { font-size: 0.8em; color: #64748b; display: block; margin-top: 0.25rem; }
 </style>
 
-<div class="container mt-5 mb-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card shadow-lg border-0 rounded-lg">
-                <div class="card-header bg-primary text-white text-center py-4">
-                    <h3 class="mb-0 fw-bold">KampüsEvim'e Kayıt Ol</h3>
-                </div>
-                <div class="card-body p-4 p-md-5 auth-form">
-                    <p class="text-muted text-center mb-4">Sadece üniversite uzantılı <strong>(.edu.tr)</strong> e-posta ile kayıt olabilirsiniz.</p>
-                    
-                    <form method="POST">
-                        {% csrf_token %}
-                        {{ form.as_p }}
-                        
-                        <div class="d-grid mt-4">
-                            <button type="submit" class="btn btn-primary btn-lg fw-bold">Hemen Kayıt Ol</button>
+<div class="row justify-content-center my-3">
+    <div class="col-md-8 col-lg-6">
+        <div class="ke-card overflow-hidden">
+            <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);">
+                <div class="fs-2 mb-1">🎓</div>
+                <h3 class="mb-1 fw-bold">Öğrenci Kaydı Oluştur</h3>
+                <small style="color: rgba(255,255,255,0.85);">Yalnızca <strong>.edu.tr</strong> uzantılı üniversite e-posta adresleri kabul edilir</small>
+            </div>
+            <div class="p-4 p-md-5 auth-form">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-secondary">{{ form.username.label }}</label>
+                            {{ form.username }}
+                            {% if form.username.help_text %}<span class="helptext">{{ form.username.help_text }}</span>{% endif %}
+                            {{ form.username.errors }}
                         </div>
-                    </form>
-                </div>
-                <div class="card-footer bg-light text-center py-3">
-                    <div class="mb-2">Zaten hesabınız var mı? <a href="/giris/" class="text-primary fw-bold text-decoration-none">Giriş Yap</a></div>
-                    <div><a href="/" class="text-muted text-decoration-none">Ana Sayfaya Dön</a></div>
-                </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-secondary">{{ form.first_name.label }}</label>
+                            {{ form.first_name }}
+                            {{ form.first_name.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-secondary">{{ form.last_name.label }}</label>
+                            {{ form.last_name }}
+                            {{ form.last_name.errors }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-secondary">{{ form.email.label }}</label>
+                            {{ form.email }}
+                            {{ form.email.errors }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-secondary">{{ form.password1.label }}</label>
+                            {{ form.password1 }}
+                            {% if form.password1.help_text %}<span class="helptext">{{ form.password1.help_text|safe }}</span>{% endif %}
+                            {{ form.password1.errors }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-secondary">{{ form.password2.label }}</label>
+                            {{ form.password2 }}
+                            {{ form.password2.errors }}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check bg-light p-3 rounded-3 border">
+                                {{ form.kvkk_onay }}
+                                <label class="form-check-label small text-dark ms-1" for="{{ form.kvkk_onay.id_for_label }}">
+                                    <a href="{% url 'gizlilik_politikasi' %}" target="_blank" class="fw-bold text-primary">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni okudum, kişisel verilerimin belirtilen amaçlarla işlenmesini kabul ediyorum.
+                                </label>
+                                {{ form.kvkk_onay.errors }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn ke-btn-gold btn-lg fw-bold">
+                            <i class="bi bi-person-check-fill me-1"></i>Kayıt Ol ve Doğrula
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-light text-center py-3 border-top small">
+                <span class="text-muted">Zaten hesabınız var mı?</span>
+                <a href="{% url 'giris_yap' %}" class="text-primary fw-bold text-decoration-none ms-1">Giriş Yap</a>
             </div>
         </div>
     </div>

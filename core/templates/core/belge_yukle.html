@@ -1,22 +1,50 @@
 {% extends 'core/base.html' %}
-{% block title %}Belge Yükle - KampüsEvim{% endblock %}
+{% block title %}Adli Sicil Belgesi Yükle - KampüsEvim{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow-sm mt-5 border-0">
-            <div class="card-header bg-primary text-white text-center fw-bold fs-5">
-                📄 Adli Sicil Belgesi Yükleme
+<div class="row justify-content-center my-4">
+    <div class="col-md-7 col-lg-6">
+        <div class="ke-card overflow-hidden">
+            <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);">
+                <div class="fs-2 mb-1">🛡️</div>
+                <h4 class="mb-1 fw-bold">Adli Sicil Belgesi Yükleme</h4>
+                <small style="color: rgba(255,255,255,0.85);">İlan yayınlamak ve +40 Güven Skoru kazanmak için e-Devlet PDF belgenizi yükleyin</small>
             </div>
-            <div class="card-body p-4 text-center">
-                <p class="text-muted mb-4">Güvenlik skoru hesaplaması ve ilan verebilmeniz için lütfen e-Devlet üzerinden aldığınız barkodlu PDF belgenizi yükleyiniz.</p>
-                
+            <div class="p-4 p-md-5">
+                {% if mevcut_belge %}
+                    <div class="alert {% if mevcut_belge.onay_durumu %}alert-success{% else %}alert-warning{% endif %} border-0 rounded-3 small mb-4">
+                        {% if mevcut_belge.onay_durumu %}
+                            ✅ Mevcut adli sicil belgeniz <strong>onaylı</strong>. Yeni belge yüklerseniz tekrar yönetici onayına sunulur.
+                        {% else %}
+                            ⏳ Yüklediğiniz belge şu an <strong>yönetici onayı bekliyor</strong>. Onaylandığında size e-posta ile bilgi verilecektir.
+                        {% endif %}
+                    </div>
+                {% endif %}
+
                 <form method="POST" enctype="multipart/form-data">
                     {% csrf_token %}
-                    <div class="mb-3 text-start">
-                        {{ form.as_p }}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">{{ form.dosya.label }}</label>
+                        {{ form.dosya }}
+                        {% if form.dosya.errors %}
+                            <div class="text-danger small mt-1">{{ form.dosya.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">e-Devlet → Adli Sicil Kaydı Sorgulama → PDF İndir adımıyla alabilirsiniz.</div>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 fw-bold btn-lg">Belgeyi Yükle ve Onaya Gönder</button>
+
+                    <div class="form-check bg-light p-3 rounded-3 border mb-4">
+                        {{ form.kvkk_belge_onay }}
+                        <label class="form-check-label small text-dark ms-1" for="{{ form.kvkk_belge_onay.id_for_label }}">
+                            {{ form.kvkk_belge_onay.label }} (<a href="{% url 'gizlilik_politikasi' %}" target="_blank" class="fw-bold text-primary">KVKK Metni</a>)
+                        </label>
+                        {% if form.kvkk_belge_onay.errors %}
+                            <div class="text-danger small mt-1">{{ form.kvkk_belge_onay.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn ke-btn-gold w-100 py-3 fw-bold">
+                        <i class="bi bi-cloud-arrow-up-fill me-1"></i>Belgeyi Güvenle Yükle ve Onaya Gönder
+                    </button>
                 </form>
             </div>
         </div>

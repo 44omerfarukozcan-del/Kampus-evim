@@ -1,33 +1,100 @@
 {% extends 'core/base.html' %}
-{% block title %}Tüm İlanlar - KampüsEvim{% endblock %}
+{% block title %}Tüm İlanlar & Harita - KampüsEvim{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #ilanlarHaritasi {
+        height: 520px;
+        width: 100%;
+        border-radius: 16px;
+        z-index: 1;
+    }
+    .ke-filter-box {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid rgba(15, 37, 87, 0.08);
+        box-shadow: 0 8px 24px rgba(15, 37, 87, 0.06);
+    }
+    .ke-view-switch .btn {
+        border-radius: 10px;
+        font-weight: 700;
+    }
+    .leaflet-popup-content-wrapper {
+        border-radius: 12px;
+        padding: 0;
+        overflow: hidden;
+    }
+    .leaflet-popup-content {
+        margin: 0;
+        width: 230px !important;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<h2 class="text-center fw-bold text-primary mb-4">🏠 Tüm İlanlar</h2>
+<!-- BAŞLIK & GÖRÜNÜM GEÇİŞİ -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--ke-navy);">
+            <i class="bi bi-houses-fill text-primary me-2"></i>Tüm Öğrenci İlanları
+            <span class="badge bg-primary bg-opacity-10 text-primary fs-6 ms-1">{{ ilanlar|length }} İlan</span>
+        </h2>
+        <p class="text-muted small mb-0">Kampüse yakınlık, bütçe ve yaşam alışkanlıklarına göre filtrele veya haritada keşfet.</p>
+    </div>
 
-<!-- ARAMA VE FİLTRELEME ÇUBUĞU -->
-<div class="card shadow-sm border-0 p-4 mb-4">
+    <div class="btn-group ke-view-switch shadow-sm" role="group">
+        <button type="button" id="btnListeGorunum" class="btn btn-primary px-3 py-2">
+            <i class="bi bi-grid-3x3-gap-fill me-1"></i>Liste
+        </button>
+        <button type="button" id="btnHaritaGorunum" class="btn btn-outline-primary bg-white px-3 py-2">
+            <i class="bi bi-map-fill me-1"></i>Harita Görünümü
+        </button>
+    </div>
+</div>
+
+<!-- GELİŞMİŞ ARAMA VE FİLTRELEME ÇUBUĞU -->
+<div class="ke-filter-box p-4 mb-4">
     <form method="GET" action="{% url 'ilanlar' %}" class="row g-3 align-items-end">
-        <!-- 1. Satır: Temel Filtreler -->
-        <div class="col-md-5">
-            <label class="form-label fw-bold small">Kelime veya Semt Ara</label>
-            <input type="text" name="q" class="form-control" placeholder="Örn: Atakum, Balkonlu..." value="{{ request.GET.q }}">
+        <!-- 1. Satır: Konum, Tür, Bütçe -->
+        <div class="col-md-4 col-lg-3">
+            <label class="form-label fw-bold small text-secondary mb-1">Kelime / Semt Ara</label>
+            <input type="text" name="q" class="form-control" placeholder="Örn: Atakum, tramvay, balkon..." value="{{ request.GET.q }}">
         </div>
-        <div class="col-md-4">
-            <label class="form-label fw-bold small">İlan Türü</label>
-            <select name="ilan_turu" class="form-select">
+        <div class="col-6 col-md-4 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">📍 İlçe</label>
+            <select name="ilce" class="form-select">
                 <option value="">Tümü</option>
-                <option value="Oda Arayan" {% if request.GET.ilan_turu == 'Oda Arayan' %}selected{% endif %}>Oda Arayan</option>
-                <option value="Ev Arkadaşı Arayan" {% if request.GET.ilan_turu == 'Ev Arkadaşı Arayan' %}selected{% endif %}>Ev Arkadaşı Arayan</option>
+                {% for deger, etiket in ilce_secenekleri %}
+                    <option value="{{ deger }}" {% if request.GET.ilce == deger %}selected{% endif %}>{{ etiket }}</option>
+                {% endfor %}
             </select>
         </div>
-        <div class="col-md-3">
-            <label class="form-label fw-bold small">Maksimum Bütçe (TL)</label>
-            <input type="number" name="max_fiyat" class="form-control" placeholder="Örn: 10000" value="{{ request.GET.max_fiyat }}">
+        <div class="col-6 col-md-4 col-lg-3">
+            <label class="form-label fw-bold small text-secondary mb-1">🎓 Yakın Kampüs</label>
+            <select name="kampus" class="form-select">
+                <option value="">Tüm Kampüsler</option>
+                {% for deger, etiket in kampus_secenekleri %}
+                    <option value="{{ deger }}" {% if request.GET.kampus == deger %}selected{% endif %}>{{ etiket }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-6 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">İlan Türü</label>
+            <select name="ilan_turu" class="form-select">
+                <option value="">Tümü</option>
+                <option value="Ev Arkadaşı Arayan" {% if request.GET.ilan_turu == 'Ev Arkadaşı Arayan' %}selected{% endif %}>Ev Arkadaşı Arayan</option>
+                <option value="Oda Arayan" {% if request.GET.ilan_turu == 'Oda Arayan' %}selected{% endif %}>Oda Arayan</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-6 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">Maks. Bütçe (₺)</label>
+            <input type="number" name="max_fiyat" class="form-control" placeholder="Örn: 9000" value="{{ request.GET.max_fiyat }}">
         </div>
 
-        <!-- 2. Satır: Yaşam Alışkanlıkları Filtreleri -->
-        <div class="col-md-3">
-            <label class="form-label fw-bold small">🚬 Sigara Kullanımı</label>
+        <!-- 2. Satır: Yaşam Alışkanlıkları & Sıralama -->
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">🚬 Sigara</label>
             <select name="sigara" class="form-select">
                 <option value="">Tümü</option>
                 <option value="Hayır" {% if request.GET.sigara == 'Hayır' %}selected{% endif %}>Hayır</option>
@@ -35,8 +102,8 @@
                 <option value="Fark Etmez" {% if request.GET.sigara == 'Fark Etmez' %}selected{% endif %}>Fark Etmez</option>
             </select>
         </div>
-        <div class="col-md-3">
-            <label class="form-label fw-bold small">🐾 Evcil Hayvan</label>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">🐾 Evcil Hayvan</label>
             <select name="evcil_hayvan" class="form-select">
                 <option value="">Tümü</option>
                 <option value="Var / Severim" {% if request.GET.evcil_hayvan == 'Var / Severim' %}selected{% endif %}>Var / Severim</option>
@@ -44,8 +111,8 @@
                 <option value="Fark Etmez" {% if request.GET.evcil_hayvan == 'Fark Etmez' %}selected{% endif %}>Fark Etmez</option>
             </select>
         </div>
-        <div class="col-md-3">
-            <label class="form-label fw-bold small">🌙 Uyku Düzeni</label>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">🌙 Uyku Düzeni</label>
             <select name="uyku_duzeni" class="form-select">
                 <option value="">Tümü</option>
                 <option value="Erken Yatarım" {% if request.GET.uyku_duzeni == 'Erken Yatarım' %}selected{% endif %}>Erken Yatarım</option>
@@ -53,8 +120,8 @@
                 <option value="Esnek" {% if request.GET.uyku_duzeni == 'Esnek' %}selected{% endif %}>Esnek</option>
             </select>
         </div>
-        <div class="col-md-3">
-            <label class="form-label fw-bold small">✨ Temizlik Alışkanlığı</label>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">✨ Temizlik</label>
             <select name="temizlik" class="form-select">
                 <option value="">Tümü</option>
                 <option value="Çok Titizim" {% if request.GET.temizlik == 'Çok Titizim' %}selected{% endif %}>Çok Titizim</option>
@@ -62,80 +129,243 @@
                 <option value="Rahatım" {% if request.GET.temizlik == 'Rahatım' %}selected{% endif %}>Rahatım</option>
             </select>
         </div>
-
-        <!-- Butonlar -->
-        <div class="col-12 d-flex justify-content-end gap-2 pt-2">
-            <a href="{% url 'ilanlar' %}" class="btn btn-outline-secondary px-4">Temizle</a>
-            <button type="submit" class="btn btn-primary fw-bold px-4">🔍 Filtrele</button>
+        <div class="col-6 col-md-6 col-lg-2">
+            <label class="form-label fw-bold small text-secondary mb-1">↕️ Sıralama</label>
+            <select name="siralama" class="form-select">
+                <option value="">En Yeni</option>
+                <option value="fiyat_artan" {% if request.GET.siralama == 'fiyat_artan' %}selected{% endif %}>Fiyat: Artan</option>
+                <option value="fiyat_azalan" {% if request.GET.siralama == 'fiyat_azalan' %}selected{% endif %}>Fiyat: Azalan</option>
+                {% if user.is_authenticated %}
+                    <option value="uyum" {% if request.GET.siralama == 'uyum' %}selected{% endif %}>En Yüksek Uyum (%)</option>
+                {% endif %}
+            </select>
+        </div>
+        <div class="col-6 col-md-6 col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary fw-bold flex-grow-1 py-2">
+                <i class="bi bi-funnel-fill me-1"></i>Filtrele
+            </button>
+            <a href="{% url 'ilanlar' %}" class="btn btn-outline-secondary py-2" title="Filtreleri Temizle">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
         </div>
     </form>
 </div>
 
-<!-- İLAN LİSTESİ -->
-<div class="row g-4">
+<!-- İNTERAKTİF SAMSUN KAMPÜS & İLAN HARİTASI -->
+<div id="haritaAlani" class="ke-card p-3 mb-4 d-none">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 px-1">
+        <div class="small fw-semibold text-secondary">
+            <span class="badge bg-primary me-1">🔵 İlanlar</span>
+            <span class="badge bg-warning text-dark">🎓 Samsun Üni. & OMÜ Kampüsleri</span>
+        </div>
+        <span class="small text-muted">İşaretçilere tıklayarak ilan önizlemesini ve fiyatını görebilirsiniz.</span>
+    </div>
+    <div id="ilanlarHaritasi"></div>
+</div>
+
+<!-- İLAN KARTLARI LİSTESİ -->
+<div id="listeAlani" class="row g-4">
     {% for ilan in ilanlar %}
         <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm border-0 position-relative">
-                
-                <!-- EŞLEŞME (UYUM) PUANI ROZETİ -->
-                {% if request.user.is_authenticated and ilan.eslesme_puani is not None %}
-                    <div class="position-absolute top-0 end-0 m-2" style="z-index: 2;">
-                        {% if ilan.kullanici == request.user %}
-                            <span class="badge bg-dark shadow">📌 Senin İlanın</span>
+            <div class="ke-listing-card h-100 d-flex flex-column position-relative">
+                <div class="ke-img-wrap">
+                    {% if ilan.ilan_resmi %}
+                        <img src="{{ ilan.ilan_resmi.url }}" alt="{{ ilan.baslik }}">
+                    {% else %}
+                        <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-secondary">
+                            <i class="bi bi-camera fs-2 opacity-50"></i>
+                            <small>Görsel Yüklenmemiş</small>
+                        </div>
+                    {% endif %}
+                    <div class="ke-img-gradient"></div>
+
+                    <!-- Favori Kalp -->
+                    {% if user.is_authenticated %}
+                        <button type="button"
+                                class="ke-fav-btn js-favori-btn {% if ilan.id in favori_ilan_idleri %}aktif{% endif %}"
+                                data-url="{% url 'favori_toggle' ilan.id %}"
+                                title="{% if ilan.id in favori_ilan_idleri %}Favorilerden Çıkar{% else %}Favorilere Ekle{% endif %}">
+                            <i class="bi {% if ilan.id in favori_ilan_idleri %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                        </button>
+                    {% else %}
+                        <a href="{% url 'giris_yap' %}" class="ke-fav-btn" title="Favorilere eklemek için giriş yapın">
+                            <i class="bi bi-heart"></i>
+                        </a>
+                    {% endif %}
+
+                    <!-- Uyum veya Tür Rozeti -->
+                    <div class="position-absolute top-0 end-0 m-2" style="z-index: 3;">
+                        {% if request.user.is_authenticated and ilan.eslesme_puani is not None %}
+                            {% if ilan.kullanici == request.user %}
+                                <span class="badge bg-dark shadow-sm px-2 py-2">📌 Senin İlanın</span>
+                            {% else %}
+                                <span class="badge bg-success shadow-sm px-2 py-2">🤝 %{{ ilan.eslesme_puani }} Uyum</span>
+                            {% endif %}
                         {% else %}
-                            <span class="badge bg-success shadow fs-6">🤝 %{{ ilan.eslesme_puani }} Uyum</span>
+                            <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-warning text-dark{% endif %} shadow-sm px-2 py-2">
+                                {{ ilan.ilan_turu }}
+                            </span>
                         {% endif %}
                     </div>
-                {% endif %}
 
-                <!-- İLAN GÖRSELİ -->
-                {% if ilan.ilan_resmi %}
-                    <img src="{{ ilan.ilan_resmi.url }}" class="card-img-top" alt="{{ ilan.baslik }}" style="height: 210px; object-fit: cover;">
-                {% else %}
-                    <div class="bg-secondary bg-opacity-10 text-secondary d-flex align-items-center justify-content-center" style="height: 210px;">
-                        <span>📷 Görsel Yüklenmemiş</span>
-                    </div>
-                {% endif %}
-
-                <div class="card-body d-flex flex-column">
-                    <div class="mb-2">
-                        <span class="badge bg-primary">{{ ilan.ilan_turu }}</span>
-                        <span class="badge bg-secondary">{{ ilan.oda_sayisi }}</span>
+                    <div class="ke-price-overlay">
+                        {{ ilan.fiyat|floatformat:0 }} ₺ <small>/ Ay</small>
                     </div>
 
-                    <h5 class="card-title fw-bold text-dark mb-1">{{ ilan.baslik }}</h5>
-                    <p class="text-muted small mb-2">👤 @{{ ilan.kullanici.username }} • {{ ilan.olusturulma_tarihi|date:"d M Y" }}</p>
+                    {% if ilan.tum_fotograflar|length > 1 %}
+                        <span class="ke-photo-count"><i class="bi bi-images me-1"></i>{{ ilan.tum_fotograflar|length }}</span>
+                    {% endif %}
+                </div>
 
-                    <!-- YAŞAM ALIŞKANLIKLARI ETİKETLERİ -->
+                <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">
+                            <i class="bi bi-geo-alt-fill me-1"></i>{{ ilan.ilce }}
+                        </span>
+                        <span class="badge bg-secondary bg-opacity-10 text-dark">{{ ilan.oda_sayisi }}</span>
+                        {% if ilan.esya_durumu %}
+                            <span class="badge bg-success bg-opacity-10 text-success">Eşyalı</span>
+                        {% endif %}
+                        {% if ilan.faturalar_dahil %}
+                            <span class="badge bg-info bg-opacity-10 text-primary">Faturalar Dahil</span>
+                        {% endif %}
+                    </div>
+
+                    <h5 class="fw-bold text-dark mb-1" style="line-height: 1.35;">{{ ilan.baslik }}</h5>
+                    <p class="text-muted small mb-2">
+                        <i class="bi bi-building text-primary me-1"></i>{{ ilan.kampus_yakinligi }}
+                    </p>
+
                     {% if ilan.sahip_profili %}
                     <div class="d-flex flex-wrap gap-1 mb-2">
-                        <span class="badge bg-light text-dark border">🚬 {{ ilan.sahip_profili.sigara_kullanimi }}</span>
-                        <span class="badge bg-light text-dark border">🐾 {{ ilan.sahip_profili.evcil_hayvan }}</span>
-                        <span class="badge bg-light text-dark border">🌙 {{ ilan.sahip_profili.uyku_duzeni }}</span>
+                        <span class="ke-chip">🚬 {{ ilan.sahip_profili.sigara_kullanimi }}</span>
+                        <span class="ke-chip">🐾 {{ ilan.sahip_profili.evcil_hayvan }}</span>
+                        <span class="ke-chip">🌙 {{ ilan.sahip_profili.uyku_duzeni }}</span>
                     </div>
                     {% endif %}
-                    
-                    <p class="card-text text-secondary small flex-grow-1">
+
+                    <p class="text-secondary small flex-grow-1 mb-3">
                         {{ ilan.aciklama|truncatechars:100 }}
                     </p>
 
-                    <hr class="my-2">
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <span class="fs-5 fw-bold text-success">{{ ilan.fiyat }} ₺ <small class="text-muted fs-6">/Ay</small></span>
-                        <a href="{% url 'ilan_detay' ilan.id %}" class="btn btn-outline-primary btn-sm fw-bold">İlanı İncele ➔</a>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <small class="text-muted fw-semibold">
+                            <i class="bi bi-patch-check-fill text-success me-1"></i>@{{ ilan.kullanici.username }}
+                        </small>
+                        <a href="{% url 'ilan_detay' ilan.id %}" class="btn btn-primary btn-sm fw-bold rounded-3 px-3">
+                            İlanı İncele <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
     {% empty %}
         <div class="col-12">
-            <div class="card shadow-sm border-0 p-5 text-center">
-                <h5 class="text-muted mb-3">Kriterlerinize uygun ilan bulunamadı.</h5>
-                <div>
-                    <a href="{% url 'ilan_ekle' %}" class="btn btn-success fw-bold">İlk İlanı Sen Ver!</a>
+            <div class="ke-card p-5 text-center">
+                <div class="display-5 mb-2">🔍</div>
+                <h5 class="fw-bold text-dark mb-2">Seçtiğiniz kriterlere uygun ilan bulunamadı</h5>
+                <p class="text-muted small mb-3">Filtreleri gevşeterek tüm Samsun ilanlarını görebilir veya ilk ilanı siz verebilirsiniz.</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{% url 'ilanlar' %}" class="btn btn-outline-primary fw-bold">Filtreleri Temizle</a>
+                    <a href="{% url 'ilan_ekle' %}" class="btn ke-btn-gold">Yeni İlan Ver</a>
                 </div>
             </div>
         </div>
     {% endfor %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const btnListe = document.getElementById('btnListeGorunum');
+    const btnHarita = document.getElementById('btnHaritaGorunum');
+    const listeAlani = document.getElementById('listeAlani');
+    const haritaAlani = document.getElementById('haritaAlani');
+    const ilanVerisi = {{ harita_verisi_json|safe }};
+    let harita = null;
+
+    function haritayiBaslat() {
+        if (harita) {
+            setTimeout(() => harita.invalidateSize(), 120);
+            return;
+        }
+        harita = L.map('ilanlarHaritasi').setView([41.318, 36.295], 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(harita);
+
+        // Samsun Üniversite Kampüsleri (Altın İşaretçiler)
+        const kampusler = [
+            { ad: '🎓 Samsun Üniversitesi Canik Kampüsü', lat: 41.2738, lng: 36.3645 },
+            { ad: '🎓 Samsun Üniversitesi Ballıca Kampüsü', lat: 41.4882, lng: 36.0775 },
+            { ad: '🎓 OMÜ Kurupelit Kampüsü', lat: 41.3672, lng: 36.1885 }
+        ];
+        kampusler.forEach(k => {
+            const kampusIcon = L.divIcon({
+                className: 'custom-campus-pin',
+                html: '<div style="background:#f59e0b;color:#0f172a;font-weight:800;padding:4px 9px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #0f2557;box-shadow:0 3px 10px rgba(0,0,0,0.25);">🎓 Kampüs</div>',
+                iconSize: [80, 28],
+                iconAnchor: [40, 14]
+            });
+            L.marker([k.lat, k.lng], { icon: kampusIcon }).addTo(harita).bindPopup(`<strong>${k.ad}</strong>`);
+        });
+
+        // İlan İşaretçileri
+        const bounds = [];
+        ilanVerisi.forEach(ilan => {
+            const fiyatIcon = L.divIcon({
+                className: 'custom-price-pin',
+                html: `<div style="background:#0f2557;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #fbbf24;box-shadow:0 4px 12px rgba(0,0,0,0.3);">${ilan.fiyat.toLocaleString('tr-TR')} ₺</div>`,
+                iconSize: [74, 28],
+                iconAnchor: [37, 14]
+            });
+
+            const resimHtml = ilan.resim
+                ? `<img src="${ilan.resim}" style="width:100%;height:110px;object-fit:cover;display:block;">`
+                : '';
+
+            const popupHtml = `
+                <div>
+                    ${resimHtml}
+                    <div style="padding:10px 12px;">
+                        <div style="font-size:11px;font-weight:700;color:#1d4ed8;margin-bottom:3px;">📍 ${ilan.ilce} • ${ilan.oda_sayisi}</div>
+                        <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:6px;line-height:1.3;">${ilan.baslik}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="color:#15803d;font-size:14px;">${ilan.fiyat.toLocaleString('tr-TR')} ₺/Ay</strong>
+                            <a href="${ilan.url}" style="background:#1d4ed8;color:#fff;text-decoration:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;">İncele ➔</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            L.marker([ilan.lat, ilan.lng], { icon: fiyatIcon }).addTo(harita).bindPopup(popupHtml);
+            bounds.push([ilan.lat, ilan.lng]);
+        });
+
+        if (bounds.length > 0) {
+            harita.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
+        }
+    }
+
+    btnHarita.addEventListener('click', function() {
+        haritaAlani.classList.remove('d-none');
+        btnHarita.classList.replace('btn-outline-primary', 'btn-primary');
+        btnHarita.classList.remove('bg-white');
+        btnListe.classList.replace('btn-primary', 'btn-outline-primary');
+        btnListe.classList.add('bg-white');
+        haritayiBaslat();
+    });
+
+    btnListe.addEventListener('click', function() {
+        haritaAlani.classList.add('d-none');
+        btnListe.classList.replace('btn-outline-primary', 'btn-primary');
+        btnListe.classList.remove('bg-white');
+        btnHarita.classList.replace('btn-primary', 'btn-outline-primary');
+        btnHarita.classList.add('bg-white');
+    });
+});
+</script>
 {% endblock %}

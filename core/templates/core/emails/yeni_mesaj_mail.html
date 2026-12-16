@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yeni Mesajınız Var - KampüsEvim</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f3f5f8; font-family:'Segoe UI', Arial, Helvetica, sans-serif; color:#1f2937;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f3f5f8; padding:24px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e5e7eb; box-shadow:0 4px 16px rgba(15,23,42,0.06);">
+                    <!-- Üst Marka Çubuğu (Sahibinden Tarzı Vurgulu Başlık) -->
+                    <tr>
+                        <td style="background-color:#0d6efd; padding:20px 28px; border-bottom:4px solid #ffc107;">
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td style="font-size:22px; font-weight:800; color:#ffffff; letter-spacing:-0.3px;">
+                                        🏠 KampüsEvim
+                                    </td>
+                                    <td align="right">
+                                        <span style="display:inline-block; background-color:#ffc107; color:#111827; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px;">
+                                            💬 YENİ MESAJ
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Ana İçerik -->
+                    <tr>
+                        <td style="padding:28px;">
+                            <p style="margin:0 0 12px; font-size:16px; color:#111827;">
+                                Merhaba <strong>{% if alici.first_name %}{{ alici.first_name }} {{ alici.last_name }}{% else %}{{ alici.username }}{% endif %}</strong>,
+                            </p>
+                            <p style="margin:0 0 20px; font-size:15px; line-height:1.6; color:#4b5563;">
+                                <strong style="color:#0d6efd;">@{{ gonderen.username }}</strong>{% if gonderen.first_name %} ({{ gonderen.first_name }} {{ gonderen.last_name }}){% endif %} size KampüsEvim üzerinden yeni bir özel mesaj gönderdi.
+                            </p>
+
+                            {% if ilan %}
+                            <!-- İlgili İlan Özet Kartı -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:20px;">
+                                <tr>
+                                    <td style="padding:14px 16px;">
+                                        <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.5px; margin-bottom:4px;">
+                                            İlgili İlan
+                                        </div>
+                                        <div style="font-size:15px; font-weight:700; color:#0f172a; margin-bottom:4px;">
+                                            <a href="{{ ilan_url }}" style="color:#0d6efd; text-decoration:none;">{{ ilan.baslik }}</a>
+                                        </div>
+                                        <div style="font-size:13px; color:#475569;">
+                                            {{ ilan.ilan_turu }} &bull; {{ ilan.oda_sayisi }} &bull; <strong style="color:#15803d;">{{ ilan.fiyat|floatformat:0 }} ₺ / Ay</strong>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                            {% endif %}
+
+                            <!-- Mesaj İçerik Kutusu -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#fffbeb; border:1px solid #fde68a; border-left:4px solid #ffc107; border-radius:8px; margin-bottom:24px;">
+                                <tr>
+                                    <td style="padding:16px 18px;">
+                                        <div style="font-size:12px; color:#92400e; font-weight:700; margin-bottom:8px;">
+                                            @{{ gonderen.username }} &bull; {{ tarih|date:"d.m.Y H:i" }}
+                                        </div>
+                                        <div style="font-size:15px; line-height:1.6; color:#1f2937; white-space:pre-line;">{{ mesaj.icerik }}</div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Aksiyon Butonu -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:24px;">
+                                <tr>
+                                    <td align="center">
+                                        <a href="{{ sohbet_url }}" style="display:inline-block; background-color:#ffc107; color:#111827; font-size:15px; font-weight:800; text-decoration:none; padding:13px 32px; border-radius:8px; box-shadow:0 2px 6px rgba(255,193,7,0.35);">
+                                            Mesajı Görüntüle ve Yanıtla ➔
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Güvenlik Hatırlatması -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px;">
+                                <tr>
+                                    <td style="padding:12px 16px; font-size:12px; line-height:1.5; color:#166534;">
+                                        <strong>🛡️ Güvenlik Hatırlatması:</strong> KampüsEvim yalnızca <code>.edu.tr</code> uzantılı üniversite öğrencilerine özeldir. Güvenliğiniz için görüşmelerinizi platform üzerinden sürdürmenizi ve evi görmeden kapora göndermemenizi öneririz.
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Alt Bilgi -->
+                    <tr>
+                        <td style="background-color:#1e293b; padding:18px 28px; text-align:center; color:#cbd5e1; font-size:12px; line-height:1.6;">
+                            Bu bildirim <a href="{{ site_url }}" style="color:#ffc107; text-decoration:none; font-weight:700;">KampüsEvim</a> tarafından otomatik olarak gönderilmiştir.<br>
+                            <a href="{{ gizlilik_url }}" style="color:#94a3b8; text-decoration:underline;">Gizlilik Politikası</a> &bull; Samsun, Türkiye
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

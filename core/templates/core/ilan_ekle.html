@@ -1,31 +1,146 @@
 {% extends 'core/base.html' %}
-{% block title %}İlan Yönetimi - KampüsEvim{% endblock %}
+{% block title %}Yeni İlan Yayınla - KampüsEvim{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #konumSeciciHarita {
+        height: 280px;
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #cbd5e1;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="mx-auto" style="max-width: 650px;">
-    <div class="card shadow-sm border-0 p-4">
+<div class="mx-auto" style="max-width: 780px;">
+    <div class="ke-card p-4 p-md-5">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3 class="fw-bold text-primary mb-0">🏠 İlan Bilgileri</h3>
-            <a href="{% url 'ilanlar' %}" class="btn btn-outline-secondary btn-sm">← İptal / Geri Dön</a>
+            <div>
+                <h3 class="fw-bold mb-1" style="color: var(--ke-navy);"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Yeni İlan Yayınla</h3>
+                <p class="text-muted small mb-0">Evinizin fotoğraflarını ve harita konumunu ekleyerek en uyumlu ev arkadaşını bulun.</p>
+            </div>
+            <a href="{% url 'ilanlar' %}" class="btn btn-outline-secondary btn-sm rounded-3">← Geri Dön</a>
         </div>
 
         <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
-            
-            {% for field in form %}
-                <div class="mb-3">
-                    <label class="form-label fw-bold">{{ field.label }}</label>
-                    {{ field }}
-                    {% if field.errors %}
-                        <div class="text-danger small mt-1">
-                            {% for error in field.errors %}{{ error }}{% endfor %}
-                        </div>
-                    {% endif %}
-                </div>
-            {% endfor %}
+            {{ form.enlem }}
+            {{ form.boylam }}
 
-            <button type="submit" class="btn btn-success w-100 fw-bold py-2 mt-2">🚀 İlanı Kaydet ve Yayınla</button>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label fw-bold">{{ form.baslik.label }}</label>
+                    {{ form.baslik }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.ilan_turu.label }}</label>
+                    {{ form.ilan_turu }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.oda_sayisi.label }}</label>
+                    {{ form.oda_sayisi }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.ilce.label }}</label>
+                    {{ form.ilce }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.kampus_yakinligi.label }}</label>
+                    {{ form.kampus_yakinligi }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.fiyat.label }}</label>
+                    {{ form.fiyat }}
+                </div>
+                <div class="col-md-6 d-flex align-items-end gap-4 pb-2">
+                    <div class="form-check">
+                        {{ form.esya_durumu }}
+                        <label class="form-check-label fw-semibold" for="{{ form.esya_durumu.id_for_label }}">🛋️ Eşyalı</label>
+                    </div>
+                    <div class="form-check">
+                        {{ form.faturalar_dahil }}
+                        <label class="form-check-label fw-semibold" for="{{ form.faturalar_dahil.id_for_label }}">💡 Faturalar Dahil</label>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.ilan_resmi.label }}</label>
+                    {{ form.ilan_resmi }}
+                    <div class="form-text">İlan kartında görünecek ana fotoğraf.</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">📸 Ek Galeri Fotoğrafları (Çoklu Seçim)</label>
+                    <input type="file" name="ek_fotograflar" class="form-control" accept="image/*" multiple>
+                    <div class="form-text">Oda, salon, mutfak, balkon için en fazla 6 ek fotoğraf seçebilirsiniz.</div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-bold">{{ form.aciklama.label }}</label>
+                    {{ form.aciklama }}
+                </div>
+
+                <!-- HARİTA KONUM SEÇİCİ -->
+                <div class="col-12">
+                    <label class="form-label fw-bold">🗺️ Harita Üzerinde Konum Seç (İsteğe Bağlı)</label>
+                    <p class="small text-muted mb-2">Haritada evin bulunduğu mahalleye tıklayarak pini yerleştirebilirsiniz (tam daire adresiniz gizli kalır).</p>
+                    <div id="konumSeciciHarita"></div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn ke-btn-gold w-100 py-3 mt-4 fs-6">
+                <i class="bi bi-rocket-takeoff-fill me-1"></i>İlanı Yayınla
+            </button>
         </form>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ilceKoord = {
+        'Atakum': [41.3315, 36.2650],
+        'İlkadım': [41.2867, 36.3300],
+        'Canik': [41.2735, 36.3655],
+        '19 Mayıs (Ballıca)': [41.4882, 36.0775],
+        'Tekkeköy': [41.2140, 36.4580],
+        'Diğer': [41.2928, 36.3313]
+    };
+    const latInput = document.getElementById('id_enlem');
+    const lngInput = document.getElementById('id_boylam');
+    const ilceSelect = document.getElementById('id_ilce');
+
+    const startLat = parseFloat(latInput.value) || 41.3315;
+    const startLng = parseFloat(lngInput.value) || 36.2650;
+
+    const map = L.map('konumSeciciHarita').setView([startLat, startLng], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    let marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
+
+    function guncelle(lat, lng) {
+        latInput.value = lat.toFixed(5);
+        lngInput.value = lng.toFixed(5);
+        marker.setLatLng([lat, lng]);
+    }
+
+    map.on('click', e => guncelle(e.latlng.lat, e.latlng.lng));
+    marker.on('dragend', e => {
+        const pos = marker.getLatLng();
+        guncelle(pos.lat, pos.lng);
+    });
+
+    if (ilceSelect) {
+        ilceSelect.addEventListener('change', function() {
+            const c = ilceKoord[this.value];
+            if (c) {
+                map.setView(c, 13);
+                guncelle(c[0], c[1]);
+            }
+        });
+    }
+});
+</script>
 {% endblock %}

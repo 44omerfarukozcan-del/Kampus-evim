@@ -1,9 +1,9 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import Kullanici, KullaniciProfili, Ilan, SicilBelgesi, IlanSoru, Mesaj
+from .models import Kullanici, KullaniciProfili, Ilan, SicilBelgesi, IlanSoru, Mesaj, Sikayet
 
 
-# 1. ÖĞRENCİ KAYIT FORMU (.edu.tr ve Tekil E-posta Korumalı)
+# 1. ÖĞRENCİ KAYIT FORMU (.edu.tr, Tekil E-posta ve KVKK Onaylı)
 class KullaniciKayitFormu(UserCreationForm):
     email = forms.EmailField(
         required=True,
@@ -12,13 +12,18 @@ class KullaniciKayitFormu(UserCreationForm):
     )
     first_name = forms.CharField(
         required=True,
-        label="Adı",
-        widget=forms.TextInput(attrs={'class': 'form-control'})
+        label="Adınız",
+        widget=forms.TextInput(attrs={'placeholder': 'Örn: Ahmet', 'class': 'form-control'})
     )
     last_name = forms.CharField(
         required=True,
-        label="Soyadı",
-        widget=forms.TextInput(attrs={'class': 'form-control'})
+        label="Soyadınız",
+        widget=forms.TextInput(attrs={'placeholder': 'Örn: Yılmaz', 'class': 'form-control'})
+    )
+    kvkk_onay = forms.BooleanField(
+        required=True,
+        label="Gizlilik Politikası ve KVKK Aydınlatma Metni'ni okudum, kabul ediyorum.",
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'})
     )
 
     class Meta:
@@ -34,7 +39,7 @@ class KullaniciKayitFormu(UserCreationForm):
         return email
 
 
-# 2. PROFİL VE EŞLEŞME KRİTERLERİ GÜNCELLEME FORMU (models.py ile %100 Uyumlu)
+# 2. PROFİL VE EŞLEŞME KRİTERLERİ GÜNCELLEME FORMU
 class ProfilGuncellemeFormu(forms.ModelForm):
     class Meta:
         model = KullaniciProfili
@@ -44,8 +49,8 @@ class ProfilGuncellemeFormu(forms.ModelForm):
         ]
         labels = {
             'telefon_numarasi': 'Telefon Numarası',
-            'profil_resmi': 'Profil Resmi Seç',
-            'bolum': 'Bölümünüz',
+            'profil_resmi': 'Profil Fotoğrafı',
+            'bolum': 'Okuduğunuz Bölüm',
             'sigara_kullanimi': 'Sigara Kullanımı',
             'uyku_duzeni': 'Uyku Düzeni',
             'evcil_hayvan': 'Evcil Hayvan Yaklaşımı',
@@ -53,8 +58,8 @@ class ProfilGuncellemeFormu(forms.ModelForm):
         }
         widgets = {
             'telefon_numarasi': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '05XX XXX XX XX'}),
-            'profil_resmi': forms.FileInput(attrs={'class': 'form-control'}),
-            'bolum': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Yazılım Geliştirme'}),
+            'profil_resmi': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'bolum': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Yazılım Mühendisliği'}),
             'sigara_kullanimi': forms.Select(attrs={'class': 'form-select'}),
             'uyku_duzeni': forms.Select(attrs={'class': 'form-select'}),
             'evcil_hayvan': forms.Select(attrs={'class': 'form-select'}),
@@ -71,11 +76,11 @@ class ProfilGuncellemeFormu(forms.ModelForm):
         return telefon
 
 
-# 3. İLAN EKLEME VE DÜZENLEME FORMU (Oda Sayısı Seçenekli)
+# 3. İLAN EKLEME VE DÜZENLEME FORMU (Konum, Harita, Donanım Dahil)
 class IlanForm(forms.ModelForm):
     ILAN_TURU_SECENEKLERI = [
         ('Ev Arkadaşı Arayan', 'Ev Arkadaşı Arayan (Evim var, arkadaş arıyorum)'),
-        ('Oda Arayan', 'Oda Arayan (Kalacak yer/oda arıyorum)'),
+        ('Oda Arayan', 'Oda Arayan (Kalacak yer / oda arıyorum)'),
     ]
     ODA_SAYISI_SECENEKLERI = [
         ('1+0 (Stüdyo)', '1+0 (Stüdyo)'),
@@ -99,32 +104,63 @@ class IlanForm(forms.ModelForm):
 
     class Meta:
         model = Ilan
-        fields = ['baslik', 'ilan_turu', 'oda_sayisi', 'fiyat', 'ilan_resmi', 'aciklama']
+        fields = [
+            'baslik', 'ilan_turu', 'ilce', 'kampus_yakinligi', 'oda_sayisi',
+            'fiyat', 'esya_durumu', 'faturalar_dahil', 'ilan_resmi', 'aciklama',
+            'enlem', 'boylam'
+        ]
         labels = {
             'baslik': 'İlan Başlığı',
+            'ilce': 'İlçe / Semt',
+            'kampus_yakinligi': 'Yakın Kampüs / Hat',
             'fiyat': 'Aylık Kira / Bütçe (TL)',
-            'ilan_resmi': 'Ev / Oda Fotoğrafı',
+            'esya_durumu': 'Ev Eşyalı',
+            'faturalar_dahil': 'Faturalar Kiraya Dahil',
+            'ilan_resmi': 'Kapak Fotoğrafı',
             'aciklama': 'İlan Açıklaması',
+            'enlem': 'Enlem',
+            'boylam': 'Boylam',
         }
         widgets = {
             'baslik': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Atakum sahile yakın 2+1 daireye ev arkadaşı'}),
+            'ilce': forms.Select(attrs={'class': 'form-select'}),
+            'kampus_yakinligi': forms.Select(attrs={'class': 'form-select'}),
             'fiyat': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Örn: 6500'}),
-            'ilan_resmi': forms.FileInput(attrs={'class': 'form-control'}),
-            'aciklama': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Ev ve aradığınız kriterler hakkında detaylı bilgi yazın...'}),
+            'esya_durumu': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'faturalar_dahil': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'ilan_resmi': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'aciklama': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Ev, ulaşım ve aradığınız kriterler hakkında detaylı bilgi yazın...'}),
+            'enlem': forms.HiddenInput(),
+            'boylam': forms.HiddenInput(),
         }
 
 
-# 4. ADLİ SİCİL BELGESİ YÜKLEME FORMU
+# 4. ADLİ SİCİL BELGESİ YÜKLEME FORMU (Sunucu Taraflı PDF & Boyut + KVKK Doğrulamalı)
 class SicilBelgesiForm(forms.ModelForm):
+    kvkk_belge_onay = forms.BooleanField(
+        required=True,
+        label="Adli sicil belgemin yalnızca KampüsEvim güvenlik doğrulaması amacıyla işlenmesine açık rıza veriyorum.",
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'})
+    )
+
     class Meta:
         model = SicilBelgesi
         fields = ['dosya']
         labels = {
-            'dosya': 'Adli Sicil Belgesi (Sadece PDF)',
+            'dosya': 'Adli Sicil Belgesi (Sadece PDF, Maks. 5 MB)',
         }
         widgets = {
-            'dosya': forms.FileInput(attrs={'class': 'form-control', 'accept': '.pdf'}),
+            'dosya': forms.FileInput(attrs={'class': 'form-control', 'accept': '.pdf,application/pdf'}),
         }
+
+    def clean_dosya(self):
+        dosya = self.cleaned_data.get('dosya')
+        if dosya:
+            if not dosya.name.lower().endswith('.pdf'):
+                raise forms.ValidationError("Lütfen yalnızca e-Devlet'ten aldığınız PDF (.pdf) formatında belge yükleyin!")
+            if dosya.size > 5 * 1024 * 1024:
+                raise forms.ValidationError("Belge boyutu en fazla 5 MB olabilir!")
+        return dosya
 
 
 # 5. İLAN ALTI SORU SORMA FORMU
@@ -139,7 +175,7 @@ class IlanSoruForm(forms.ModelForm):
             'soru_metni': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
-                'placeholder': 'Ev hakkında merak ettiklerinizi ilan sahibine sorun...'
+                'placeholder': 'Ev, faturalar, ulaşım veya kurallar hakkında merak ettiklerinizi sorun...'
             }),
         }
 
@@ -157,5 +193,24 @@ class MesajForm(forms.ModelForm):
                 'class': 'form-control',
                 'rows': 2,
                 'placeholder': 'Mesajınızı buraya yazın...'
+            }),
+        }
+
+
+# 7. ŞİKAYET / BİLDİRİM FORMU
+class SikayetForm(forms.ModelForm):
+    class Meta:
+        model = Sikayet
+        fields = ['neden', 'aciklama']
+        labels = {
+            'neden': 'Bildirim Nedeni',
+            'aciklama': 'Detaylı Açıklama',
+        }
+        widgets = {
+            'neden': forms.Select(attrs={'class': 'form-select'}),
+            'aciklama': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'İlan veya kullanıcıyla ilgili gözlemlediğiniz sorunu kısaca belirtin...'
             }),
         }

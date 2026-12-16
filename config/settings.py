@@ -90,21 +90,13 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 # VARSAYILAN KİMLİK ALANI TİPİ
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# --- ŞİFRE SIFIRLAMA (E-POSTA) AYARLARI ---
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# --- E-POSTA (SMTP) AYARLARI ---
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'kendi.mail.adresin@gmail.com'  # Buraya kendi Gmail adresini yazmayı unutma
-EMAIL_HOST_PASSWORD = 'bohoviclwfsqhqhk'  # Aldığın uygulama şifresi
-
-# ... (Yukarıdaki mevcut ayarların hepsi olduğu gibi kalacak) ...
-
-# --- ŞİFRE SIFIRLAMA (E-POSTA) AYARLARI ---
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'kampusevim55@gmail.com'
-EMAIL_HOST_PASSWORD = 'bohoviclwfsqhqhk'
-DEFAULT_FROM_EMAIL = 'kampusevim55@gmail.com'
+EMAIL_TIMEOUT = 10
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'kampusevim55@gmail.com')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'bohoviclwfsqhqhk')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'KampüsEvim <kampusevim55@gmail.com>')
+SITE_URL = os.environ.get('SITE_URL', 'https://omerozcnn.pythonanywhere.com')
