@@ -271,3 +271,28 @@ class Sikayet(models.Model):
     def __str__(self):
         hedef = self.ilan.baslik if self.ilan else (self.sikayet_edilen_kullanici.username if self.sikayet_edilen_kullanici else 'Genel')
         return f"[{self.durum}] {self.neden} -> {hedef}"
+
+
+# 9. ZİYARET & AKTİVİTE GÜNLÜĞÜ (KVKK UYUMLU YEREL ANALİTİK)
+class ZiyaretGunlugu(models.Model):
+    kullanici = models.ForeignKey(
+        Kullanici, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='ziyaretler', verbose_name="Üye"
+    )
+    oturum_anahtari = models.CharField(max_length=64, blank=True, db_index=True, verbose_name="Ziyaretçi Kodu")
+    sayfa = models.CharField(max_length=255, db_index=True, verbose_name="Ziyaret Edilen Yol")
+    sayfa_basligi = models.CharField(max_length=120, blank=True, verbose_name="Bölüm")
+    cihaz = models.CharField(max_length=30, default='Masaüstü', verbose_name="Cihaz")
+    tarayici = models.CharField(max_length=40, blank=True, verbose_name="Tarayıcı")
+    ip_ozet = models.CharField(max_length=45, blank=True, verbose_name="IP (Maskeli)")
+    yonlendiren = models.CharField(max_length=255, blank=True, verbose_name="Kaynak")
+    tarih = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Ziyaret Zamanı")
+
+    class Meta:
+        ordering = ['-tarih']
+        verbose_name = "Ziyaret Kaydı"
+        verbose_name_plural = "Ziyaret & Aktivite Günlüğü"
+
+    def __str__(self):
+        kim = f"@{self.kullanici.username}" if self.kullanici else f"Misafir ({self.oturum_anahtari[:6]})"
+        return f"{kim} -> {self.sayfa_basligi or self.sayfa}"

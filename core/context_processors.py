@@ -1,7 +1,8 @@
-from .models import Mesaj
+from django.conf import settings
 
-def okunmamis_mesaj_sayisi(request):
-    if request.user.is_authenticated:
-        sayi = Mesaj.objects.filter(alici=request.user, okundu=False).count()
-        return {'okunmamis_mesaj_sayisi': sayi}
-    return {'okunmamis_mesaj_sayisi': 0}
+
+def analitik_ayarlari(request):
+    """Şablonlara Google Analytics 4 ölçüm kimliğini güvenli biçimde aktarır."""
+    return {
+        'GA_MEASUREMENT_ID': getattr(settings, 'GA_MEASUREMENT_ID', ''),
+    }

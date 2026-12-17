@@ -302,3 +302,23 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertEqual(r.status_code, 302)
         self.ilan.refresh_from_db()
         self.assertFalse(self.ilan.is_active)
+
+    def test_google_analytics_ve_ziyaret_gunlugu_calisir(self):
+        from .models import ZiyaretGunlugu
+        ZiyaretGunlugu.objects.all().delete()
+        r = self.client.get(reverse('ana_sayfa'), HTTP_USER_AGENT='Mozilla/5.0 Chrome/120.0')
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode('utf-8')
+        self.assertIn('G-4SKMCYRPY3', html)
+        self.assertEqual(ZiyaretGunlugu.objects.count(), 1)
+        kayit = ZiyaretGunlugu.objects.first()
+        self.assertEqual(kayit.sayfa_basligi, 'Ana Sayfa')
+        self.assertTrue(kayit.ip_ozet.endswith('***'))
+
+        # Giriş yapan üye farklı sayfaya girdiğinde üye olarak kaydedilir
+        self.client.force_login(self.ogrenci)
+        r2 = self.client.get(reverse('ilanlar'), HTTP_USER_AGENT='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604.1')
+        self.assertEqual(r2.status_code, 200)
+        son = ZiyaretGunlugu.objects.first()
+        self.assertEqual(son.kullanici, self.ogrenci)
+        self.assertEqual(son.cihaz, 'iPhone / iOS')

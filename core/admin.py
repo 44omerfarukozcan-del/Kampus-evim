@@ -1,14 +1,18 @@
-from django.contrib import admin
+from datetime import timedelta
+from django.contrib import admin, messages
+from django.db.models import Count
+from django.utils import timezone
+from django.utils.html import format_html
 from .models import (
     Kullanici, SicilBelgesi, KullaniciProfili,
-    Ilan, IlanFotograf, IlanSoru, Mesaj, Favori, Sikayet
+    Ilan, IlanFotograf, IlanSoru, Mesaj, Favori, Sikayet, ZiyaretGunlugu
 )
 from .emails import sicil_onay_maili_gonder
 
 
 @admin.register(Kullanici)
 class KullaniciAdmin(admin.ModelAdmin):
-    list_display = ['username', 'email', 'first_name', 'last_name', 'eposta_dogrulandi', 'is_active', 'date_joined']
+    list_display = ['username', 'email', 'first_name', 'last_name', 'eposta_dogrulandi', 'is_active', 'last_login', 'date_joined']
     list_filter = ['eposta_dogrulandi', 'is_active', 'is_staff']
     search_fields = ['username', 'email', 'first_name', 'last_name']
 
@@ -86,3 +90,40 @@ class SikayetAdmin(admin.ModelAdmin):
     list_filter = ['durum', 'neden', 'tarih']
     search_fields = ['bildiren__username', 'ilan__baslik', 'aciklama']
     actions = [ilani_pasife_al_ve_coz]
+
+
+@admin.register(ZiyaretGunlugu)
+class ZiyaretGunluguAdmin(admin.ModelAdmin):
+    list_display = ['tarih', 'kim_girdi', 'sayfa_basligi', 'sayfa', 'cihaz', 'tarayici', 'ip_ozet', 'yonlendiren']
+    list_filter = ['cihaz', 'tarayici', 'sayfa_basligi', 'tarih']
+    search_fields = ['kullanici__username', 'kullanici__email', 'sayfa', 'sayfa_basligi', 'ip_ozet', 'oturum_anahtari']
+    date_hierarchy = 'tarih'
+    readonly_fields = ['kullanici', 'oturum_anahtari', 'sayfa', 'sayfa_basligi', 'cihaz', 'tarayici', 'ip_ozet', 'yonlendiren', 'tarih']
+
+    @admin.display(description="Ziyaretçi / Üye")
+    def kim_girdi(self, obj):
+        if obj.kullanici:
+            ad = obj.kullanici.get_full_name()
+            etiket = f"@{obj.kullanici.username}" + (f" ({ad})" if ad else "")
+            return format_html('<span style="color:#0f5132;font-weight:700;">👤 {}</span>', etiket)
+        return format_html('<span style="color:#64748b;">🌐 Misafir ({})</span>', (obj.oturum_anahtari or '')[:6])
+
+    def has_add_permission(self, request):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        simdi = timezone.now()
+        son_24 = simdi - timedelta(hours=24)
+        bugun_qs = ZiyaretGunlugu.objects.filter(tarih__gte=son_24)
+        bugun_toplam = bugun_qs.count()
+        bugun_tekil = bugun_qs.values('oturum_anahtari').distinct().count()
+        bugun_uye = bugun_qs.filter(kullanici__isnull=False).values('kullanici').distinct().count()
+        genel_toplam = ZiyaretGunlugu.objects.count()
+        populer = bugun_qs.values('sayfa_basligi').annotate(adet=Count('id')).order_by('-adet').first()
+        populer_metin = f" | En çok bakılan: {populer['sayfa_basligi']} ({populer['adet']})" if populer else ""
+        messages.info(
+            request,
+            f"📊 Son 24 Saat: {bugun_toplam} sayfa görüntüleme • {bugun_tekil} tekil ziyaretçi • "
+            f"{bugun_uye} aktif üye{populer_metin} | Toplam kayıt: {genel_toplam}"
+        )
+        return super().changelist_view(request, extra_context=extra_context)

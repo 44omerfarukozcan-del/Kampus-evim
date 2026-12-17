@@ -500,6 +500,9 @@
 
     function startPromo() {
         overlay.classList.add('is-hidden');
+        if (typeof window.gtag === 'function') {
+            window.gtag('event', 'tanitim_filmi_izle');
+        }
         var p = video.play();
         if (p && typeof p.catch === 'function') { p.catch(function() {}); }
     }
