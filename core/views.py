@@ -1127,6 +1127,46 @@ def csrf_hatasi_gorunumu(request, reason=""):
     return render(request, 'core/csrf_hata.html', {'reason': reason}, status=403)
 
 
+def robots_txt(request):
+    """Google, Bing ve Yandex arama motorları için robots.txt ve Site Haritası bildirimi."""
+    base = getattr(settings, 'SITE_URL', 'https://xn--kampsevim-t9a.com').rstrip('/')
+    satirlar = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin/",
+        "Disallow: /yonetim/",
+        "Disallow: /belge-indir/",
+        "Disallow: /private_uploads/",
+        f"Sitemap: {base}/sitemap.xml",
+    ]
+    return HttpResponse("\n".join(satirlar) + "\n", content_type="text/plain; charset=utf-8")
+
+
+def sitemap_xml(request):
+    """Google Search Console için dinamik XML Site Haritası (tüm ana sayfalar + yayındaki ilanlar)."""
+    base = getattr(settings, 'SITE_URL', 'https://xn--kampsevim-t9a.com').rstrip('/')
+    bugun = timezone.now().strftime('%Y-%m-%d')
+    url_kayitlari = [
+        (f"{base}/", bugun, "daily", "1.0"),
+        (f"{base}/ilanlar/", bugun, "hourly", "0.9"),
+        (f"{base}/kayit/", bugun, "monthly", "0.8"),
+        (f"{base}/giris/", bugun, "monthly", "0.7"),
+        (f"{base}/gizlilik-politikasi/", bugun, "monthly", "0.6"),
+        (f"{base}/api/docs/", bugun, "weekly", "0.6"),
+    ]
+    for ilan in _yayindaki_ilanlar_qs().only('id', 'olusturulma_tarihi').order_by('-olusturulma_tarihi')[:200]:
+        tarih = ilan.olusturulma_tarihi.strftime('%Y-%m-%d') if ilan.olusturulma_tarihi else bugun
+        url_kayitlari.append((f"{base}{reverse('ilan_detay', args=[ilan.id])}", tarih, "daily", "0.8"))
+
+    parcalar = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, lastmod, freq, prio in url_kayitlari:
+        parcalar.append(
+            f"  <url><loc>{loc}</loc><lastmod>{lastmod}</lastmod><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+        )
+    parcalar.append("</urlset>")
+    return HttpResponse("\n".join(parcalar), content_type="application/xml; charset=utf-8")
+
+
 def pwa_service_worker(request):
     sw_js = """
 const CACHE_NAME = 'kampusevim-pwa-v3';

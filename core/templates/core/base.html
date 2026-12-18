@@ -3,7 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{% block title %}KampüsEvim — Üniversite Öğrencileri İçin Güvenli Ev Arkadaşı{% endblock %}</title>
+    <title>{% block title %}KampüsEvim — Samsun Üniversite Öğrencileri İçin Güvenli Ev &amp; Oda Arkadaşı{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}KampüsEvim: Samsun'daki üniversite öğrencileri (Samsun Üniversitesi ve OMÜ) için .edu.tr, güncel e-Devlet öğrenci belgesi ve adli sicil doğrulamalı güvenli ev ve oda arkadaşı platformu.{% endblock %}">
+    <meta name="keywords" content="kampüsevim, kampusevim, samsun öğrenci evi, samsun ev arkadaşı, atakum öğrenci evi, omü ev arkadaşı, samsun üniversitesi ev arkadaşı, oda arkadaşı samsun">
+    <meta name="robots" content="index, follow">
+    {% if GOOGLE_SITE_VERIFICATION %}
+    <meta name="google-site-verification" content="{{ GOOGLE_SITE_VERIFICATION }}">
+    {% endif %}
+    <link rel="canonical" href="https://xn--kampsevim-t9a.com{{ request.path }}">
+    <!-- OpenGraph / Sosyal Medya & WhatsApp Önizleme -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="tr_TR">
+    <meta property="og:site_name" content="KampüsEvim">
+    <meta property="og:title" content="KampüsEvim — Samsun Güvenli Öğrenci Ev &amp; Oda Arkadaşı Platformu">
+    <meta property="og:description" content="Sadece .edu.tr, güncel e-Devlet öğrenci belgesi ve adli sicil doğrulamasıyla girilen güvenli öğrenci barınma platformu.">
+    <meta property="og:url" content="https://xn--kampsevim-t9a.com{{ request.path }}">
+    <meta property="og:image" content="https://xn--kampsevim-t9a.com/media/tanitim/kampusevim_poster.jpg?v=5">
+    <!-- Google Yapısal Veri (Schema.org — Marka Adı & Site İçi Arama) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "KampüsEvim",
+      "alternateName": ["KampusEvim", "KampüsEvim Samsun"],
+      "url": "https://xn--kampsevim-t9a.com/",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://xn--kampsevim-t9a.com/ilanlar/?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+    </script>
     <!-- iPhone (iOS) & Android PWA Uygulama Ayarları -->
     <link rel="manifest" href="{% url 'pwa_manifest' %}">
     <meta name="theme-color" content="#0f2557">
@@ -14,17 +44,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/media/pwa/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/media/pwa/icon-192.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
-    <!-- Hızlı Ön-Bağlantı & Non-Blocking Font / İkonlar (Mobil 3x Hız) -->
-    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-    <!-- Bootstrap CSS (Kritik) & Bootstrap Icons (Non-Blocking) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"></noscript>
+    <!-- Yerel Türkiye Sunucusundan Ultra-Hızlı Bootstrap & İkonlar (0 Harici CDN Gecikmesi!) -->
+    <link rel="stylesheet" href="/static/vendor/bootstrap.min.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css';">
+    <link rel="stylesheet" href="/static/vendor/bootstrap-icons.min.css" media="print" onload="this.media='all'" onerror="this.onerror=null;this.media='all';this.href='https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';">
+    <noscript><link rel="stylesheet" href="/static/vendor/bootstrap-icons.min.css"></noscript>
     {% if GA_MEASUREMENT_ID %}
     <!-- Google Analytics 4 (Sayfa boyandıktan sonra asenkron yüklenir — 0 ms gecikme) -->
     <script>
@@ -738,7 +761,7 @@
         </form>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/static/vendor/bootstrap.bundle.min.js" defer onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js';document.body.appendChild(s);"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {

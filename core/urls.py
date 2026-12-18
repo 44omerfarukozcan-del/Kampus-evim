@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import views, admin_views, api_views
@@ -43,9 +44,19 @@ urlpatterns = [
     path('sikayet-et/', views.sikayet_et, name='sikayet_et'),
     path('engelle/<int:kullanici_id>/', views.kullanici_engelle, name='kullanici_engelle'),
 
-    # ---- PWA (iPHONE & ANDROID UYGULAMA KURULUMU) ----
+    # ---- PWA (iPHONE & ANDROID UYGULAMA KURULUMU) & GOOGLE SEO ----
     path('manifest.json', views.pwa_manifest, name='pwa_manifest'),
     path('sw.js', views.pwa_service_worker, name='pwa_sw'),
+    path('robots.txt', views.robots_txt, name='robots_txt'),
+    path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
+    path(
+        'google95c2aa29a42083d0.html',
+        lambda r: HttpResponse(
+            'google-site-verification: google95c2aa29a42083d0.html',
+            content_type='text/html; charset=utf-8',
+        ),
+        name='google_site_verification',
+    ),
 
     # ---- GENEL REST API v1, GEOJSON & ETKİLEŞİMLİ DOKÜMANTASYON ----
     path('api/docs/', api_views.api_dokumantasyon, name='api_docs'),

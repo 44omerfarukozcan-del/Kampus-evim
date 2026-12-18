@@ -215,8 +215,9 @@ SITE_URL = os.environ.get('SITE_URL', 'https://omerozcnn.pythonanywhere.com')
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 
-# --- GOOGLE ANALYTICS 4 (GA4) ---
+# --- GOOGLE ANALYTICS 4 (GA4) & SEARCH CONSOLE SEO ---
 GA_MEASUREMENT_ID = os.environ.get('GA_MEASUREMENT_ID', 'G-4SKMCYRPY3')
+GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', '')
 
 # --- WHATSAPP CLOUD API & DOĞRULAMA HATTI (.env) ---
 WHATSAPP_OTP_ACTIVE = os.environ.get('WHATSAPP_OTP_ACTIVE', '0').lower() in ('1', 'true', 'yes')
