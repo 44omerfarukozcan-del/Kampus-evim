@@ -453,8 +453,14 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertTrue(YoneticiIslemKaydi.objects.filter(yonetici=admin_user, hedef_tipi='Kullanici').exists())
 
     def test_ilan_onay_kapisi_risk_analizi_ve_yenileme(self):
+        from .models import OgrenciBelgesi
         SicilBelgesi.objects.create(kullanici=self.ogrenci, onay_durumu=True, durum='Onaylandı')
         self.client.force_login(self.ogrenci)
+        # Öğrenci belgesi olmadan ilan ekleme engellenmeli
+        r_eng = self.client.get(reverse('ilan_ekle'))
+        self.assertRedirects(r_eng, reverse('ogrenci_belgesi_yukle'))
+
+        OgrenciBelgesi.objects.create(kullanici=self.ogrenci, onay_durumu=True, durum='Onaylandı')
         r = self.client.post(reverse('ilan_ekle'), {
             'baslik': 'Acil Ucuz Oda Kapora Gerekli',
             'ilan_turu': 'Oda Arayan',
@@ -541,3 +547,45 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertTrue(gveri.get('kesin_koordinat'))
         self.assertAlmostEqual(gveri['lat'], 41.334512, places=5)
         self.assertAlmostEqual(gveri['lng'], 36.261234, places=5)
+
+    def test_kayit_sirasi_ogrenci_ve_sicil_belgesi_zorunlu(self):
+        from .models import OgrenciBelgesi
+        # Belgeler olmadan üye olunamaz
+        r_eksik = self.client.post(reverse('kayit_ol'), {
+            'username': 'belgesiz_uye',
+            'first_name': 'Mehmet',
+            'last_name': 'Kaya',
+            'email': 'mehmet@samsun.edu.tr',
+            'password1': 'GucluSifre123!',
+            'password2': 'GucluSifre123!',
+            'kvkk_onay': 'on',
+        })
+        self.assertEqual(r_eksik.status_code, 200)
+        self.assertFalse(Kullanici.objects.filter(username='belgesiz_uye').exists())
+
+        # Geçerli güncel Öğrenci Belgesi + Adli Sicil PDF ile kayıt başarılı olur ve ikisi de kaydedilir
+        ogr_pdf = SimpleUploadedFile(
+            'ogrenci.pdf',
+            b'%PDF-1.4\n(Mehmet Kaya Samsun Universitesi Aktif Ogrenci YOKOGB12345678)',
+            content_type='application/pdf',
+        )
+        sicil_pdf = SimpleUploadedFile(
+            'sicil.pdf',
+            b'%PDF-1.4\n(Mehmet Kaya ADLI SICIL KAYDI YOKTUR ADLI SICIL ARSIV KAYDI YOKTUR SICIL88776655)',
+            content_type='application/pdf',
+        )
+        r_ok = self.client.post(reverse('kayit_ol'), {
+            'username': 'belgeli_uye',
+            'first_name': 'Mehmet',
+            'last_name': 'Kaya',
+            'email': 'mehmet.kaya@samsun.edu.tr',
+            'password1': 'GucluSifre123!',
+            'password2': 'GucluSifre123!',
+            'ogrenci_belgesi': ogr_pdf,
+            'sicil_belgesi': sicil_pdf,
+            'kvkk_onay': 'on',
+        })
+        self.assertEqual(r_ok.status_code, 302)
+        yeni = Kullanici.objects.get(username='belgeli_uye')
+        self.assertTrue(OgrenciBelgesi.objects.filter(kullanici=yeni, onay_durumu=True).exists())
+        self.assertTrue(SicilBelgesi.objects.filter(kullanici=yeni, onay_durumu=True).exists())

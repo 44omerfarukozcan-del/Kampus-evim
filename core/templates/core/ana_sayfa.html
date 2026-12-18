@@ -146,7 +146,7 @@
             <div class="col-lg-9 mx-auto text-center">
                 <div class="ke-hero-badge mb-3">
                     <i class="bi bi-patch-check-fill text-warning"></i>
-                    Sadece .edu.tr Doğrulamalı & Adli Sicil Kontrollü Öğrenci Topluluğu
+                    Sadece .edu.tr, Güncel Öğrenci Belgesi & Adli Sicil Doğrulamalı Topluluk
                 </div>
                 <h1 class="display-5 fw-800 mb-3" style="font-weight: 800; letter-spacing: -0.025em; line-height: 1.18;">
                     Kampüsüne Yakın, Yaşam Tarzına Uyumlu <span style="color:#fbbf24;">Güvenli Ev Arkadaşını</span> Bul
@@ -277,7 +277,7 @@
                     Platformumuzu Sesli Tanıtım Filmiyle Keşfet
                 </h2>
                 <p class="mb-4" style="color: rgba(255,255,255,0.84); line-height: 1.65;">
-                    Samsun'daki tüm üniversite öğrencileri için geliştirilen .edu.tr doğrulama, harita, anlık e-posta bildirimi ve Google Gemini destekli KampüsAI deneyimini tek videoda izleyin.
+                    Samsun'daki tüm üniversite öğrencileri için geliştirilen .edu.tr, güncel öğrenci belgesi ve adli sicil doğrulaması, tam konum haritası, anlık e-posta bildirimi ve Google Gemini destekli KampüsAI deneyimini tek videoda izleyin.
                 </p>
                 <div class="d-flex flex-wrap gap-2 mb-4">
                     <span class="ke-promo-chip"><i class="bi bi-volume-up-fill text-warning"></i>Türkçe Sesli Anlatım</span>
@@ -443,18 +443,18 @@
         <div class="col-md-4">
             <div class="ke-card p-4 h-100">
                 <div class="ke-step-num mb-3">1</div>
-                <h5 class="fw-bold mb-2">.edu.tr Doğrulama & Profil</h5>
+                <h5 class="fw-bold mb-2">.edu.tr + Zorunlu Belgelerle Kayıt</h5>
                 <p class="text-muted small mb-0" style="line-height:1.65;">
-                    Sadece üniversite uzantılı e-posta adresiyle kayıt ol. Sigara, uyku düzeni, temizlik ve evcil hayvan tercihlerini seçerek eşleşme profilini oluştur.
+                    Yalnızca <strong>.edu.tr</strong> e-posta, güncel e-Devlet <strong>Öğrenci Belgesi</strong> ve <strong>Adli Sicil PDF'i</strong> ile kayıt olunur; iki belge yüklenmeden üye olunamaz.
                 </p>
             </div>
         </div>
         <div class="col-md-4">
             <div class="ke-card p-4 h-100">
                 <div class="ke-step-num mb-3">2</div>
-                <h5 class="fw-bold mb-2">Adli Sicil & Güven Skoru</h5>
+                <h5 class="fw-bold mb-2">Yapay Zekâ Belge Onayı & Güven Skoru</h5>
                 <p class="text-muted small mb-0" style="line-height:1.65;">
-                    e-Devlet barkodlu adli sicil belgeni güvenle yükle. Yönetici onayından sonra güven skorun <strong>%100</strong>'e yaklaşsın ve ilan yayınlama yetkisi açıldığında e-posta ile haberdar ol.
+                    Kayıt anında yüklenen öğrenci ve adli sicil belgeleri yapay zekâ ile anında doğrulanır. Temiz belgeler otomatik onaylanır, belirsiz belgeler yönetici incelemesine aktarılır ve güven skorun <strong>%100</strong>'e yaklaşır.
                 </p>
             </div>
         </div>
@@ -478,12 +478,12 @@
                 <span class="badge bg-warning text-dark fw-bold mb-2">🛡️ Kurumsal Güvenlik Standardı</span>
                 <h3 class="fw-bold mb-2">Öğrenci Güvenliği ve KVKK Önceliğimizdir</h3>
                 <p class="mb-0" style="color: rgba(255,255,255,0.85); line-height: 1.65;">
-                    KampüsEvim'de tüm ilanlar moderasyon ve şikayet bildirim mekanizmasıyla korunur; adli sicil belgeleri yalnızca doğrulama amacıyla saklanır ve üçüncü taraflarla paylaşılmaz.
+                    KampüsEvim'de tüm üyeler kayıt anında .edu.tr e-posta, güncel öğrenci belgesi ve adli sicil doğrulamasından geçer; belgeler herkese açık alan dışında yalnızca doğrulama amacıyla saklanır ve üçüncü taraflarla paylaşılmaz.
                 </p>
             </div>
             <div class="col-lg-4 text-lg-end">
                 <a href="{% url 'gizlilik_politikasi' %}" class="btn ke-btn-gold px-4 py-2 me-2 mb-2">KVKK & Gizlilik</a>
-                <a href="{% url 'belge_yukle' %}" class="btn btn-outline-light px-4 py-2 rounded-3 mb-2">Sicil Belgesi Yükle</a>
+                <a href="{% url 'basvuru_durumu' %}" class="btn btn-outline-light px-4 py-2 rounded-3 mb-2">Başvuru & Belgelerim</a>
             </div>
         </div>
     </div>

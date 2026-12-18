@@ -14,10 +14,10 @@
             <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);">
                 <div class="fs-2 mb-1">🎓</div>
                 <h3 class="mb-1 fw-bold">Öğrenci Kaydı Oluştur</h3>
-                <small style="color: rgba(255,255,255,0.85);">Yalnızca <strong>.edu.tr</strong> uzantılı üniversite e-posta adresleri kabul edilir</small>
+                <small style="color: rgba(255,255,255,0.88);">Yalnızca <strong>.edu.tr e-posta</strong>, <strong>Güncel Öğrenci Belgesi (PDF)</strong> ve <strong>Adli Sicil Belgesi (PDF)</strong> ile kayıt olunur</small>
             </div>
             <div class="p-4 p-md-5 auth-form">
-                <form method="POST">
+                <form method="POST" enctype="multipart/form-data">
                     {% csrf_token %}
 
                     <div class="row g-3">
@@ -47,6 +47,27 @@
                             {{ form.telefon_numarasi }}
                             <span class="helptext">İsteğe bağlıdır; numaranız diğer üyelere varsayılan olarak gizlidir. WhatsApp/SMS doğrulaması yakında aktif olacaktır.</span>
                             {{ form.telefon_numarasi.errors }}
+                        </div>
+
+                        <!-- KAYIT ANINDA ZORUNLU ÖĞRENCİ & ADLİ SİCİL BELGELERİ -->
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border border-primary border-opacity-25 bg-primary bg-opacity-10">
+                                <div class="fw-bold text-primary small mb-2">
+                                    <i class="bi bi-shield-lock-fill me-1"></i>Zorunlu e-Devlet Doğrulama Belgeleri (Yüklemeden Üye Olunamaz)
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold small text-dark">{{ form.ogrenci_belgesi.label }} <span class="text-danger">*</span></label>
+                                    {{ form.ogrenci_belgesi }}
+                                    <span class="helptext">e-Devlet / YÖK barkodlu güncel <strong>Aktif Öğrenci Belgesi</strong> PDF dosyası (maks. 5 MB).</span>
+                                    {{ form.ogrenci_belgesi.errors }}
+                                </div>
+                                <div>
+                                    <label class="form-label fw-bold small text-dark">{{ form.sicil_belgesi.label }} <span class="text-danger">*</span></label>
+                                    {{ form.sicil_belgesi }}
+                                    <span class="helptext">e-Devlet barkodlu <strong>Adli Sicil & Arşiv Kaydı</strong> PDF dosyası (maks. 5 MB). Yapay zekâ ile doğrulanır, KVKK kapsamında kimseyle paylaşılmaz.</span>
+                                    {{ form.sicil_belgesi.errors }}
+                                </div>
+                            </div>
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-bold small text-secondary">{{ form.password1.label }}</label>

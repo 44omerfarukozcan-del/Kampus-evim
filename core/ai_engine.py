@@ -174,13 +174,13 @@ def _yardim_yaniti_bul(norm):
             "3. **Bilgilerimi Kaydet ve Güncelle** butonuna basın.\n"
             "✨ Profil fotoğrafı eklediğinizde **Güven Skorunuz +10 puan** artar!"
         )
-    if any(k in norm for k in ['sicil', 'belge', 'e-devlet', 'edevlet']):
+    if any(k in norm for k in ['sicil', 'belge', 'e-devlet', 'edevlet', 'öğrenci belgesi', 'ogrenci belgesi']):
         return (
-            "🛡️ **Adli Sicil Doğrulama Süreci:**\n"
-            "1. e-Devlet'ten barkodlu **Adli Sicil Kaydı (PDF)** belgenizi indirin.\n"
-            "2. **Profilim → Adli Sicil Belgesi Yükle** sayfasından PDF'i yükleyin.\n"
-            "3. Yönetici onayladığında size otomatik **e-posta bildirimi** gelir, güven skorunuz **+40 puan** yükselir ve ilan verme yetkiniz açılır.\n"
-            "Belgeniz KVKK kapsamında başka hiçbir kullanıcıyla paylaşılmaz."
+            "🛡️ **Zorunlu Öğrenci & Adli Sicil Belgesi Doğrulama Süreci:**\n"
+            "1. e-Devlet'ten barkodlu **Güncel Öğrenci Belgesi (PDF)** ve **Adli Sicil & Arşiv Kaydı (PDF)** belgelerinizi indirin.\n"
+            "2. Her iki belge de **kayıt olurken en başta zorunlu olarak** yüklenir; belge yüklemeden üye olunamaz.\n"
+            "3. Yapay zekâ belgelerinizi anında okur: *Aktif Öğrenci* ve *Adli Sicil Kaydı Yoktur* doğrulandığında hesabınız otomatik onaylanır; belirsiz belgeler yönetici incelemesine aktarılır.\n"
+            "Belgeleriniz KVKK kapsamında korumalı alanda tutulur ve başka hiçbir kullanıcıyla paylaşılmaz."
         )
     if any(k in norm for k in ['şifre', 'sifre', 'parola', 'unuttum']):
         return (
@@ -190,8 +190,8 @@ def _yardim_yaniti_bul(norm):
     if any(k in norm for k in ['ilan ver', 'ilan ekle', 'ilan nasıl', 'ilan nasil', 'ilan sil', 'ilan düzenle', 'ilan duzenle', 'ilanım', 'ilanim']):
         return (
             "🏠 **İlan Yayınlama & Yönetme:**\n"
-            "• Yeni ilan için üst menüdeki sarı **İlan Ver** butonuna tıklayın (adli sicil onaylı hesaplar yayınlayabilir).\n"
-            "• İlan formunda **KampüsAI İlan Yazarı** ile tek tıkla başlık/açıklama oluşturabilir, 6 adede kadar galeri fotoğrafı ve harita konumu ekleyebilirsiniz.\n"
+            "• Yeni ilan için üst menüdeki sarı **İlan Ver** butonuna tıklayın (hem güncel öğrenci belgesi hem adli sicil belgesi onaylı hesaplar yayınlayabilir).\n"
+            "• İlan formunda **KampüsAI İlan Yazarı** ile tek tıkla başlık/açıklama oluşturabilir, 6 adede kadar galeri fotoğrafı ve otomatik Samsun sokak/site harita konumu ekleyebilirsiniz.\n"
             "• Mevcut ilanlarınızı **Profilim → Yayınladığım İlanlar** bölümünden düzenleyebilir veya silebilirsiniz."
         )
     if any(k in norm for k in ['favori', 'kalp', 'beğen', 'begen', 'kaydet']):
@@ -207,20 +207,21 @@ def _yardim_yaniti_bul(norm):
     if any(k in norm for k in ['harita', 'konum']):
         return (
             "🗺️ **Harita Görünümü:**\n"
-            "**Tüm İlanlar** sayfasında sağ üstteki **Harita Görünümü** butonuna tıklayarak Samsun'daki tüm ilanları fiyat pinleriyle, **Canik**, **Ballıca** ve **OMÜ** kampüslerine göre görebilirsiniz."
+            "**Tüm İlanlar** sayfasında sağ üstteki **Harita Görünümü** butonuna tıklayarak Samsun'daki tüm ilanları tam konum pinleriyle, **Canik**, **Ballıca** ve **OMÜ** kampüslerine göre görebilirsiniz."
         )
     if any(k in norm for k in ['uyum', 'eşleşme', 'eslesme', 'güven skoru', 'guven skoru']):
         return (
             "🤝 **Uyum Yüzdesi & Güven Skoru:**\n"
-            "• **Uyum Skoru (%):** Profilinizdeki sigara, uyku düzeni, evcil hayvan ve temizlik alışkanlıklarının ilan sahibiyle eşleşme oranını hesaplar.\n"
-            "• **Güven Skoru (%):** `.edu.tr` (+40), onaylı adli sicil (+40), profil fotoğrafı (+10) ve telefon (+10) toplamından oluşur."
+            "• **Uyum Skoru (%):** Profilinizdeki sigara, uyku düzeni, evcil hayvan, temizlik, misafir ve bütçe tercihlerinin ilan sahibiyle eşleşme oranını hesaplar.\n"
+            "• **Güven Skoru (%):** `.edu.tr` (+35), onaylı adli sicil (+35), onaylı güncel öğrenci belgesi (+10), profil fotoğrafı (+10) ve telefon (+10) toplamından oluşur."
         )
-    if any(k in norm for k in ['kvkk', 'gizlilik', 'güvenli', 'guvenli', 'şikayet', 'sikayet', 'edu.tr', 'nasıl kayıt', 'nasil kayit']):
+    if any(k in norm for k in ['kvkk', 'gizlilik', 'güvenli', 'guvenli', 'şikayet', 'sikayet', 'edu.tr', 'nasıl kayıt', 'nasil kayit', 'üye ol', 'uye ol']):
         return (
-            "🔒 **KampüsEvim 3 Katmanlı Güvenlik Sistemi:**\n"
-            "• **Sadece .edu.tr:** Yalnızca üniversite öğrencileri kayıt olabilir.\n"
-            "• **Adli Sicil Onayı:** İlan verebilmek için yönetici onaylı e-Devlet sicil belgesi zorunludur.\n"
-            "• **Şikayet & Moderasyon:** Her ilan ve sohbetteki **Bildir** butonuyla şüpheli durumları tek tıkla ekibimize iletebilirsiniz."
+            "🔒 **KampüsEvim Zorunlu 3 Katmanlı Güvenlik Sistemi:**\n"
+            "• **1. Sadece .edu.tr:** Yalnızca üniversite e-posta adresiyle kayıt olunabilir.\n"
+            "• **2. Güncel e-Devlet Öğrenci Belgesi (PDF):** Kayıt anında zorunlu yüklenir; aktif öğrencilik yapay zekâ ile doğrulanır.\n"
+            "• **3. Adli Sicil & Arşiv Kaydı Belgesi (PDF):** Kayıt anında zorunlu yüklenir; temiz sicil kaydı yapay zekâ ve moderasyon ekibiyle doğrulanır.\n"
+            "• **Şikayet & Moderasyon:** İki belge de yüklenmeden kimse üye olamaz; her ilan ve sohbetteki **Bildir** butonuyla şüpheli durumları anında iletebilirsiniz."
         )
     return None
 

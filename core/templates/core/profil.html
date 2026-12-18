@@ -35,7 +35,7 @@
                     <div class="progress-bar bg-success" role="progressbar" style="width: {{ profil.guven_skoru }}%;"></div>
                 </div>
                 <div class="small text-muted" style="font-size: 0.74rem;">
-                    .edu.tr (+40) • Onaylı Sicil (+40) • Fotoğraf (+10) • Tel (+10)
+                    .edu.tr (+35) • Onaylı Sicil (+35) • Öğrenci Belgesi (+10) • Fotoğraf (+10) • Tel (+10)
                 </div>
             </div>
 
@@ -47,9 +47,17 @@
                 <span class="badge bg-light text-secondary border py-2">
                     <i class="bi bi-phone me-1"></i>Telefon Doğrulama • Yakında Aktif
                 </span>
-                <a href="{% url 'ogrenci_belgesi_yukle' %}" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
-                    <i class="bi bi-mortarboard-fill me-1"></i>Öğrenci Belgesi Yükle / Güncelle
-                </a>
+                {% if request.user.ogrenci_belgesi %}
+                    {% if request.user.ogrenci_belgesi.onay_durumu %}
+                        <span class="badge bg-success py-2 fs-6">🎓 Öğrenci Belgesi Onaylı</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark py-2">⏳ Öğrenci Belgesi İncelemede</span>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'ogrenci_belgesi_yukle' %}" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
+                        <i class="bi bi-mortarboard-fill me-1"></i>Güncel Öğrenci Belgesi Yükle
+                    </a>
+                {% endif %}
                 {% if request.user.sicilbelgesi %}
                     {% if request.user.sicilbelgesi.onay_durumu %}
                         <span class="badge bg-success py-2 fs-6">✅ Adli Sicil Belgesi Onaylı</span>
