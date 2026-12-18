@@ -23,7 +23,7 @@ SITE_REHBERI = (
     "- İlan Ver (/ilan-ekle/): Hem güncel öğrenci belgesi hem adli sicil belgesi onaylı öğrenciler ilan verebilir; KampüsAI İlan Yazarı, 6 galeri fotoğrafı ve otomatik Samsun sokak/site haritası bulunur.\n"
     "- Tüm İlanlar (/ilanlar/): İlçe (Atakum, İlkadım, Canik, 19 Mayıs/Ballıca, Tekkeköy), kampüs, bütçe, yaşam tarzı filtreleri ve interaktif tam konum haritası.\n"
     "- Favoriler (/favorilerim/): İlan kartlarındaki kalp butonuyla kaydetme.\n"
-    "- Mesajlar (/mesajlar/) ve Soru-Cevap: Canlı sohbet, kapora/IBAN dolandırıcılık uyarısı, kullanıcı engelleme ve Sahibinden tarzı anlık e-posta bildirimi.\n"
+    "- Mesajlar (/mesajlar/) ve Soru-Cevap: Canlı sohbet, kapora/IBAN dolandırıcılık uyarısı, kullanıcı engelleme ve anlık e-posta bildirimi.\n"
     "- Güvenlik & KVKK (/gizlilik-politikasi/): Belgeler herkese açık alan dışında şifreli/korumalı klasörde tutulur ve hiçbir kullanıcıyla paylaşılmaz. WhatsApp/SMS telefon doğrulaması yakında aktif olacaktır.\n"
     "Her zaman kısa, samimi, net ve Türkçe yanıt ver."
 )
