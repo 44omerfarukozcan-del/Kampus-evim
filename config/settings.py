@@ -36,18 +36,31 @@ def _dinamik_yerel_ipler():
     return ipler
 
 
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', 'omerozcnn.pythonanywhere.com,localhost,127.0.0.1,testserver').split(',') if h.strip()]
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get(
+        'ALLOWED_HOSTS',
+        'omerozcnn.pythonanywhere.com,xn--kampsevim-t9a.com,www.xn--kampsevim-t9a.com,kampüsevim.com,www.kampüsevim.com,localhost,127.0.0.1,testserver'
+    ).split(',') if h.strip()
+]
 for _dinamik_host in _dinamik_yerel_ipler():
     if _dinamik_host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_dinamik_host)
 if os.environ.get('DHCP_DYNAMIC_HOST', '0').lower() in ('1', 'true', 'yes') and '*' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('*')
+
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get(
+        'CSRF_TRUSTED_ORIGINS',
+        'https://omerozcnn.pythonanywhere.com,https://xn--kampsevim-t9a.com,https://www.xn--kampsevim-t9a.com,http://xn--kampsevim-t9a.com,http://www.xn--kampsevim-t9a.com'
+    ).split(',') if o.strip()
+]
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SAMESITE = 'Lax'
 X_FRAME_OPTIONS = 'DENY'
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # HTTPS zorunluluğu canlı ortamda ortam değişkeni (FORCE_HTTPS=1) ile aktifleştirilir
 if os.environ.get('FORCE_HTTPS', '0').lower() in ('1', 'true', 'yes'):
     SECURE_SSL_REDIRECT = True
