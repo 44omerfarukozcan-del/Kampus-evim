@@ -238,43 +238,90 @@ document.addEventListener('DOMContentLoaded', function() {
         guncelle(pos.lat, pos.lng, 'Sürüklenen Nokta');
     });
 
-    async function nominatimSamsunAra(sorgu, hedefIlceSade) {
+    const KURUM_KELIMELERI = [
+        'ilkokul', 'ortaokul', 'lise', 'anaokulu', 'kolej', 'cami', 'camii', 'mescit', 'muhtar',
+        'hastane', 'saglik ocagi', 'aile sagligi', 'eczane', 'karakol', 'emniyet', 'jandarma',
+        'belediye', 'kaymakam', 'valilik', 'ptt', 'kargo', 'banka', 'atm', 'market', 'bim',
+        'a101', 'migros', 'kafe', 'cafe', 'restoran', 'lokanta', 'otel', 'berber', 'kuafor', 'akaryakit'
+    ];
+    function kurumMu(sonucMetni, kullaniciMetni) {
+        const s = trSade(sonucMetni);
+        const k = trSade(kullaniciMetni || '');
+        for (const w of KURUM_KELIMELERI) {
+            if (s.includes(w) && !k.includes(w)) return true;
+        }
+        return false;
+    }
+    function adresUyumPuani(sonucMetni, yapisal) {
+        if (!yapisal) return 0;
+        const s = trSade(sonucMetni);
+        let puan = 0;
+        if (yapisal.sokak_no) {
+            const reNo = new RegExp('(?:^|\\D)' + yapisal.sokak_no + '(?:\\D|$)');
+            puan += reNo.test(s) ? 120 : -45;
+        } else if (yapisal.sokak) {
+            const sokKel = trSade(yapisal.sokak).replace(/\b(sokak|caddesi|bulvari)\b/g, '').trim();
+            if (sokKel.length >= 3) puan += s.includes(sokKel) ? 100 : -35;
+        }
+        if (yapisal.site) {
+            const siteKel = trSade(yapisal.site).replace(/\b(sitesi|apartmani|residence|rezidans|konutlari|evleri)\b/g, '').trim().split(/\s+/).filter(w => w.length >= 3);
+            if (siteKel.length && siteKel.every(w => s.includes(w))) puan += 140;
+            else if (siteKel.some(w => s.includes(w))) puan += 50;
+        }
+        if (yapisal.mahalle && s.includes(trSade(yapisal.mahalle))) puan += 35;
+        return puan;
+    }
+
+    async function nominatimSamsunAra(sorgu, hedefIlceSade, hamAdres, yapisal, yapisalMod) {
         try {
-            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=tr&viewbox=35.75,41.62,36.68,41.05&bounded=1&addressdetails=1&accept-language=tr&limit=5&q=${encodeURIComponent(sorgu)}`;
+            let url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=tr&viewbox=35.75,41.62,36.68,41.05&bounded=1&addressdetails=1&accept-language=tr&limit=6';
+            if (yapisalMod && yapisal && yapisal.sokak) {
+                const sokakStr = yapisal.kapi_no ? `${yapisal.sokak} ${yapisal.kapi_no}` : yapisal.sokak;
+                url += `&street=${encodeURIComponent(sokakStr)}&state=Samsun&country=Turkey`;
+                if (yapisal.ilce) url += `&county=${encodeURIComponent(yapisal.ilce)}`;
+            } else {
+                url += `&q=${encodeURIComponent(sorgu)}`;
+            }
             const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) return [];
             const rows = await res.json();
             const genelTipler = new Set(['city', 'province', 'state', 'country', 'region', 'county', 'municipality']);
+            const yasakSiniflar = new Set(['amenity', 'shop', 'tourism', 'leisure', 'office']);
             const cikan = [];
             for (const r of (rows || [])) {
                 const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
                 if (!samsunIcinde(lat, lng)) continue;
                 const tip = (r.addresstype || r.type || '').toLowerCase();
+                const sinif = (r.class || r.category || '').toLowerCase();
                 if (genelTipler.has(tip)) continue;
+                const tamAd = r.display_name || sorgu;
+                if (kurumMu(tamAd, hamAdres)) continue;
+                if (yasakSiniflar.has(sinif) && !kurumMu('', hamAdres) && !['apartments', 'residential'].includes(tip)) continue;
                 const addr = r.address || {};
                 let hassasiyet = 1, zoom = 16;
-                if (addr.house_number || ['house', 'building', 'apartments', 'amenity', 'shop', 'tram_stop', 'station'].includes(tip)) {
+                if (addr.house_number || ['house', 'building', 'apartments', 'residential'].includes(tip)) {
                     hassasiyet = 3; zoom = 18;
-                } else if (addr.road || ['road', 'street', 'pedestrian', 'residential', 'highway', 'path'].includes(tip)) {
+                } else if (addr.road || ['road', 'street', 'pedestrian', 'highway', 'path'].includes(tip)) {
                     hassasiyet = 2; zoom = 17;
                 }
-                const tamAd = r.display_name || sorgu;
                 const ilceUyumu = hedefIlceSade && trSade(tamAd).includes(hedefIlceSade) ? 1 : 0;
-                const parcalar = [addr.road, addr.house_number, addr.suburb || addr.neighbourhood || addr.quarter, addr.town || addr.city_district || addr.county].filter(Boolean);
+                const parcalar = [r.name && !tamAd.startsWith(addr.road || '__') ? r.name : '', addr.road, addr.house_number, addr.suburb || addr.neighbourhood || addr.quarter, addr.town || addr.city_district || addr.county].filter((v, i, a) => v && a.indexOf(v) === i);
                 const kisa = parcalar.length ? parcalar.join(', ') : tamAd.split(',').slice(0, 3).join(',');
-                cikan.push({ lat, lng, adres: kisa, kisaAdres: kisa, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 30 + ilceUyumu * 25 + 10 });
+                const uyum = adresUyumPuani(kisa + ' ' + tamAd, yapisal);
+                cikan.push({ lat, lng, adres: kisa, kisaAdres: kisa, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 30 + ilceUyumu * 25 + uyum + 10 });
             }
             return cikan;
         } catch (_) { return []; }
     }
 
-    async function photonSamsunAra(sorgu, hedefIlceSade) {
+    async function photonSamsunAra(sorgu, hedefIlceSade, hamAdres, yapisal) {
         try {
-            const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(sorgu)}&lat=41.31&lon=36.29&bbox=35.75,41.05,36.68,41.62&limit=5`;
+            const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(sorgu)}&lat=41.31&lon=36.29&bbox=35.75,41.05,36.68,41.62&limit=6`;
             const res = await fetch(url);
             if (!res.ok) return [];
             const data = await res.json();
             const genelTipler = new Set(['city', 'state', 'country', 'county']);
+            const yasakOsmKeys = new Set(['amenity', 'shop', 'tourism', 'office', 'healthcare']);
             const cikan = [];
             for (const f of (data.features || [])) {
                 const coords = f.geometry && f.geometry.coordinates;
@@ -283,21 +330,28 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!samsunIcinde(lat, lng)) continue;
                 const p = f.properties || {};
                 if (genelTipler.has((p.type || '').toLowerCase())) continue;
-                let hassasiyet = 1, zoom = 16;
-                if (p.housenumber || p.type === 'house') { hassasiyet = 3; zoom = 18; }
-                else if (p.street || p.type === 'street') { hassasiyet = 2; zoom = 17; }
                 const kisa = [p.name, p.street, p.housenumber, p.district || p.locality, p.city].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
                 if (!kisa || trSade(kisa) === 'samsun') continue;
+                if (kurumMu(kisa, hamAdres)) continue;
+                if (yasakOsmKeys.has((p.osm_key || '').toLowerCase())) continue;
+                let hassasiyet = 1, zoom = 16;
+                if (p.housenumber || p.type === 'house' || p.osm_key === 'building' || p.osm_value === 'residential' || p.osm_value === 'apartments') {
+                    hassasiyet = 3; zoom = 18;
+                } else if (p.street || p.type === 'street' || p.osm_key === 'highway') {
+                    hassasiyet = 2; zoom = 17;
+                }
                 const ilceUyumu = hedefIlceSade && trSade(kisa).includes(hedefIlceSade) ? 1 : 0;
-                cikan.push({ lat, lng, adres: kisa, kisaAdres: kisa, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 28 + ilceUyumu * 25 + 5 });
+                const uyum = adresUyumPuani(kisa, yapisal);
+                cikan.push({ lat, lng, adres: kisa, kisaAdres: kisa, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 28 + ilceUyumu * 25 + uyum + 5 });
             }
             return cikan;
         } catch (_) { return []; }
     }
 
-    async function arcgisSamsunAra(sorgu, hedefIlceSade, magicKey) {
+    async function arcgisSamsunAra(sorgu, hedefIlceSade, magicKey, hamAdres, yapisal, kategori) {
         try {
-            let url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&sourceCountry=TUR&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&outFields=Addr_type,Match_addr,City,Subregion&maxLocations=4&singleLine=${encodeURIComponent(sorgu)}`;
+            let url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&sourceCountry=TUR&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&outFields=Addr_type,Match_addr,City,Subregion&maxLocations=5&singleLine=${encodeURIComponent(sorgu)}`;
+            if (kategori) url += `&category=${encodeURIComponent(kategori)}`;
             if (magicKey) url += `&magicKey=${encodeURIComponent(magicKey)}`;
             const res = await fetch(url);
             if (!res.ok) return [];
@@ -312,18 +366,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 const addrType = (a.attributes && a.attributes.Addr_type) || '';
                 const adres = (a.address || '').replace(/,\s*TUR$/i, '').trim();
                 if (!magicKey && (genelTipler.has(addrType) || trSade(adres) === 'samsun')) continue;
+                if (!magicKey && kurumMu(adres, hamAdres)) continue;
+                if (!magicKey && addrType === 'POI' && !(yapisal && yapisal.site)) continue;
                 let hassasiyet = 1, zoom = 16;
                 if (['PointAddress', 'Subaddress', 'StreetAddress'].includes(addrType)) { hassasiyet = 3; zoom = 18; }
-                else if (['StreetName', 'StreetInt', 'POI'].includes(addrType)) { hassasiyet = 2; zoom = 17; }
+                else if (['StreetName', 'StreetInt'].includes(addrType)) { hassasiyet = 2; zoom = 17; }
+                else if (addrType === 'POI') { hassasiyet = 2; zoom = 17; }
                 const ilceUyumu = hedefIlceSade && trSade(adres).includes(hedefIlceSade) ? 1 : 0;
-                cikan.push({ lat, lng, adres, kisaAdres: adres, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 30 + ilceUyumu * 25 + (a.score || 80) * 0.15 });
+                const uyum = adresUyumPuani(adres, yapisal);
+                cikan.push({ lat, lng, adres, kisaAdres: adres, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 30 + ilceUyumu * 25 + uyum + (a.score || 80) * 0.15 });
             }
             return cikan;
         } catch (_) { return []; }
     }
 
     let sonNominatimMs = 0;
-    async function tarayicidaSamsunKonumAra(sorgular, hedefIlce) {
+    async function tarayicidaSamsunKonumAra(sorgular, hedefIlce, hamAdres, yapisal) {
         const hedefIlceSade = trSade(hedefIlce || '');
         const tumAdaylar = [];
         const benzersizEkle = (liste) => {
@@ -333,23 +391,25 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         };
         for (const sorgu of (sorgular || []).slice(0, 3)) {
+            const siteSorgusuMu = yapisal && yapisal.site && trSade(sorgu).includes(trSade(yapisal.site).split(' ')[0]);
             const [arc, pho] = await Promise.all([
-                arcgisSamsunAra(sorgu, hedefIlceSade),
-                photonSamsunAra(sorgu, hedefIlceSade),
+                arcgisSamsunAra(sorgu, hedefIlceSade, null, hamAdres, yapisal, siteSorgusuMu ? 'Address,Building,Residential' : 'Address'),
+                photonSamsunAra(sorgu, hedefIlceSade, hamAdres, yapisal),
             ]);
             benzersizEkle(arc);
             benzersizEkle(pho);
-            if (tumAdaylar.some(x => x.hassasiyet >= 2 && (x.ilceUyumu || !hedefIlceSade))) break;
+            if (tumAdaylar.some(x => x.skor >= 150)) break;
         }
-        if (!tumAdaylar.some(x => x.hassasiyet >= 2) && (sorgular || []).length > 0) {
+        if (!tumAdaylar.some(x => x.skor >= 150) && (sorgular || []).length > 0) {
             const simdi = Date.now();
             if (simdi - sonNominatimMs >= 1600) {
                 sonNominatimMs = simdi;
-                const nom = await nominatimSamsunAra(sorgular[0], hedefIlceSade);
+                const yapisalMod = Boolean(yapisal && yapisal.sokak);
+                const nom = await nominatimSamsunAra(sorgular[0], hedefIlceSade, hamAdres, yapisal, yapisalMod);
                 benzersizEkle(nom);
             }
         }
-        tumAdaylar.sort((a, b) => (b.ilceUyumu - a.ilceUyumu) || (b.hassasiyet - a.hassasiyet) || (b.skor - a.skor));
+        tumAdaylar.sort((a, b) => (b.skor - a.skor) || (b.ilceUyumu - a.ilceUyumu) || (b.hassasiyet - a.hassasiyet));
         return tumAdaylar;
     }
 
@@ -397,7 +457,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 guncelle(data.lat, data.lng, gAdres, '<strong class="text-success">🎯 Kesin Koordinat:</strong>');
                 return;
             }
-            const adaylar = await tarayicidaSamsunKonumAra(data.sorgular || [], data.hedef_ilce || ilceVal);
+            const adaylar = await tarayicidaSamsunKonumAra(data.sorgular || [], data.hedef_ilce || ilceVal, adresVal, data.yapisal || null);
             if (mySeq !== aramaSeq) return;
             if (adaylar.length > 0) {
                 const enIyi = adaylar[0];
@@ -451,10 +511,10 @@ document.addEventListener('DOMContentLoaded', function() {
             const aramaMetni = trSade(ham).includes('samsun') ? ham : `${ham}, ${temizIlce ? temizIlce + ', ' : ''}Samsun`;
 
             try {
-                const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=TUR&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&maxSuggestions=5&text=${encodeURIComponent(aramaMetni)}`;
+                const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=TUR&category=Address,Building,Residential&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&maxSuggestions=6&text=${encodeURIComponent(aramaMetni)}`;
                 const [arcRes, phoListe] = await Promise.all([
                     fetch(arcUrl).then(r => r.ok ? r.json() : null).catch(() => null),
-                    photonSamsunAra(aramaMetni, hedefIlceSade),
+                    photonSamsunAra(aramaMetni, hedefIlceSade, ham, null),
                 ]);
                 if (seq !== oneriSeq) return;
 
@@ -467,6 +527,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const sade = trSade(s.text);
                     if (!samsunAnahtar.some(k => sade.includes(k))) continue;
                     const temizAd = s.text.replace(/,\s*TUR$/i, '').trim();
+                    if (kurumMu(temizAd, ham)) continue;
                     if (sade === 'samsun' || sade === 'samsun, tur' || eklenenAdlar.has(trSade(temizAd))) continue;
                     eklenenAdlar.add(trSade(temizAd));
                     satirlar.push({ tip: 'arcgis', metin: temizAd, magicKey: s.magicKey });

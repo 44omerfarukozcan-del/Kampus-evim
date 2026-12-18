@@ -518,6 +518,18 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         # Kat/daire gibi harita gürültüsü temizlenmiş sorgu üretilmeli
         self.assertNotIn('Kat:3', veri['sorgular'][0])
 
+        # Gerçek site + sokak adresi (Kalkancı 293. Sokak Esen Vadi Sitesi) sokak ve siteyi ayrı temiz sorgu üretmeli
+        r_site = self.client.post(
+            reverse('ai_konum_bul_api'),
+            data='{"ilce": "İlkadım", "adres": "Kalkancı Mahallesi 293.sokak Esen Vadi Sitesi B Blok Kat:4 Daire:13"}',
+            content_type='application/json',
+        )
+        self.assertEqual(r_site.status_code, 200)
+        sveri = r_site.json()
+        self.assertEqual(sveri['yapisal']['sokak_no'], '293')
+        self.assertIn('Esen Vadi Sitesi', sveri['yapisal']['site'])
+        self.assertEqual(sveri['yapisal']['mahalle'], 'Kalkancı')
+
         # Google Haritalar linki yapıştırılınca tam koordinat ayıklanmalı
         r_gmaps = self.client.post(
             reverse('ai_konum_bul_api'),

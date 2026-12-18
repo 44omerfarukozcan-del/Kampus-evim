@@ -30,6 +30,16 @@ class KullaniciKayitFormu(UserCreationForm):
         label="Cep Telefonu (İsteğe Bağlı)",
         widget=forms.TextInput(attrs={'placeholder': '05XX XXX XX XX', 'class': 'form-control'})
     )
+    ogrenci_belgesi = forms.FileField(
+        required=True,
+        label="Güncel e-Devlet Öğrenci Belgesi (PDF - Zorunlu)",
+        widget=forms.FileInput(attrs={'class': 'form-control', 'accept': '.pdf,application/pdf', 'required': True})
+    )
+    sicil_belgesi = forms.FileField(
+        required=True,
+        label="e-Devlet Adli Sicil & Arşiv Kaydı Belgesi (PDF - Zorunlu)",
+        widget=forms.FileInput(attrs={'class': 'form-control', 'accept': '.pdf,application/pdf', 'required': True})
+    )
     kvkk_onay = forms.BooleanField(
         required=True,
         label="Gizlilik Politikası ve KVKK Aydınlatma Metni'ni okudum, kabul ediyorum.",
@@ -47,6 +57,24 @@ class KullaniciKayitFormu(UserCreationForm):
         if Kullanici.objects.filter(email=email).exists():
             raise forms.ValidationError("Bu e-posta adresi zaten başka bir hesapta kullanılıyor!")
         return email
+
+    def clean_ogrenci_belgesi(self):
+        dosya = self.cleaned_data.get('ogrenci_belgesi')
+        if not dosya:
+            raise forms.ValidationError("Üye olabilmek için güncel e-Devlet Öğrenci Belgesi (PDF) yüklemeniz zorunludur!")
+        ok, hata = pdf_magic_dogrula(dosya, maks_mb=5)
+        if not ok:
+            raise forms.ValidationError(f"Öğrenci Belgesi hatası: {hata}")
+        return dosya
+
+    def clean_sicil_belgesi(self):
+        dosya = self.cleaned_data.get('sicil_belgesi')
+        if not dosya:
+            raise forms.ValidationError("Üye olabilmek için e-Devlet Adli Sicil Belgesi (PDF) yüklemeniz zorunludur!")
+        ok, hata = pdf_magic_dogrula(dosya, maks_mb=5)
+        if not ok:
+            raise forms.ValidationError(f"Adli Sicil Belgesi hatası: {hata}")
+        return dosya
 
 
 # 2. PROFİL VE GELİŞMİŞ EŞLEŞME KRİTERLERİ GÜNCELLEME FORMU

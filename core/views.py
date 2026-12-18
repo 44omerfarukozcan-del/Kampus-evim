@@ -216,10 +216,10 @@ def ilanlar_listesi(request):
     })
 
 
-# --- KAYIT VE MEVCUT E-POSTA DOĞRULAMA (KORUNDU & GENİŞLETİLDİ) ---
+# --- KAYIT VE ZORUNLU BELGE + E-POSTA DOĞRULAMA ---
 def kayit_ol(request):
     if request.method == 'POST':
-        form = KullaniciKayitFormu(request.POST)
+        form = KullaniciKayitFormu(request.POST, request.FILES)
         if form.is_valid():
             kullanici = form.save(commit=False)
             kullanici.is_active = True
@@ -237,18 +237,42 @@ def kayit_ol(request):
                 profil.telefon_gizli = True
                 profil.save(update_fields=['telefon_numarasi', 'telefon_gizli'])
 
+            # Kayıt anında zorunlu Güncel Öğrenci Belgesi (PDF) kaydı & AI doğrulaması
+            ogrenci_dosya = request.FILES['ogrenci_belgesi']
+            ogrenci_dosya.seek(0)
+            ogrenci_bayt = ogrenci_dosya.read()
+            ogrenci_dosya.seek(0)
+            ogrenci_belge = OgrenciBelgesi.objects.create(
+                kullanici=kullanici,
+                dosya=ogrenci_dosya,
+                icerik_temizlendi=False,
+            )
+            ogrenci_belgesi_analiz_et(ogrenci_belge, ogrenci_bayt, request=request)
+
+            # Kayıt anında zorunlu Adli Sicil Belgesi (PDF) kaydı & AI doğrulaması
+            sicil_dosya = request.FILES['sicil_belgesi']
+            sicil_dosya.seek(0)
+            sicil_bayt = sicil_dosya.read()
+            sicil_dosya.seek(0)
+            sicil_belge = SicilBelgesi.objects.create(
+                kullanici=kullanici,
+                private_dosya=sicil_dosya,
+                icerik_temizlendi=False,
+            )
+            sicil_belgesi_analiz_et(sicil_belge, sicil_bayt, request=request)
+
             mail_gitti = dogrulama_kodu_maili_gonder(request, kullanici, kod)
 
             if mail_gitti:
                 request.session['dogrulanacak_kullanici_id'] = kullanici.id
-                messages.info(request, "📧 Üniversite e-postanıza 6 haneli doğrulama kodu gönderildi.")
+                messages.info(request, "📧 Öğrenci ve adli sicil belgeleriniz alındı! Şimdi üniversite e-postanıza gelen 6 haneli kodu girin.")
                 return redirect('eposta_dogrula')
             else:
                 kullanici.eposta_dogrulandi = True
-                kullanici.hesap_durumu = 'Belge bekleniyor'
-                kullanici.save(update_fields=['eposta_dogrulandi', 'hesap_durumu'])
+                kullanici.save(update_fields=['eposta_dogrulandi'])
+                hesap_durumu_guncelle(kullanici, request=request, bildirim_gonder=False)
                 login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
-                messages.success(request, "🎉 Hesabınız oluşturuldu! Şimdi öğrenci ve adli sicil belgelerinizi yükleyebilirsiniz.")
+                messages.success(request, "🎉 Hesabınız oluşturuldu ve belgeleriniz yapay zekâ incelemesine alındı!")
                 return redirect('basvuru_durumu')
         else:
             for field, errors in form.errors.items():
@@ -541,13 +565,22 @@ def _gecerli_gorsel_mi(dosya):
 # --- İLAN YÖNETİMİ (YÖNETİCİ ONAY KAPISI, 30 GÜN SÜRE, MÜKERRER & RİSK ANALİZİ) ---
 @login_required(login_url='/giris/')
 def ilan_ekle(request):
-    try:
-        if not request.user.sicilbelgesi.onay_durumu:
-            messages.error(request, "⚠️ Adli Sicil Belgeniz henüz yönetici onayında! Onaylandığında e-posta ile bilgilendirileceksiniz.")
-            return redirect('basvuru_durumu')
-    except Exception:
-        messages.error(request, "⚠️ İlan verebilmek için önce Adli Sicil Belgesi yüklemelisiniz!")
-        return redirect('belge_yukle')
+    if not request.user.is_staff:
+        try:
+            if not request.user.ogrenci_belgesi.onay_durumu:
+                messages.error(request, "⚠️ Güncel Öğrenci Belgeniz henüz onaylanmadı! Onaylandığında ilan verebilirsiniz.")
+                return redirect('basvuru_durumu')
+        except Exception:
+            messages.error(request, "⚠️ İlan verebilmek için önce güncel e-Devlet Öğrenci Belgesi yüklemelisiniz!")
+            return redirect('ogrenci_belgesi_yukle')
+
+        try:
+            if not request.user.sicilbelgesi.onay_durumu:
+                messages.error(request, "⚠️ Adli Sicil Belgeniz henüz onaylanmadı! Onaylandığında e-posta ile bilgilendirileceksiniz.")
+                return redirect('basvuru_durumu')
+        except Exception:
+            messages.error(request, "⚠️ İlan verebilmek için önce Adli Sicil Belgesi yüklemelisiniz!")
+            return redirect('belge_yukle')
 
     if request.method == 'POST':
         form = IlanForm(request.POST, request.FILES)

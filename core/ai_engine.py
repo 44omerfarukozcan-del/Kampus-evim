@@ -12,16 +12,19 @@ from .models import Ilan, KullaniciProfili
 logger = logging.getLogger(__name__)
 
 SITE_REHBERI = (
-    "Sen KampüsEvim platformunun (Samsun Üniversitesi ve OMÜ öğrencileri için .edu.tr ve adli sicil doğrulamalı "
-    "güvenli ev arkadaşı bulma platformu) yapay zeka asistanı KampüsAI'sın.\n"
-    "Platform sayfaları ve özellikleri:\n"
-    "- Profilim (/profil/): Profil fotoğrafı ekleme (+10 güven puanı), telefon (+10), bölüm ve yaşam alışkanlıkları (sigara, uyku, evcil hayvan, temizlik) güncelleme.\n"
-    "- Adli Sicil Belgesi (/belge-yukle/): e-Devlet PDF belgesi yükleme; yönetici onaylayınca +40 güven puanı, e-posta bildirimi ve ilan yayınlama yetkisi açılır.\n"
-    "- İlan Ver (/ilan-ekle/): Kapak + 6 galeri fotoğrafı, haritada konum seçme ve KampüsAI ile otomatik ilan metni yazma.\n"
-    "- Tüm İlanlar (/ilanlar/): İlçe (Atakum, İlkadım, Canik, 19 Mayıs/Ballıca, Tekkeköy), kampüs, bütçe, yaşam tarzı filtreleri ve interaktif harita görünümü.\n"
+    "Sen KampüsEvim platformunun (Samsun'daki üniversite öğrencileri — Samsun Üniversitesi ve OMÜ — için "
+    ".edu.tr e-posta, güncel e-Devlet Öğrenci Belgesi ve Adli Sicil Belgesi doğrulamalı güvenli ev arkadaşı platformu) yapay zeka asistanı KampüsAI'sın.\n"
+    "Platform kayıt şartları ve özellikleri:\n"
+    "- Kayıt Şartları (/kayit/): Üye olabilmek için en başta 3 şart zorunludur: (1) .edu.tr uzantılı üniversite e-posta adresi, "
+    "(2) Güncel e-Devlet Öğrenci Belgesi (PDF), (3) e-Devlet Adli Sicil & Arşiv Kaydı Belgesi (PDF). Bu iki PDF yüklenmeden üye olunamaz!\n"
+    "- Yapay Zekâ Belge Doğrulaması (/basvuru-durumu/): Kayıt sırasında yüklenen öğrenci belgesi (Aktif Öğrenci) ve adli sicil belgesi ('Adli Sicil Kaydı Yoktur') "
+    "yapay zekâ tarafından anında okunup doğrulanır. Temiz ve ad-soyad eşleşen belgeler otomatik onaylanır; belirsiz belgeler otomatik reddedilmeden yönetici insan incelemesine düşer.\n"
+    "- Profilim (/profil/): Profil fotoğrafı ekleme (+10 güven puanı), telefon (+10), bölüm ve yaşam alışkanlıkları (sigara, uyku, evcil hayvan, temizlik, misafir, bütçe) güncelleme.\n"
+    "- İlan Ver (/ilan-ekle/): Hem güncel öğrenci belgesi hem adli sicil belgesi onaylı öğrenciler ilan verebilir; KampüsAI İlan Yazarı, 6 galeri fotoğrafı ve otomatik Samsun sokak/site haritası bulunur.\n"
+    "- Tüm İlanlar (/ilanlar/): İlçe (Atakum, İlkadım, Canik, 19 Mayıs/Ballıca, Tekkeköy), kampüs, bütçe, yaşam tarzı filtreleri ve interaktif tam konum haritası.\n"
     "- Favoriler (/favorilerim/): İlan kartlarındaki kalp butonuyla kaydetme.\n"
-    "- Mesajlar (/mesajlar/) ve Soru-Cevap: Canlı sohbet; yeni mesaj, yeni soru ve cevap geldiğinde Sahibinden tarzı e-posta bildirimi.\n"
-    "- Güvenlik & KVKK (/gizlilik-politikasi/): Sadece .edu.tr kayıt, ilan/kullanıcı şikayet bildirimi ve moderasyon.\n"
+    "- Mesajlar (/mesajlar/) ve Soru-Cevap: Canlı sohbet, kapora/IBAN dolandırıcılık uyarısı, kullanıcı engelleme ve Sahibinden tarzı anlık e-posta bildirimi.\n"
+    "- Güvenlik & KVKK (/gizlilik-politikasi/): Belgeler herkese açık alan dışında şifreli/korumalı klasörde tutulur ve hiçbir kullanıcıyla paylaşılmaz. WhatsApp/SMS telefon doğrulaması yakında aktif olacaktır.\n"
     "Her zaman kısa, samimi, net ve Türkçe yanıt ver."
 )
 
@@ -847,17 +850,18 @@ SAMSUN_YEREL_TAKMADLAR = {
 }
 
 
-def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
+def _turkce_adres_ayristir(ham_adres, hedef_ilce):
     """
-    Türkçe adres metnini harita servislerinin (ArcGIS, Photon, OpenStreetMap Nominatim)
-    nokta atışı bulabileceği temiz, kademeli Samsun sorgularına dönüştürür.
-    Kat, daire, blok, apartman adı gibi haritalarda bulunmayan ekleri temizler.
+    Türkçe adresi bileşenlerine (mahalle, sokak/cadde/bulvar, kapı no, site/apartman) ayırır
+    ve harita servislerinin (ArcGIS Address, Nominatim structured, Photon) okul/cami yerine
+    doğrudan gerçek sokak/site/bina bulmasını sağlayan tertemiz sorgular üretir.
     """
+    yapisal = {'mahalle': '', 'sokak': '', 'sokak_no': '', 'kapi_no': '', 'site': '', 'ilce': hedef_ilce}
     if not ham_adres:
-        return [f"{hedef_ilce}, Samsun, Türkiye"] if hedef_ilce else ["Samsun, Türkiye"]
+        return ([f"{hedef_ilce}, Samsun, Türkiye"] if hedef_ilce else ["Samsun, Türkiye"]), yapisal
 
     temiz = re.sub(r'\s+', ' ', ham_adres).strip()
-    # "3125.sk" veya "mh.155" gibi bitişik mobil yazımlara boşluk ekle
+    # "293.sokak", "3125.sk", "mh.155" gibi bitişik mobil yazımlara boşluk ekle
     temiz = re.sub(r'\.(?=[A-Za-zÇĞİÖŞÜçğıöşü0-9])', '. ', temiz)
 
     # Türkçe adres kısaltmalarını resmi biçime aç
@@ -874,37 +878,14 @@ def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
         acik = re.sub(desen, yeni, acik, flags=re.IGNORECASE)
     acik = re.sub(r'\s+', ' ', acik).strip()
 
-    # Samsun yerel öğrenci kısaltmalarını (56lar, Türkiş, Çiftlik vb.) resmi karşılıkla zenginleştir
-    acik_low = acik.lower()
-    yerel_ek = None
-    for takma, resmi in SAMSUN_YEREL_TAKMADLAR.items():
-        if re.search(r'(?:^|\W)' + re.escape(takma) + r'(?:$|\W)', acik_low):
-            yerel_ek = f"{resmi}, Samsun, Türkiye"
-            break
-
-    # Kat / daire / iç kapı / blok gürültüsünü temizle (harita servisleri bunları indekslemez)
-    sokak_odakli = re.sub(
-        r'\b(?:kat|k|daire|d|ic\s*kapi|iç\s*kapı|blok)\s*[:.]?\s*[a-zA-Z0-9/-]+',
-        '',
+    # Kat / daire / blok / iç kapı / posta kodu gürültüsünü temizle
+    temiz_ana = re.sub(
+        r'\b(?:[a-zA-Z0-9]\s+blok|blok\s*[:.]?\s*[a-zA-Z0-9]+|kat\s*[:.]?\s*-?\d+|k\s*[:.]\s*\d+|daire\s*[:.]?\s*\d+|d\s*[:.]\s*\d+|ic\s*kapi\s*[:.]?\s*\w+|iç\s*kapı\s*[:.]?\s*\w+|55\d{3})\b',
+        ' ',
         acik,
         flags=re.IGNORECASE,
     )
-    # "No: 12/5" -> "12" (iç kapı no'sunu at, dış kapı no'sunu tut)
-    sokak_odakli = re.sub(r'\bno\s*[:.]?\s*(\d+[a-zA-Z]?)(?:/\w+)?', r'\1', sokak_odakli, flags=re.IGNORECASE)
-    # "Yıldız Apartmanı" / "Deniz Sitesi" gibi bina isimlerini çıkarılmış sürüm üret
-    bina_siz = re.sub(
-        r'\b[A-Za-zÇĞİÖŞÜçğıöşü0-9-]+\s+(?:Apartmanı|Sitesi|Residence|Rezidans|Konutları|Evleri)\b',
-        '',
-        sokak_odakli,
-        flags=re.IGNORECASE,
-    )
-    # Kapı numarasız sadece sokak+mahalle sürümü
-    kapi_siz = re.sub(r'(\b(?:Sokak|Caddesi|Bulvarı))\s+\d+[a-zA-Z]?\b', r'\1', bina_siz, flags=re.IGNORECASE)
-    # Sayısal sokaklarda hem noktalı ("155. Sokak") hem noktasız ("155 Sokak") varyant
-    noktali_sokak = re.sub(r'\b(\d{1,4})\s+(Sokak)\b', r'\1. \2', kapi_siz, flags=re.IGNORECASE)
-    noktasiz_sokak = re.sub(r'\b(\d{1,4})\.\s*(Sokak)\b', r'\1 \2', kapi_siz, flags=re.IGNORECASE)
-    # "Mahallesi" kelimesiz sade sürüm (Photon/OSM bazen "Mimarsinan" olarak eşler)
-    mahallesiz = re.sub(r'\bMahallesi\b', '', noktali_sokak, flags=re.IGNORECASE)
+    temiz_ana = re.sub(r'\s+', ' ', temiz_ana).strip(' ,.-')
 
     def _temizle(s):
         s = re.sub(r'\s*[,/]+\s*', ', ', s)
@@ -912,42 +893,109 @@ def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
         s = re.sub(r'\s+', ' ', s).strip(' ,.-')
         return s
 
+    # 1) Mahalle yakala (Örn: "Kalkancı Mahallesi" -> "Kalkancı")
+    m_mah = re.search(r'([A-Za-zÇĞİÖŞÜçğıöşü0-9]+(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü0-9]+)?)\s+Mahallesi\b', temiz_ana, flags=re.IGNORECASE)
+    if m_mah:
+        yapisal['mahalle'] = _temizle(m_mah.group(1))
+
+    # 2) Sokak / Cadde / Bulvar + kapı no yakala (Örn: "293. Sokak", "Atatürk Bulvarı No:120")
+    m_num_sok = re.search(
+        r'\b(\d{1,5})\s*\.?\s*(Sokak|Caddesi|Bulvarı)(?:\s+(?:No\s*[:.]?\s*)?(\d+[a-zA-Z]?)(?:/\w+)?)?',
+        temiz_ana,
+        flags=re.IGNORECASE,
+    )
+    if m_num_sok:
+        yapisal['sokak_no'] = m_num_sok.group(1)
+        yapisal['sokak'] = f"{m_num_sok.group(1)}. {m_num_sok.group(2).capitalize()}"
+        if m_num_sok.group(3):
+            yapisal['kapi_no'] = m_num_sok.group(3)
+    else:
+        # İsimli sokak/cadde/bulvar (Mahallesi kelimesinden sonrasını al)
+        sok_arama_alani = re.sub(r'^.*?\bMahallesi\b[,\s]*', '', temiz_ana, flags=re.IGNORECASE)
+        m_ad_sok = re.search(
+            r'([A-Za-zÇĞİÖŞÜçğıöşü]+(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü]+){0,2}\s+(?:Sokak|Caddesi|Bulvarı))(?:\s+(?:No\s*[:.]?\s*)?(\d+[a-zA-Z]?)(?:/\w+)?)?',
+            sok_arama_alani,
+            flags=re.IGNORECASE,
+        )
+        if m_ad_sok:
+            yapisal['sokak'] = _temizle(m_ad_sok.group(1))
+            if m_ad_sok.group(2):
+                yapisal['kapi_no'] = m_ad_sok.group(2)
+
+    # 3) Site / Apartman / Rezidans adını EKSİKSİZ yakala (Örn: "Esen Vadi Sitesi")
+    site_alani = temiz_ana
+    if m_mah:
+        site_alani = site_alani.replace(m_mah.group(0), ' ')
+    if yapisal['sokak']:
+        site_alani = re.sub(r'\b\d{1,5}\s*\.?\s*(?:Sokak|Caddesi|Bulvarı)\b', ' ', site_alani, flags=re.IGNORECASE)
+    m_site = re.search(
+        r'([A-Za-zÇĞİÖŞÜçğıöşü0-9]+(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü0-9]+){0,2}\s+(?:Sitesi|Apartmanı|Residence|Rezidans|Konutları|Evleri|Park))',
+        site_alani,
+        flags=re.IGNORECASE,
+    )
+    if m_site:
+        yapisal['site'] = _temizle(m_site.group(1))
+
+    # Samsun yerel öğrenci kısaltmalarını kontrol et
+    acik_low = acik.lower()
+    yerel_ek = None
+    for takma, resmi in SAMSUN_YEREL_TAKMADLAR.items():
+        if re.search(r'(?:^|\W)' + re.escape(takma) + r'(?:$|\W)', acik_low):
+            yerel_ek = f"{resmi}, Samsun, Türkiye"
+            break
+
     son_ek = f"{hedef_ilce}, Samsun, Türkiye" if hedef_ilce else "Samsun, Türkiye"
+    mah_ek = f"{yapisal['mahalle']}, {son_ek}" if yapisal['mahalle'] else son_ek
 
     adaylar = []
-    for parca in (
-        _temizle(bina_siz),
-        _temizle(noktali_sokak),
-        _temizle(mahallesiz),
-        _temizle(noktasiz_sokak),
-        _temizle(sokak_odakli),
-    ):
-        if not parca:
-            continue
-        low = parca.lower()
-        if 'samsun' in low:
-            sorgu = parca
-        elif hedef_ilce and hedef_ilce.lower() in low:
-            sorgu = f"{parca}, Samsun, Türkiye"
-        else:
-            sorgu = f"{parca}, {son_ek}"
-        if sorgu not in adaylar:
-            adaylar.append(sorgu)
+    def _ekle(s):
+        s = _temizle(s)
+        if s and s not in adaylar:
+            adaylar.append(s)
 
-    if yerel_ek and yerel_ek not in adaylar:
-        if re.search(r'\b(?:Sokak|Caddesi|Bulvarı)\b', acik, flags=re.IGNORECASE):
-            adaylar.append(yerel_ek)
+    # Öncelik 1: Tam sokak + kapı no + mahalle + ilçe (en yüksek kesinlik!)
+    if yapisal['sokak']:
+        if yapisal['kapi_no']:
+            _ekle(f"{yapisal['sokak']} No:{yapisal['kapi_no']}, {mah_ek}")
+            _ekle(f"{yapisal['sokak']} {yapisal['kapi_no']}, {mah_ek}")
+        _ekle(f"{yapisal['sokak']}, {mah_ek}")
+        if yapisal['sokak_no']:
+            _ekle(f"{yapisal['sokak_no']} Sokak, {mah_ek}")
+
+    # Öncelik 2: Site / Apartman adı tam olarak (kesilmemiş: "Esen Vadi Sitesi, Kalkancı, İlkadım, Samsun, Türkiye")
+    if yapisal['site']:
+        _ekle(f"{yapisal['site']}, {mah_ek}")
+        if yapisal['mahalle']:
+            _ekle(f"{yapisal['site']}, {son_ek}")
+
+    # Öncelik 3: Sokak/site yakalanamadıysa sadeleştirilmiş metin
+    if not yapisal['sokak'] and not yapisal['site']:
+        ham_sade = _temizle(re.sub(r'\bno\s*[:.]?\s*(\d+[a-zA-Z]?)(?:/\w+)?', r'\1', temiz_ana, flags=re.IGNORECASE))
+        if ham_sade:
+            low = ham_sade.lower()
+            if 'samsun' in low:
+                _ekle(ham_sade)
+            elif hedef_ilce and hedef_ilce.lower() in low:
+                _ekle(f"{ham_sade}, Samsun, Türkiye")
+            else:
+                _ekle(f"{ham_sade}, {son_ek}")
+
+    if yerel_ek:
+        if yapisal['sokak'] or yapisal['site']:
+            _ekle(yerel_ek)
         else:
             adaylar.insert(0, yerel_ek)
 
-    # Mahalle adı yakalanabiliyorsa son kademe olarak ekle
-    m_mah = re.search(r'([A-Za-zÇĞİÖŞÜçğıöşü0-9\s]{2,35}\bMahallesi)\b', acik, flags=re.IGNORECASE)
-    if m_mah:
-        mah_sorgu = f"{_temizle(m_mah.group(1))}, {son_ek}"
-        if mah_sorgu not in adaylar:
-            adaylar.append(mah_sorgu)
+    # Son kademe: Mahalle + İlçe
+    if yapisal['mahalle']:
+        _ekle(f"{yapisal['mahalle']} Mahallesi, {son_ek}")
 
-    return adaylar[:6]
+    return adaylar[:6], yapisal
+
+
+def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
+    sorgular, _ = _turkce_adres_ayristir(ham_adres, hedef_ilce)
+    return sorgular
 
 
 def ai_konum_bul(ilce, adres_metni, baslik=''):
@@ -979,19 +1027,17 @@ def ai_konum_bul(ilce, adres_metni, baslik=''):
     sade_tum = _normalize_tr(f"{ham_adres} {baslik}".strip()).translate(str.maketrans('ışğüöç', 'isguoc'))
     hedef_ilce = _ilce_metinden_bul(sade_adres, ilce)
 
-    # 2) Deterministik temiz Türkçe Samsun arama sorguları
-    sorgular = _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce)
+    # 2) Deterministik yapısal Türkçe Samsun ayrıştırıcı (sokak, site, mahalle ayrı ayrı!)
+    sorgular, yapisal = _turkce_adres_ayristir(ham_adres, hedef_ilce)
 
     # 3) Gemini AI YALNIZCA metin normalleştirme için kullanılır (ASLA koordinat uydurmaz!)
     if ham_adres and len(ham_adres) >= 4 and getattr(settings, 'GEMINI_API_KEY', '').strip():
         ai_yanit = _gemini_cagir(
             "Sen Samsun (Türkiye) Türkçe adres düzenleme uzmanısın. "
-            "Kullanıcının dağınık yazdığı Samsun adresinden OpenStreetMap/Nominatim harita aramasında "
-            "sokak veya bina düzeyinde eşleşecek en fazla 3 temiz arama sorgusu üret. "
-            "Apartman adı, kat, daire, blok, 'yakını', 'karşısı' gibi ifadeleri arama sorgusundan çıkar. "
-            "Kısaltmaları aç (mh->Mahallesi, sk->Sokak, cd->Caddesi, blv->Bulvarı). "
-            "ASLA koordinat veya enlem/boylam yazma. Sadece JSON döndür: "
-            '{"sorgular":["Sokak/Cadde No, Mahalle, İlçe, Samsun, Türkiye","Sokak/Cadde, Mahalle, İlçe, Samsun, Türkiye","Mahalle, İlçe, Samsun, Türkiye"],"ilce":"Atakum"}',
+            "Kullanıcının Samsun ev/site adresinden haritada gerçek sokak veya siteyi bulacak temiz sorgular üret. "
+            "Kat, daire, blok bilgisini çıkar; sokak/cadde ile site adını ayrı temiz sorgular yap. "
+            "ASLA okul, cami, muhtarlık ekleme ve ASLA koordinat yazma. Sadece JSON döndür: "
+            '{"sorgular":["293. Sokak, Kalkancı, İlkadım, Samsun, Türkiye","Esen Vadi Sitesi, Kalkancı, İlkadım, Samsun, Türkiye"],"ilce":"İlkadım","sokak":"293. Sokak","mahalle":"Kalkancı","site":"Esen Vadi Sitesi"}',
             f"Seçili İlçe: {ilce}\nAdres: {ham_adres}",
             timeout=4,
         )
@@ -1018,6 +1064,13 @@ def ai_konum_bul(ilce, adres_metni, baslik=''):
                     ai_ilce = (j.get('ilce') or '').strip()
                     if ai_ilce in ('Atakum', 'İlkadım', 'Canik', '19 Mayıs', 'Tekkeköy', 'Bafra', 'Çarşamba'):
                         hedef_ilce = ai_ilce
+                        yapisal['ilce'] = ai_ilce
+                    if not yapisal['sokak'] and j.get('sokak'):
+                        yapisal['sokak'] = str(j['sokak']).strip()[:60]
+                    if not yapisal['mahalle'] and j.get('mahalle'):
+                        yapisal['mahalle'] = str(j['mahalle']).strip()[:60]
+                    if not yapisal['site'] and j.get('site'):
+                        yapisal['site'] = str(j['site']).strip()[:60]
                 except Exception:
                     pass
 
@@ -1046,6 +1099,7 @@ def ai_konum_bul(ilce, adres_metni, baslik=''):
         'ok': True,
         'kesin_koordinat': False,
         'sorgular': sorgular,
+        'yapisal': yapisal,
         'hedef_ilce': hedef_ilce,
         'lat': yedek_lat,
         'lng': yedek_lng,
