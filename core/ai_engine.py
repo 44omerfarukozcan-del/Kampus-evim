@@ -759,9 +759,28 @@ def _ilce_metinden_bul(sade_metin, secili_ilce):
     return '19 Mayıs' if '19 Mayıs' in secili_ilce else secili_ilce
 
 
+SAMSUN_YEREL_TAKMADLAR = {
+    '56lar': 'Bahçelievler Mahallesi, İlkadım',
+    "56'lar": 'Bahçelievler Mahallesi, İlkadım',
+    '56 lar': 'Bahçelievler Mahallesi, İlkadım',
+    'ciftlik': 'İstiklal Caddesi, İlkadım',
+    'çiftlik': 'İstiklal Caddesi, İlkadım',
+    'turkis': 'Mimarsinan Mahallesi, Atakum',
+    'türkiş': 'Mimarsinan Mahallesi, Atakum',
+    'piazza': 'Çarşamba Caddesi Piazza AVM, Canik',
+    'citymall': 'Atatürk Bulvarı CityMall AVM, Atakum',
+    'yesilyurt avm': 'Atatürk Bulvarı Yeşilyurt AVM, Atakum',
+    'yeşilyurt avm': 'Atatürk Bulvarı Yeşilyurt AVM, Atakum',
+    'canik kampusu': 'Gürgenyatak Samsun Üniversitesi Canik Kampüsü, Canik',
+    'canik kampüsü': 'Gürgenyatak Samsun Üniversitesi Canik Kampüsü, Canik',
+    'ballica kampusu': 'Ballıca Samsun Üniversitesi Kampüsü, 19 Mayıs',
+    'ballıca kampüsü': 'Ballıca Samsun Üniversitesi Kampüsü, 19 Mayıs',
+}
+
+
 def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
     """
-    Türkçe adres metnini harita servislerinin (OpenStreetMap Nominatim, Photon, ArcGIS)
+    Türkçe adres metnini harita servislerinin (ArcGIS, Photon, OpenStreetMap Nominatim)
     nokta atışı bulabileceği temiz, kademeli Samsun sorgularına dönüştürür.
     Kat, daire, blok, apartman adı gibi haritalarda bulunmayan ekleri temizler.
     """
@@ -769,47 +788,71 @@ def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
         return [f"{hedef_ilce}, Samsun, Türkiye"] if hedef_ilce else ["Samsun, Türkiye"]
 
     temiz = re.sub(r'\s+', ' ', ham_adres).strip()
+    # "3125.sk" veya "mh.155" gibi bitişik mobil yazımlara boşluk ekle
+    temiz = re.sub(r'\.(?=[A-Za-zÇĞİÖŞÜçğıöşü0-9])', '. ', temiz)
+
     # Türkçe adres kısaltmalarını resmi biçime aç
     degisimler = [
-        (r'\b(mah|mh)\b\.?', 'Mahallesi'),
-        (r'\b(sok|sk)\b\.?', 'Sokak'),
-        (r'\b(cad|cd)\b\.?', 'Caddesi'),
-        (r'\b(blv|bulv)\b\.?', 'Bulvarı'),
-        (r'\b(apt)\b\.?', 'Apartmanı'),
-        (r'\b(sit)\b\.?', 'Sitesi'),
+        (r'\b(mah|mh)\b\.?', ' Mahallesi '),
+        (r'\b(sok|sk)\b\.?', ' Sokak '),
+        (r'\b(cad|cd)\b\.?', ' Caddesi '),
+        (r'\b(blv|bulv)\b\.?', ' Bulvarı '),
+        (r'\b(apt)\b\.?', ' Apartmanı '),
+        (r'\b(sit)\b\.?', ' Sitesi '),
     ]
     acik = temiz
     for desen, yeni in degisimler:
         acik = re.sub(desen, yeni, acik, flags=re.IGNORECASE)
+    acik = re.sub(r'\s+', ' ', acik).strip()
 
-    # Kat / daire / iç kapı / blok gürültüsünü temizle (OSM/ArcGIS bunları indekslemez)
+    # Samsun yerel öğrenci kısaltmalarını (56lar, Türkiş, Çiftlik vb.) resmi karşılıkla zenginleştir
+    acik_low = acik.lower()
+    yerel_ek = None
+    for takma, resmi in SAMSUN_YEREL_TAKMADLAR.items():
+        if re.search(r'(?:^|\W)' + re.escape(takma) + r'(?:$|\W)', acik_low):
+            yerel_ek = f"{resmi}, Samsun, Türkiye"
+            break
+
+    # Kat / daire / iç kapı / blok gürültüsünü temizle (harita servisleri bunları indekslemez)
     sokak_odakli = re.sub(
         r'\b(?:kat|k|daire|d|ic\s*kapi|iç\s*kapı|blok)\s*[:.]?\s*[a-zA-Z0-9/-]+',
         '',
         acik,
         flags=re.IGNORECASE,
     )
-    sokak_odakli = re.sub(r'\bno\s*[:.]?\s*(\d+[a-zA-Z]?)', r'\1', sokak_odakli, flags=re.IGNORECASE)
-    # "Yıldız Apartmanı" / "Deniz Sitesi" gibi bina isimlerini çıkarılmış ikinci bir sürüm üret
+    # "No: 12/5" -> "12" (iç kapı no'sunu at, dış kapı no'sunu tut)
+    sokak_odakli = re.sub(r'\bno\s*[:.]?\s*(\d+[a-zA-Z]?)(?:/\w+)?', r'\1', sokak_odakli, flags=re.IGNORECASE)
+    # "Yıldız Apartmanı" / "Deniz Sitesi" gibi bina isimlerini çıkarılmış sürüm üret
     bina_siz = re.sub(
         r'\b[A-Za-zÇĞİÖŞÜçğıöşü0-9-]+\s+(?:Apartmanı|Sitesi|Residence|Rezidans|Konutları|Evleri)\b',
         '',
         sokak_odakli,
         flags=re.IGNORECASE,
     )
-    # "No" kapı numarasız sadece sokak+mahalle sürümü (kapı no OSM'de kayıtlı değilse sokak bulunsun)
+    # Kapı numarasız sadece sokak+mahalle sürümü
     kapi_siz = re.sub(r'(\b(?:Sokak|Caddesi|Bulvarı))\s+\d+[a-zA-Z]?\b', r'\1', bina_siz, flags=re.IGNORECASE)
-    kapi_siz = re.sub(r',\s*,+', ', ', kapi_siz)
+    # Sayısal sokaklarda hem noktalı ("155. Sokak") hem noktasız ("155 Sokak") varyant
+    noktali_sokak = re.sub(r'\b(\d{1,4})\s+(Sokak)\b', r'\1. \2', kapi_siz, flags=re.IGNORECASE)
+    noktasiz_sokak = re.sub(r'\b(\d{1,4})\.\s*(Sokak)\b', r'\1 \2', kapi_siz, flags=re.IGNORECASE)
+    # "Mahallesi" kelimesiz sade sürüm (Photon/OSM bazen "Mimarsinan" olarak eşler)
+    mahallesiz = re.sub(r'\bMahallesi\b', '', noktali_sokak, flags=re.IGNORECASE)
 
     def _temizle(s):
         s = re.sub(r'\s*[,/]+\s*', ', ', s)
+        s = re.sub(r',\s*,+', ', ', s)
         s = re.sub(r'\s+', ' ', s).strip(' ,.-')
         return s
 
     son_ek = f"{hedef_ilce}, Samsun, Türkiye" if hedef_ilce else "Samsun, Türkiye"
 
     adaylar = []
-    for parca in (_temizle(bina_siz), _temizle(kapi_siz), _temizle(sokak_odakli), _temizle(acik)):
+    for parca in (
+        _temizle(bina_siz),
+        _temizle(noktali_sokak),
+        _temizle(mahallesiz),
+        _temizle(noktasiz_sokak),
+        _temizle(sokak_odakli),
+    ):
         if not parca:
             continue
         low = parca.lower()
@@ -822,6 +865,12 @@ def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
         if sorgu not in adaylar:
             adaylar.append(sorgu)
 
+    if yerel_ek and yerel_ek not in adaylar:
+        if re.search(r'\b(?:Sokak|Caddesi|Bulvarı)\b', acik, flags=re.IGNORECASE):
+            adaylar.append(yerel_ek)
+        else:
+            adaylar.insert(0, yerel_ek)
+
     # Mahalle adı yakalanabiliyorsa son kademe olarak ekle
     m_mah = re.search(r'([A-Za-zÇĞİÖŞÜçğıöşü0-9\s]{2,35}\bMahallesi)\b', acik, flags=re.IGNORECASE)
     if m_mah:
@@ -829,7 +878,7 @@ def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
         if mah_sorgu not in adaylar:
             adaylar.append(mah_sorgu)
 
-    return adaylar[:5]
+    return adaylar[:6]
 
 
 def ai_konum_bul(ilce, adres_metni, baslik=''):

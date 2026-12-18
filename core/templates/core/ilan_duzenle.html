@@ -295,31 +295,34 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (_) { return []; }
     }
 
-    async function arcgisSamsunAra(sorgu, hedefIlceSade) {
+    async function arcgisSamsunAra(sorgu, hedefIlceSade, magicKey) {
         try {
-            const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&sourceCountry=TUR&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&outFields=Addr_type,Match_addr,City,Subregion&maxLocations=4&singleLine=${encodeURIComponent(sorgu)}`;
+            let url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&sourceCountry=TUR&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&outFields=Addr_type,Match_addr,City,Subregion&maxLocations=4&singleLine=${encodeURIComponent(sorgu)}`;
+            if (magicKey) url += `&magicKey=${encodeURIComponent(magicKey)}`;
             const res = await fetch(url);
             if (!res.ok) return [];
             const data = await res.json();
             const genelTipler = new Set(['Locality', 'Subadmin', 'Admin', 'Postal']);
             const cikan = [];
             for (const a of (data.candidates || [])) {
-                if ((a.score || 0) < 78 || !a.location) continue;
+                if (!magicKey && (a.score || 0) < 65) continue;
+                if (!a.location) continue;
                 const lat = parseFloat(a.location.y), lng = parseFloat(a.location.x);
                 if (!samsunIcinde(lat, lng)) continue;
                 const addrType = (a.attributes && a.attributes.Addr_type) || '';
-                const adres = a.address || '';
-                if (genelTipler.has(addrType) || trSade(adres) === 'samsun' || trSade(adres) === 'samsun, tur') continue;
+                const adres = (a.address || '').replace(/,\s*TUR$/i, '').trim();
+                if (!magicKey && (genelTipler.has(addrType) || trSade(adres) === 'samsun')) continue;
                 let hassasiyet = 1, zoom = 16;
                 if (['PointAddress', 'Subaddress', 'StreetAddress'].includes(addrType)) { hassasiyet = 3; zoom = 18; }
                 else if (['StreetName', 'StreetInt', 'POI'].includes(addrType)) { hassasiyet = 2; zoom = 17; }
                 const ilceUyumu = hedefIlceSade && trSade(adres).includes(hedefIlceSade) ? 1 : 0;
-                cikan.push({ lat, lng, adres, kisaAdres: adres, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 26 + ilceUyumu * 25 + (a.score || 80) * 0.1 });
+                cikan.push({ lat, lng, adres, kisaAdres: adres, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 30 + ilceUyumu * 25 + (a.score || 80) * 0.15 });
             }
             return cikan;
         } catch (_) { return []; }
     }
 
+    let sonNominatimMs = 0;
     async function tarayicidaSamsunKonumAra(sorgular, hedefIlce) {
         const hedefIlceSade = trSade(hedefIlce || '');
         const tumAdaylar = [];
@@ -329,20 +332,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!varMi) tumAdaylar.push(aday);
             }
         };
-        for (const sorgu of (sorgular || []).slice(0, 4)) {
-            const [nom, pho] = await Promise.all([
-                nominatimSamsunAra(sorgu, hedefIlceSade),
+        for (const sorgu of (sorgular || []).slice(0, 3)) {
+            const [arc, pho] = await Promise.all([
+                arcgisSamsunAra(sorgu, hedefIlceSade),
                 photonSamsunAra(sorgu, hedefIlceSade),
             ]);
-            benzersizEkle(nom);
+            benzersizEkle(arc);
             benzersizEkle(pho);
             if (tumAdaylar.some(x => x.hassasiyet >= 2 && (x.ilceUyumu || !hedefIlceSade))) break;
         }
-        if (!tumAdaylar.some(x => x.hassasiyet >= 2)) {
-            for (const sorgu of (sorgular || []).slice(0, 2)) {
-                const arc = await arcgisSamsunAra(sorgu, hedefIlceSade);
-                benzersizEkle(arc);
-                if (tumAdaylar.some(x => x.hassasiyet >= 2)) break;
+        if (!tumAdaylar.some(x => x.hassasiyet >= 2) && (sorgular || []).length > 0) {
+            const simdi = Date.now();
+            if (simdi - sonNominatimMs >= 1600) {
+                sonNominatimMs = simdi;
+                const nom = await nominatimSamsunAra(sorgular[0], hedefIlceSade);
+                benzersizEkle(nom);
             }
         }
         tumAdaylar.sort((a, b) => (b.ilceUyumu - a.ilceUyumu) || (b.hassasiyet - a.hassasiyet) || (b.skor - a.skor));
@@ -417,9 +421,111 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     if (btnAiKonum) btnAiKonum.addEventListener('click', () => aiKonumBul(true));
     if (mahalleInput) {
+        mahalleInput.setAttribute('autocomplete', 'off');
+        const parentEl = mahalleInput.parentElement;
+        if (parentEl) parentEl.style.position = 'relative';
+        const oneriMenu = document.createElement('div');
+        oneriMenu.className = 'list-group shadow-lg position-absolute start-0 end-0 d-none';
+        oneriMenu.style.cssText = 'z-index: 1060; top: 100%; max-height: 240px; overflow-y: auto; border-radius: 10px;';
+        if (parentEl) parentEl.appendChild(oneriMenu);
+
         let tmr = null;
-        mahalleInput.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => aiKonumBul(false), 850); });
+        let oneriTimer = null;
+        let oneriSeq = 0;
+
+        function oneriKapat() {
+            oneriMenu.classList.add('d-none');
+            oneriMenu.innerHTML = '';
+        }
+
+        async function canliOneriGetir() {
+            const ham = mahalleInput.value.trim();
+            if (ham.length < 3 || /^https?:\/\//i.test(ham) || /^41\.\d+/.test(ham)) {
+                oneriKapat();
+                return;
+            }
+            const seq = ++oneriSeq;
+            const ilceVal = ilceSelect ? ilceSelect.value : 'Atakum';
+            const temizIlce = ilceVal.includes('19 Mayıs') ? '19 Mayıs' : (ilceVal === 'Diğer' ? '' : ilceVal);
+            const hedefIlceSade = trSade(temizIlce);
+            const aramaMetni = trSade(ham).includes('samsun') ? ham : `${ham}, ${temizIlce ? temizIlce + ', ' : ''}Samsun`;
+
+            try {
+                const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=TUR&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&maxSuggestions=5&text=${encodeURIComponent(aramaMetni)}`;
+                const [arcRes, phoListe] = await Promise.all([
+                    fetch(arcUrl).then(r => r.ok ? r.json() : null).catch(() => null),
+                    photonSamsunAra(aramaMetni, hedefIlceSade),
+                ]);
+                if (seq !== oneriSeq) return;
+
+                const samsunAnahtar = ['samsun', 'atakum', 'ilkadim', 'canik', 'tekkekoy', '19 mayis', 'bafra', 'carsamba'];
+                const satirlar = [];
+                const eklenenAdlar = new Set();
+
+                for (const s of ((arcRes && arcRes.suggestions) || [])) {
+                    if (s.isCollection || !s.text) continue;
+                    const sade = trSade(s.text);
+                    if (!samsunAnahtar.some(k => sade.includes(k))) continue;
+                    const temizAd = s.text.replace(/,\s*TUR$/i, '').trim();
+                    if (sade === 'samsun' || sade === 'samsun, tur' || eklenenAdlar.has(trSade(temizAd))) continue;
+                    eklenenAdlar.add(trSade(temizAd));
+                    satirlar.push({ tip: 'arcgis', metin: temizAd, magicKey: s.magicKey });
+                }
+                for (const p of (phoListe || []).slice(0, 3)) {
+                    const key = trSade(p.adres);
+                    if (eklenenAdlar.has(key)) continue;
+                    eklenenAdlar.add(key);
+                    satirlar.push({ tip: 'photon', metin: p.adres, lat: p.lat, lng: p.lng, zoom: p.zoom || 17, hassasiyet: p.hassasiyet });
+                }
+
+                if (!satirlar.length) { oneriKapat(); return; }
+                oneriMenu.innerHTML = '';
+                satirlar.slice(0, 6).forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'list-group-item list-group-item-action py-2 px-3 small text-start';
+                    btn.innerHTML = `<i class="bi bi-geo-alt-fill text-primary me-2"></i>${htmlKacis(item.metin)}`;
+                    btn.addEventListener('mousedown', async (ev) => {
+                        ev.preventDefault();
+                        clearTimeout(tmr);
+                        oneriKapat();
+                        mahalleInput.value = item.metin.replace(/,\s*Samsun$/i, '').slice(0, 80);
+                        sonAranan = (ilceSelect ? ilceSelect.value : '') + '|' + mahalleInput.value.trim();
+
+                        if (item.tip === 'arcgis' && item.magicKey) {
+                            if (bilgiEl) bilgiEl.innerHTML = '<span class="text-primary fw-semibold">🎯 Seçilen sokak haritada işaretleniyor...</span>';
+                            const bulunan = await arcgisSamsunAra(item.metin, hedefIlceSade, item.magicKey);
+                            if (bulunan.length) {
+                                const b = bulunan[0];
+                                map.flyTo([b.lat, b.lng], b.zoom || 18, { duration: 0.7 });
+                                guncelle(b.lat, b.lng, b.adres, '<strong class="text-success">🎯 Tam Sokak/Konum:</strong>');
+                                return;
+                            }
+                            aiKonumBul(true);
+                        } else if (item.lat && item.lng) {
+                            map.flyTo([item.lat, item.lng], item.zoom || 17, { duration: 0.7 });
+                            guncelle(item.lat, item.lng, item.metin, item.hassasiyet >= 2 ? '<strong class="text-success">🎯 Tam Sokak/Konum:</strong>' : '<strong class="text-primary">📍 Mahalle/Semt:</strong>');
+                        }
+                    });
+                    oneriMenu.appendChild(btn);
+                });
+                oneriMenu.classList.remove('d-none');
+            } catch (_) {
+                oneriKapat();
+            }
+        }
+
+        mahalleInput.addEventListener('input', () => {
+            clearTimeout(oneriTimer);
+            oneriTimer = setTimeout(canliOneriGetir, 350);
+            clearTimeout(tmr);
+            tmr = setTimeout(() => aiKonumBul(false), 1250);
+        });
         mahalleInput.addEventListener('change', () => aiKonumBul(false));
+        mahalleInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') oneriKapat(); });
+        document.addEventListener('click', (e) => {
+            if (parentEl && !parentEl.contains(e.target)) oneriKapat();
+        });
     }
     if (ilceSelect) {
         ilceSelect.addEventListener('change', () => {
