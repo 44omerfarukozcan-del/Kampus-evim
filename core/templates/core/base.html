@@ -50,7 +50,7 @@
     <noscript><link rel="stylesheet" href="/static/vendor/bootstrap-icons.min.css"></noscript>
     {% if GA_MEASUREMENT_ID %}
     <!-- Google Analytics 4 (Sayfa boyandıktan sonra asenkron yüklenir — 0 ms gecikme) -->
-    <script>
+    <script data-ga-id="{{ GA_MEASUREMENT_ID }}">
         (function() {
             var gaId = '{{ GA_MEASUREMENT_ID|escapejs }}';
             if (localStorage.getItem('ke_analytics_optout') === '1') {
