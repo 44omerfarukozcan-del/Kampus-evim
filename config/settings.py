@@ -220,9 +220,12 @@ GA_MEASUREMENT_ID = os.environ.get('GA_MEASUREMENT_ID', 'G-4SKMCYRPY3')
 GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', '')
 
 # --- ANDROID GOOGLE PLAY TWA (DIGITAL ASSET LINKS) ---
-ANDROID_APP_PACKAGE = os.environ.get('ANDROID_APP_PACKAGE', 'com.kampusevim.app')
+ANDROID_APP_PACKAGE = os.environ.get('ANDROID_APP_PACKAGE', 'com.xn__kampsevim_t9a.twa')
 ANDROID_SHA256_FINGERPRINTS = [
-    fp.strip() for fp in os.environ.get('ANDROID_SHA256_FINGERPRINTS', '').split(',') if fp.strip()
+    fp.strip() for fp in os.environ.get(
+        'ANDROID_SHA256_FINGERPRINTS',
+        'A3:4B:05:87:02:F1:24:42:16:36:5A:09:94:4F:DF:DA:50:79:0C:77:C3:F0:A9:FC:7C:91:3C:69:E5:E2:80:8F'
+    ).split(',') if fp.strip()
 ]
 
 # --- WHATSAPP CLOUD API & DOĞRULAMA HATTI (.env) ---

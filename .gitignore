@@ -7,4 +7,6 @@ __pycache__/
 .env
 private_uploads/
 backups/
+playstore_paket/
+*.keystore
 media/sicil_belgeleri/*.pdf
