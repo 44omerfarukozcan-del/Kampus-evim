@@ -21,7 +21,7 @@
 
         <form method="POST" class="mb-3">
             {% csrf_token %}
-            <input type="text" name="kod" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+            <input type="text" name="kod" maxlength="10" inputmode="numeric" autocomplete="one-time-code"
                    class="form-control form-control-lg text-center fw-bold mb-3"
                    style="letter-spacing: 0.45rem;" placeholder="000000" required autofocus>
             <div class="d-grid">
