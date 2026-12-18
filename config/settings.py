@@ -167,7 +167,7 @@ SITE_URL = os.environ.get('SITE_URL', 'https://omerozcnn.pythonanywhere.com')
 
 # --- YAPAY ZEKA (KAMPÜSAİ / GEMİNİ API) AYARLARI ---
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-2.5-flash')
 
 # --- GOOGLE ANALYTICS 4 (GA4) ---
 GA_MEASUREMENT_ID = os.environ.get('GA_MEASUREMENT_ID', 'G-4SKMCYRPY3')

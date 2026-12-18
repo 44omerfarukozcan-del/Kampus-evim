@@ -37,15 +37,15 @@ def _normalize_tr(metin):
     return metin.translate(tablo).lower().strip()
 
 
-def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=8):
+def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=15):
     """GEMINI_API_KEY tanımlıysa Google Gemini REST API'yi çağırır; başarısızsa None döner."""
     api_key = getattr(settings, 'GEMINI_API_KEY', '').strip()
     if not api_key:
         return None
 
-    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
+    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
     modeller = [birincil]
-    for yedek in ('gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'):
+    for yedek in ('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'):
         if yedek not in modeller:
             modeller.append(yedek)
 
