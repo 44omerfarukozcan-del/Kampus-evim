@@ -131,11 +131,11 @@ class YoneticiIslemKaydiAdmin(admin.ModelAdmin):
 
 @admin.register(ZiyaretGunlugu)
 class ZiyaretGunluguAdmin(admin.ModelAdmin):
-    list_display = ['tarih', 'kim_girdi', 'sayfa_basligi', 'sayfa', 'cihaz', 'tarayici', 'ip_ozet', 'yonlendiren']
-    list_filter = ['cihaz', 'tarayici', 'sayfa_basligi', 'tarih']
-    search_fields = ['kullanici__username', 'kullanici__email', 'sayfa', 'sayfa_basligi', 'ip_ozet', 'oturum_anahtari']
+    list_display = ['tarih', 'kim_girdi', 'konum_bilgisi', 'sayfa_basligi', 'sayfa', 'cihaz', 'tarayici', 'ip_ozet']
+    list_filter = ['ulke', 'sehir', 'cihaz', 'tarayici', 'sayfa_basligi', 'tarih']
+    search_fields = ['kullanici__username', 'kullanici__email', 'ulke', 'sehir', 'sayfa', 'sayfa_basligi', 'ip_ozet', 'oturum_anahtari']
     date_hierarchy = 'tarih'
-    readonly_fields = ['kullanici', 'oturum_anahtari', 'sayfa', 'sayfa_basligi', 'cihaz', 'tarayici', 'ip_ozet', 'yonlendiren', 'tarih']
+    readonly_fields = ['kullanici', 'oturum_anahtari', 'ulke', 'sehir', 'ulke_kodu', 'sayfa', 'sayfa_basligi', 'cihaz', 'tarayici', 'ip_ozet', 'yonlendiren', 'tarih']
 
     @admin.display(description="Ziyaretçi / Üye")
     def kim_girdi(self, obj):
@@ -144,6 +144,13 @@ class ZiyaretGunluguAdmin(admin.ModelAdmin):
             etiket = f"@{obj.kullanici.username}" + (f" ({ad})" if ad else "")
             return format_html('<span style="color:#0f5132;font-weight:700;">👤 {}</span>', etiket)
         return format_html('<span style="color:#64748b;">🌐 Misafir ({})</span>', (obj.oturum_anahtari or '')[:6])
+
+    @admin.display(description="Ülke / Şehir")
+    def konum_bilgisi(self, obj):
+        if obj.ulke or obj.sehir:
+            parcalar = [p for p in [obj.ulke, obj.sehir] if p]
+            return format_html('<span style="color:#1d4ed8;font-weight:600;">📍 {}</span>', ' / '.join(parcalar))
+        return format_html('<span style="color:#94a3b8;">—</span>')
 
     def has_add_permission(self, request):
         return False
@@ -157,10 +164,12 @@ class ZiyaretGunluguAdmin(admin.ModelAdmin):
         bugun_uye = bugun_qs.filter(kullanici__isnull=False).values('kullanici').distinct().count()
         genel_toplam = ZiyaretGunlugu.objects.count()
         populer = bugun_qs.values('sayfa_basligi').annotate(adet=Count('id')).order_by('-adet').first()
-        populer_metin = f" | En çok bakılan: {populer['sayfa_basligi']} ({populer['adet']})" if populer else ""
+        sehir = bugun_qs.exclude(sehir='').values('sehir').annotate(adet=Count('id')).order_by('-adet').first()
+        populer_metin = f" | En popüler bölüm: {populer['sayfa_basligi']} ({populer['adet']})" if populer else ""
+        sehir_metin = f" | En çok giren şehir: {sehir['sehir']} ({sehir['adet']})" if sehir else ""
         messages.info(
             request,
-            f"📊 Son 24 Saat: {bugun_toplam} sayfa görüntüleme • {bugun_tekil} tekil ziyaretçi • "
-            f"{bugun_uye} aktif üye{populer_metin} | Toplam kayıt: {genel_toplam}"
+            f"📊 Son 24 Saat: {bugun_toplam} görüntüleme • {bugun_tekil} tekil ziyaretçi • "
+            f"{bugun_uye} aktif üye{sehir_metin}{populer_metin} | Toplam log: {genel_toplam}"
         )
         return super().changelist_view(request, extra_context=extra_context)

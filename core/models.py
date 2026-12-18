@@ -55,6 +55,12 @@ class Kullanici(AbstractUser):
     yonetici_2fa_kod = models.CharField(max_length=6, blank=True, null=True)
     yonetici_2fa_son_tarih = models.DateTimeField(blank=True, null=True)
 
+    # Tek cihaz oturum kilidi (Single Active Session)
+    aktif_oturum_anahtari = models.CharField(
+        max_length=64, blank=True, default='',
+        verbose_name="Aktif Oturum Anahtarı"
+    )
+
     @property
     def okunmamis_mesaj_sayisi(self):
         if not hasattr(self, '_cache_okunmamis_mesaj_sayisi'):
@@ -550,6 +556,9 @@ class ZiyaretGunlugu(models.Model):
     sayfa_basligi = models.CharField(max_length=120, blank=True, verbose_name="Bölüm")
     cihaz = models.CharField(max_length=30, default='Masaüstü', verbose_name="Cihaz")
     tarayici = models.CharField(max_length=40, blank=True, verbose_name="Tarayıcı")
+    ulke = models.CharField(max_length=80, blank=True, default='', db_index=True, verbose_name="Ülke")
+    sehir = models.CharField(max_length=80, blank=True, default='', db_index=True, verbose_name="Şehir")
+    ulke_kodu = models.CharField(max_length=8, blank=True, default='', verbose_name="Ülke Kodu")
     ip_ozet = models.CharField(max_length=45, blank=True, verbose_name="IP (Maskeli)")
     yonlendiren = models.CharField(max_length=255, blank=True, verbose_name="Kaynak")
     tarih = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Ziyaret Zamanı")

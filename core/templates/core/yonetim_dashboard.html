@@ -32,6 +32,7 @@
     <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'kullanicilar' %}active{% else %}bg-white border{% endif %}" href="?sekme=kullanicilar">👥 Kullanıcılar</a></li>
     <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'ilanlar' %}active{% else %}bg-white border{% endif %}" href="?sekme=ilanlar">🏠 İlan Onay & Risk ({{ istatistikler.onay_bekleyen_ilan }})</a></li>
     <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'sikayet_itiraz' %}active{% else %}bg-white border{% endif %}" href="?sekme=sikayet_itiraz">🚨 Şikâyet ({{ istatistikler.sikayet_sayisi }}) & İtiraz ({{ istatistikler.itiraz_sayisi }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'ziyaretciler' %}active{% else %}bg-white border{% endif %}" href="?sekme=ziyaretciler">🌍 Ziyaretçi & Konum Logları ({{ ziyaret_ozet.toplam_24 }})</a></li>
     <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'gecmis' %}active{% else %}bg-white border{% endif %}" href="?sekme=gecmis">🧾 İşlem Geçmişi</a></li>
 </ul>
 
@@ -253,7 +254,115 @@
 </div>
 {% endif %}
 
-<!-- SEKME 6: YÖNETİCİ İŞLEM GEÇMİŞİ (AUDIT LOG) -->
+<!-- SEKME 6: ZİYARETÇİ & COĞRAFİ KONUM LOGLARI -->
+{% if aktif_sekme == 'ziyaretciler' %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Son 24 Saat Görüntüleme</small><div class="fs-3 fw-bold text-primary">{{ ziyaret_ozet.toplam_24 }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Son 24 Saat Tekil Ziyaretçi</small><div class="fs-3 fw-bold text-success">{{ ziyaret_ozet.tekil_24 }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Son 24 Saat Aktif Üye</small><div class="fs-3 fw-bold text-info">{{ ziyaret_ozet.uye_24 }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Toplam Kayıtlı Hareket</small><div class="fs-3 fw-bold text-dark">{{ ziyaret_ozet.genel_toplam }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="ke-card p-3 h-100">
+            <h6 class="fw-bold mb-3">🌍 Ülke Dağılımı</h6>
+            {% for u in ziyaret_ozet.ulkeler %}
+                <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+                    <span><strong>{{ u.ulke }}</strong>{% if u.ulke_kodu %} <span class="text-muted">({{ u.ulke_kodu }})</span>{% endif %}</span>
+                    <span class="badge bg-primary rounded-pill">{{ u.adet }}</span>
+                </div>
+            {% empty %}
+                <p class="text-muted small mb-0">Henüz ülke verisi oluşmadı.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="ke-card p-3 h-100">
+            <h6 class="fw-bold mb-3">📍 Şehir Dağılımı</h6>
+            {% for s in ziyaret_ozet.sehirler %}
+                <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+                    <span><strong>{{ s.sehir }}</strong>{% if s.ulke %} <span class="text-muted">• {{ s.ulke }}</span>{% endif %}</span>
+                    <span class="badge bg-success rounded-pill">{{ s.adet }}</span>
+                </div>
+            {% empty %}
+                <p class="text-muted small mb-0">Henüz şehir verisi oluşmadı.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="ke-card p-3 h-100">
+            <h6 class="fw-bold mb-3">📂 En Çok Gezilen Bölümler</h6>
+            {% for b in ziyaret_ozet.bolumler %}
+                <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+                    <span>{{ b.sayfa_basligi }}</span>
+                    <span class="badge bg-warning text-dark rounded-pill">{{ b.adet }}</span>
+                </div>
+            {% empty %}
+                <p class="text-muted small mb-0">Henüz sayfa verisi yok.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="ke-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">🛰️ Canlı Ziyaretçi Hareket Logları (Son 100)</h5>
+            <small class="text-muted">Kim hangi ülke/şehirden girdi ve hangi bölümleri gezdi (KVKK maskeli IP).</small>
+        </div>
+        <form method="GET" class="d-flex gap-2">
+            <input type="hidden" name="sekme" value="ziyaretciler">
+            <input type="text" name="zq" value="{{ ziyaret_arama }}" class="form-control form-control-sm" placeholder="Ülke, şehir, bölüm veya @üye ara...">
+            <button class="btn btn-primary btn-sm fw-bold">Filtrele</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle small">
+            <thead class="table-light">
+                <tr>
+                    <th>Zaman</th>
+                    <th>Ziyaretçi / Üye</th>
+                    <th>Ülke &amp; Şehir</th>
+                    <th>Gezilen Bölüm</th>
+                    <th>URL Yolu</th>
+                    <th>Cihaz &amp; Tarayıcı</th>
+                    <th>IP (Maskeli)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for z in ziyaret_kayitlari %}
+                    <tr>
+                        <td class="text-nowrap">{{ z.tarih|date:"d.m.Y H:i:s" }}</td>
+                        <td>
+                            {% if z.kullanici %}
+                                <span class="badge bg-success bg-opacity-10 text-success fw-bold">👤 @{{ z.kullanici.username }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary">🌐 Misafir ({{ z.oturum_anahtari|slice:":6" }})</span>
+                            {% endif %}
+                        </td>
+                        <td class="fw-semibold text-primary">
+                            {% if z.ulke or z.sehir %}
+                                📍 {{ z.ulke|default:"—" }}{% if z.sehir %} / {{ z.sehir }}{% endif %}
+                            {% else %}
+                                <span class="text-muted">Çözümleniyor…</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-primary bg-opacity-10 text-primary">{{ z.sayfa_basligi|default:"—" }}</span></td>
+                        <td><code class="small">{{ z.sayfa|truncatechars:42 }}</code></td>
+                        <td>{{ z.cihaz }} • {{ z.tarayici|default:"—" }}</td>
+                        <td><code>{{ z.ip_ozet|default:"—" }}</code></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">Henüz ziyaret logu bulunmuyor.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SEKME 7: YÖNETİCİ İŞLEM GEÇMİŞİ (AUDIT LOG) -->
 {% if aktif_sekme == 'gecmis' %}
 <div class="ke-card p-4">
     <h5 class="fw-bold mb-3">🧾 Yönetici İşlem Geçmişi (Audit Log)</h5>

@@ -660,3 +660,53 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertIn('293. Sokak Gizli Apartmani', html_uye)
         self.assertIn(f'@{self.sahip.username}', html_uye)
         self.assertIn('Yol Tarifi Al', html_uye)
+
+    def test_tek_cihaz_oturum_kilidi_eski_cihazi_duser(self):
+        from django.test import Client
+        cihaz1 = Client()
+        cihaz2 = Client()
+
+        # 1. Cihaz giriş yapar ve /profil/ açılır
+        self.assertTrue(cihaz1.login(username=self.ogrenci.username, password='TestPassword123!'))
+        self.assertEqual(cihaz1.get(reverse('profil')).status_code, 200)
+
+        # 2. Cihaz aynı hesaba giriş yapar -> 1. cihazın oturumu anında kapatılır
+        self.assertTrue(cihaz2.login(username=self.ogrenci.username, password='TestPassword123!'))
+        self.assertEqual(cihaz2.get(reverse('profil')).status_code, 200)
+
+        # 1. Cihaz artık /profil/ sayfasına giremez (/giris/'e yönlendirilir)
+        r_eski = cihaz1.get(reverse('profil'))
+        self.assertEqual(r_eski.status_code, 302)
+        self.assertIn('/giris/', r_eski['Location'])
+
+    def test_ziyaret_gunlugu_ulke_sehir_ve_yonetim_sekmesi(self):
+        from .models import ZiyaretGunlugu
+        ZiyaretGunlugu.objects.create(
+            kullanici=self.ogrenci,
+            oturum_anahtari='testoturum1234',
+            sayfa='/ilanlar/',
+            sayfa_basligi='İlanlar & Harita',
+            cihaz='Android',
+            tarayici='Chrome',
+            ulke='Türkiye',
+            sehir='Samsun',
+            ulke_kodu='TR',
+            ip_ozet='89.252.153.***',
+        )
+        admin_user = Kullanici.objects.create_user(
+            username='log_yonetici', email='logadmin@samsun.edu.tr', password='AdminPassword123!',
+            is_staff=True, is_superuser=True, yonetici_rolu='SUPER', eposta_dogrulandi=True,
+        )
+        self.client.force_login(admin_user)
+        # 2FA oturumunu işaretle
+        s = self.client.session
+        s['ke_admin_2fa_ok'] = admin_user.id
+        s.save()
+
+        r = self.client.get(reverse('yonetim_dashboard') + '?sekme=ziyaretciler')
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode('utf-8')
+        self.assertIn('Türkiye', html)
+        self.assertIn('Samsun', html)
+        self.assertIn('İlanlar &amp; Harita', html)
+        self.assertIn(f'@{self.ogrenci.username}', html)

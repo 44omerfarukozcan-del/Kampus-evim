@@ -1,6 +1,15 @@
 import hashlib
+import ipaddress
+import json
+import threading
 import time
+import urllib.request
 from urllib.parse import urlparse
+
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.sessions.models import Session
+from django.core.cache import cache
 
 from .models import ZiyaretGunlugu
 
@@ -12,7 +21,8 @@ HARIC_ONEKLER = (
     '/manifest.json',
     '/sw.js',
     '/robots.txt',
-    '/api/',
+    '/api/ai/',
+    '/api/v1/',
     '/ai/',
     '/mesaj-kontrol/',
 )
@@ -30,7 +40,7 @@ def _istemci_ip_al(request):
     if xff:
         ip = xff.split(',')[0].strip()
     else:
-        ip = request.META.get('REMOTE_ADDR', '').strip()
+        ip = (request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR') or '').strip()
     return ip
 
 
@@ -46,6 +56,101 @@ def _ip_maskele(ip):
         parcalar = ip.split(':')
         return ':'.join(parcalar[:3]) + ':***'
     return '***'
+
+
+def _ozel_ip_mi(ip):
+    if not ip:
+        return True
+    try:
+        addr = ipaddress.ip_address(ip)
+        return addr.is_private or addr.is_loopback or addr.is_reserved or addr.is_link_local
+    except ValueError:
+        return True
+
+
+def _ip_konum_sorgula(ip):
+    """Gerçek genel IP adresinden ülke/şehir bilgisini 24 saat önbellekli olarak çözer."""
+    if _ozel_ip_mi(ip):
+        return 'Yerel Ağ', 'Yerel', 'LO'
+
+    cache_key = f'ke_geo_ip_{ip}'
+    onbellek = cache.get(cache_key)
+    if onbellek:
+        return onbellek
+
+    sonuc = ('Bilinmiyor', 'Bilinmiyor', '')
+    # 1) ip-api.com (Türkçe ülke/şehir desteği, hızlı)
+    try:
+        req = urllib.request.Request(
+            f"http://ip-api.com/json/{ip}?fields=status,country,countryCode,regionName,city&lang=tr",
+            headers={'User-Agent': 'KampusEvim-GeoLog/1.0'},
+        )
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            veri = json.loads(resp.read().decode('utf-8', errors='ignore'))
+            if veri.get('status') == 'success':
+                ulke = (veri.get('country') or 'Bilinmiyor')[:80]
+                sehir = (veri.get('city') or veri.get('regionName') or 'Bilinmiyor')[:80]
+                kod = (veri.get('countryCode') or '')[:8]
+                sonuc = (ulke, sehir, kod)
+                cache.set(cache_key, sonuc, 60 * 60 * 24)
+                return sonuc
+    except Exception:
+        pass
+
+    # 2) Yedek: ipwho.is (HTTPS)
+    try:
+        req = urllib.request.Request(
+            f"https://ipwho.is/{ip}",
+            headers={'User-Agent': 'KampusEvim-GeoLog/1.0'},
+        )
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            veri = json.loads(resp.read().decode('utf-8', errors='ignore'))
+            if veri.get('success'):
+                ulke = (veri.get('country') or 'Bilinmiyor')[:80]
+                sehir = (veri.get('city') or veri.get('region') or 'Bilinmiyor')[:80]
+                kod = (veri.get('country_code') or '')[:8]
+                sonuc = (ulke, sehir, kod)
+                cache.set(cache_key, sonuc, 60 * 60 * 24)
+                return sonuc
+    except Exception:
+        pass
+
+    cache.set(cache_key, sonuc, 60 * 15)
+    return sonuc
+
+
+def _arka_planda_konum_guncelle(kayit_id, ham_ip):
+    """Sayfa hızını 0 ms etkilemeden ziyaret kaydına ülke/şehir bilgisini yazar."""
+    try:
+        ulke, sehir, kod = _ip_konum_sorgula(ham_ip)
+        ZiyaretGunlugu.objects.filter(id=kayit_id).update(
+            ulke=ulke,
+            sehir=sehir,
+            ulke_kodu=kod,
+        )
+    except Exception:
+        pass
+
+
+def tek_cihaz_oturum_kaydet(sender, request, user, **kwargs):
+    """
+    user_logged_in sinyali: Bir hesaba yeni bir cihazdan giriş yapıldığında
+    önceki cihazdaki aktif Django oturumunu veritabanından anında siler.
+    """
+    try:
+        if not request or not user:
+            return
+        if not request.session.session_key:
+            request.session.save()
+        yeni_key = request.session.session_key or ''
+        eski_key = getattr(user, 'aktif_oturum_anahtari', '') or ''
+        if eski_key and yeni_key and eski_key != yeni_key:
+            Session.objects.filter(session_key=eski_key).delete()
+        if yeni_key and eski_key != yeni_key:
+            user.__class__.objects.filter(pk=user.pk).update(aktif_oturum_anahtari=yeni_key)
+            user.aktif_oturum_anahtari = yeni_key
+    except Exception:
+        pass
 
 
 def _cihaz_ve_tarayici(ua):
@@ -88,18 +193,28 @@ def _sayfa_etiketi(path):
         return f"İlan Detayı #{parca[-1]}" if len(parca) >= 2 else 'İlan Detayı'
     if path.startswith('/ilan-ekle'):
         return 'İlan Ver'
+    if path.startswith('/ilan-duzenle'):
+        return 'İlan Düzenle'
     if path.startswith('/kayit'):
         return 'Kayıt Ol'
     if path.startswith('/giris'):
         return 'Giriş Yap'
     if path.startswith('/profil'):
         return 'Profil'
+    if path.startswith('/basvuru-durumu'):
+        return 'Başvuru Durumu'
     if path.startswith('/favoriler'):
         return 'Favoriler'
     if path.startswith('/mesaj') or path.startswith('/sohbet'):
         return 'Mesajlar & Sohbet'
+    if path.startswith('/ogrenci-belgesi'):
+        return 'Öğrenci Belgesi Yükleme'
     if path.startswith('/belge'):
         return 'Adli Sicil Yükleme'
+    if path.startswith('/yonetim'):
+        return 'Yönetim Paneli'
+    if path.startswith('/api/docs'):
+        return 'REST API Dokümantasyon'
     if path.startswith('/gizlilik'):
         return 'KVKK & Gizlilik'
     return path[:60]
@@ -107,16 +222,32 @@ def _sayfa_etiketi(path):
 
 class ZiyaretTakipMiddleware:
     """
-    Hafif ve KVKK dostu ziyaretçi / üye aktivite günlüğü middleware'i.
-    Sadece 200 dönen HTML sayfa isteklerini kaydeder; aynı sayfada 60 sn tekrarını engeller.
+    1) Tek cihaz oturum kilidi kontrolü (başka cihazdan giriş yapıldıysa eski oturumu kapatır).
+    2) Hafif, KVKK dostu ve coğrafi konumlu (Ülke / Şehir / Bölüm) ziyaretçi günlüğü.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
+        # 1) Tek Cihaz Oturum Kilidi Kontrolü
+        try:
+            user = getattr(request, 'user', None)
+            if user and user.is_authenticated:
+                aktif_key = getattr(user, 'aktif_oturum_anahtari', '') or ''
+                mevcut_key = request.session.session_key or ''
+                if aktif_key and mevcut_key and aktif_key != mevcut_key:
+                    logout(request)
+                    messages.warning(
+                        request,
+                        "🔒 Hesabınıza başka bir cihazdan giriş yapıldığı için bu oturum güvenlik amacıyla kapatıldı."
+                    )
+        except Exception:
+            pass
+
         response = self.get_response(request)
 
+        # 2) Ziyaretçi & Ülke/Şehir/Bölüm Günlüğü
         try:
             if request.method != 'GET' or response.status_code != 200:
                 return response
@@ -145,7 +276,6 @@ class ZiyaretTakipMiddleware:
                 return response
 
             son_kayitlar[path] = simdi
-            # Oturumu şişirmemek için son 25 sayfayı tut
             if len(son_kayitlar) > 25:
                 son_kayitlar = dict(list(son_kayitlar.items())[-25:])
             request.session['_ke_son_ziyaretler'] = son_kayitlar
@@ -169,18 +299,37 @@ class ZiyaretTakipMiddleware:
 
             kullanici = request.user if getattr(request, 'user', None) and request.user.is_authenticated else None
 
-            ZiyaretGunlugu.objects.create(
+            # Önbellekte veya yerel IP ise anında yaz; değilse arka planda çöz (0 ms gecikme!)
+            onbellek_konum = None
+            if _ozel_ip_mi(ham_ip):
+                onbellek_konum = ('Yerel Ağ', 'Yerel', 'LO')
+            else:
+                onbellek_konum = cache.get(f'ke_geo_ip_{ham_ip}')
+
+            ulke, sehir, kod = onbellek_konum if onbellek_konum else ('', '', '')
+
+            kayit = ZiyaretGunlugu.objects.create(
                 kullanici=kullanici,
                 oturum_anahtari=oturum_kodu,
                 sayfa=path[:255],
                 sayfa_basligi=_sayfa_etiketi(path),
                 cihaz=cihaz,
                 tarayici=tarayici,
+                ulke=ulke,
+                sehir=sehir,
+                ulke_kodu=kod,
                 ip_ozet=ip_ozet,
                 yonlendiren=yonlendiren,
             )
+
+            if not onbellek_konum and ham_ip:
+                t = threading.Thread(
+                    target=_arka_planda_konum_guncelle,
+                    args=(kayit.id, ham_ip),
+                    daemon=True,
+                )
+                t.start()
         except Exception:
-            # Ziyaret günlüğü hatası hiçbir zaman siteyi kesintiye uğratmamalı
             pass
 
         return response

@@ -88,8 +88,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'core.middleware.ZiyaretTakipMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'core.middleware.ZiyaretTakipMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 

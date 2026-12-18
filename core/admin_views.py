@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from .emails import basvuru_durumu_maili_gonder, sicil_onay_maili_gonder
 from .models import (
     Ilan, Itiraz, Kullanici, OgrenciBelgesi, SicilBelgesi,
-    Sikayet, YoneticiIslemKaydi
+    Sikayet, YoneticiIslemKaydi, ZiyaretGunlugu
 )
 from .security import yonetici_islem_logla, yonetici_yetkili_mi
 from .verification import hesap_durumu_guncelle
@@ -130,9 +130,47 @@ def yonetim_dashboard(request):
     # Yönetici İşlem Geçmişi (Audit Log)
     islem_gecmisi = YoneticiIslemKaydi.objects.select_related('yonetici').order_by('-tarih')[:80]
 
+    # Ziyaretçi & Coğrafi Konum Logları (Ülke / Şehir / Gezilen Bölümler)
+    son_24 = timezone.now() - timedelta(hours=24)
+    ziyaret_qs = ZiyaretGunlugu.objects.select_related('kullanici').order_by('-tarih')
+    ziyaret_arama = (request.GET.get('zq') or '').strip()
+    if ziyaret_arama:
+        ziyaret_qs = ziyaret_qs.filter(
+            Q(ulke__icontains=ziyaret_arama) |
+            Q(sehir__icontains=ziyaret_arama) |
+            Q(sayfa_basligi__icontains=ziyaret_arama) |
+            Q(sayfa__icontains=ziyaret_arama) |
+            Q(kullanici__username__icontains=ziyaret_arama) |
+            Q(ip_ozet__icontains=ziyaret_arama)
+        )
+    ziyaret_kayitlari = ziyaret_qs[:100]
+    ziyaret_24 = ZiyaretGunlugu.objects.filter(tarih__gte=son_24)
+    ziyaret_ozet = {
+        'toplam_24': ziyaret_24.count(),
+        'tekil_24': ziyaret_24.values('oturum_anahtari').distinct().count(),
+        'uye_24': ziyaret_24.filter(kullanici__isnull=False).values('kullanici').distinct().count(),
+        'genel_toplam': ZiyaretGunlugu.objects.count(),
+        'ulkeler': list(
+            ZiyaretGunlugu.objects.exclude(ulke='')
+            .values('ulke', 'ulke_kodu').annotate(adet=Count('id')).order_by('-adet')[:10]
+        ),
+        'sehirler': list(
+            ZiyaretGunlugu.objects.exclude(sehir='')
+            .values('sehir', 'ulke').annotate(adet=Count('id')).order_by('-adet')[:10]
+        ),
+        'bolumler': list(
+            ZiyaretGunlugu.objects.exclude(sayfa_basligi='')
+            .values('sayfa_basligi').annotate(adet=Count('id')).order_by('-adet')[:10]
+        ),
+        'cihazlar': list(
+            ZiyaretGunlugu.objects.values('cihaz').annotate(adet=Count('id')).order_by('-adet')[:6]
+        ),
+    }
+
     return render(request, 'core/yonetim_dashboard.html', {
         'aktif_sekme': aktif_sekme,
         'arama': arama,
+        'ziyaret_arama': ziyaret_arama,
         'durum_filtre': durum_filtre,
         'istatistikler': istatistikler,
         'ogrenci_belgeleri': ogrenci_belgeleri,
@@ -143,6 +181,8 @@ def yonetim_dashboard(request):
         'sikayetler': sikayetler,
         'itirazlar': itirazlar,
         'islem_gecmisi': islem_gecmisi,
+        'ziyaret_kayitlari': ziyaret_kayitlari,
+        'ziyaret_ozet': ziyaret_ozet,
         'hesap_durumlari': Kullanici.HESAP_DURUMLARI,
         'yonetici_rolleri': Kullanici.YONETICI_ROLLERI,
     })
