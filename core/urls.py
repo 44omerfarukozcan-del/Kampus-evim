@@ -1,6 +1,6 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from . import views, admin_views
+from . import views, admin_views, api_views
 
 urlpatterns = [
     path('gizlilik-politikasi/', views.gizlilik_politikasi, name='gizlilik_politikasi'),
@@ -46,6 +46,15 @@ urlpatterns = [
     # ---- PWA (iPHONE & ANDROID UYGULAMA KURULUMU) ----
     path('manifest.json', views.pwa_manifest, name='pwa_manifest'),
     path('sw.js', views.pwa_service_worker, name='pwa_sw'),
+
+    # ---- GENEL REST API v1, GEOJSON & ETKİLEŞİMLİ DOKÜMANTASYON ----
+    path('api/docs/', api_views.api_dokumantasyon, name='api_docs'),
+    path('api/v1/openapi.json', api_views.api_openapi_schema, name='api_openapi_schema'),
+    path('api/v1/health/', api_views.api_health, name='api_health'),
+    path('api/v1/ilanlar/', api_views.api_ilanlar_listesi, name='api_ilanlar_listesi'),
+    path('api/v1/ilanlar/<int:id>/', api_views.api_ilan_detay, name='api_ilan_detay'),
+    path('api/v1/harita/', api_views.api_harita_geojson, name='api_harita_geojson'),
+    path('api/v1/istatistikler/', api_views.api_istatistikler, name='api_istatistikler'),
 
     # ---- YAPAY ZEKA (KAMPÜSAİ) API UÇLARI ----
     path('api/ai/sohbet/', views.ai_sohbet_api, name='ai_sohbet_api'),

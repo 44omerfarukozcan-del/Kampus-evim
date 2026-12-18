@@ -589,3 +589,41 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         yeni = Kullanici.objects.get(username='belgeli_uye')
         self.assertTrue(OgrenciBelgesi.objects.filter(kullanici=yeni, onay_durumu=True).exists())
         self.assertTrue(SicilBelgesi.objects.filter(kullanici=yeni, onay_durumu=True).exists())
+
+    def test_rest_api_v1_geojson_openapi_ve_dokumantasyon(self):
+        # 1) Health & DHCP dinamik ag bilgisi
+        r_health = self.client.get(reverse('api_health'))
+        self.assertEqual(r_health.status_code, 200)
+        hdata = r_health.json()
+        self.assertEqual(hdata['durum'], 'ok')
+        self.assertTrue(hdata['ag_yapisi']['dinamik_host_destegi'])
+
+        # 2) İlan listesi & filtreleme
+        r_list = self.client.get(reverse('api_ilanlar_listesi') + '?ilce=Atakum&max_fiyat=9000')
+        self.assertEqual(r_list.status_code, 200)
+        ldata = r_list.json()
+        self.assertTrue(ldata['ok'])
+        self.assertEqual(ldata['toplam'], 1)
+        self.assertEqual(ldata['sonuclar'][0]['id'], self.ilan.id)
+        # Kişisel e-posta / telefon sızdırılmamalı
+        self.assertNotIn('email', ldata['sonuclar'][0]['sahip'])
+
+        # 3) Tek ilan detayı
+        r_det = self.client.get(reverse('api_ilan_detay', args=[self.ilan.id]))
+        self.assertEqual(r_det.status_code, 200)
+        self.assertEqual(r_det.json()['ilan']['baslik'], self.ilan.baslik)
+
+        # 4) GeoJSON harita akışı
+        r_geo = self.client.get(reverse('api_harita_geojson'))
+        self.assertEqual(r_geo.status_code, 200)
+        self.assertEqual(r_geo.json()['type'], 'FeatureCollection')
+        self.assertEqual(r_geo.json()['toplam_pin'], 1)
+
+        # 5) Canlı istatistikler & OpenAPI 3.0 & Docs sayfası
+        self.assertEqual(self.client.get(reverse('api_istatistikler')).status_code, 200)
+        r_oa = self.client.get(reverse('api_openapi_schema'))
+        self.assertEqual(r_oa.status_code, 200)
+        self.assertEqual(r_oa.json()['openapi'], '3.0.3')
+        r_docs = self.client.get(reverse('api_docs'))
+        self.assertEqual(r_docs.status_code, 200)
+        self.assertIn('/api/v1/ilanlar/', r_docs.content.decode('utf-8'))

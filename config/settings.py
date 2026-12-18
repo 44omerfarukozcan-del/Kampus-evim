@@ -1,4 +1,5 @@
 import os
+import socket
 from pathlib import Path
 
 # BASE_DIR
@@ -16,9 +17,31 @@ if _env_dosyasi.exists():
 # GÜVENLİK ANAHTARI (.env'den okunur)
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-kampusevim-yerel-gelistirme-anahtari')
 
-# CANLIYA ALMA & GÜVENLİK AYARLARI
+# CANLIYA ALMA & GÜVENLİK AYARLARI (DHCP / Dinamik Ağ Uyumlu — Sabit IP Bağımlılığı Yok)
 DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
+
+
+def _dinamik_yerel_ipler():
+    """DHCP ile sunucuya atanan yerel ağ IP'lerini otomatik tespit eder (sabit IP gerektirmez)."""
+    ipler = []
+    try:
+        hostname = socket.gethostname()
+        ipler.append(hostname)
+        for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and ip not in ipler:
+                ipler.append(ip)
+    except Exception:
+        pass
+    return ipler
+
+
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', 'omerozcnn.pythonanywhere.com,localhost,127.0.0.1,testserver').split(',') if h.strip()]
+for _dinamik_host in _dinamik_yerel_ipler():
+    if _dinamik_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_dinamik_host)
+if os.environ.get('DHCP_DYNAMIC_HOST', '0').lower() in ('1', 'true', 'yes') and '*' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('*')
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SESSION_COOKIE_HTTPONLY = True

@@ -1,0 +1,126 @@
+{% extends 'core/base.html' %}
+{% block title %}REST API v1 Dokümantasyonu - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 1020px;">
+    <div class="p-4 p-md-5 rounded-4 text-white shadow-sm mb-4" style="background: linear-gradient(135deg, #0b1c44 0%, #163780 60%, #1d4ed8 100%);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill mb-2">⚡ REST API v1 • OpenAPI 3.0 • GeoJSON</span>
+                <h2 class="fw-bold mb-1">KampüsEvim Geliştirici API Merkezi</h2>
+                <p class="mb-0 small" style="color: rgba(255,255,255,0.86);">
+                    Mobil uygulamalar, harita servisleri ve dış sistemler için standart JSON uçları. Tüm adresler dinamik (DHCP/bulut uyumlu) çalışır; kişisel ve özel nitelikli veriler asla paylaşılmaz.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'api_openapi_schema' %}" target="_blank" class="btn ke-btn-gold btn-sm fw-bold px-3 py-2">
+                    <i class="bi bi-filetype-json me-1"></i>OpenAPI 3.0 JSON
+                </a>
+                <a href="{% url 'ana_sayfa' %}" class="btn btn-outline-light btn-sm rounded-3 px-3 py-2">Ana Sayfa</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="ke-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-success">GET</span>
+                    <button type="button" class="btn btn-sm btn-primary fw-bold rounded-3 js-api-test" data-url="{% url 'api_health' %}">▶ Canlı Dene</button>
+                </div>
+                <code class="fw-bold text-dark">/api/v1/health/</code>
+                <p class="small text-muted mb-0 mt-1">Sunucu, veritabanı ve dinamik ağ (DHCP uyumlu) sağlık kontrolü.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ke-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-success">GET</span>
+                    <button type="button" class="btn btn-sm btn-primary fw-bold rounded-3 js-api-test" data-url="{% url 'api_istatistikler' %}">▶ Canlı Dene</button>
+                </div>
+                <code class="fw-bold text-dark">/api/v1/istatistikler/</code>
+                <p class="small text-muted mb-0 mt-1">Canlı öğrenci, belge onayı ve ilçe bazlı ortalama kira istatistikleri.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ke-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-success">GET</span>
+                    <button type="button" class="btn btn-sm btn-primary fw-bold rounded-3 js-api-test" data-url="{% url 'api_ilanlar_listesi' %}?ilce=Atakum&limit=5">▶ Canlı Dene</button>
+                </div>
+                <code class="fw-bold text-dark">/api/v1/ilanlar/?ilce=Atakum&amp;max_fiyat=8000</code>
+                <p class="small text-muted mb-0 mt-1">Filtrelenebilir ve sayfalanabilir yayındaki öğrenci ilanları listesi.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ke-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-success">GET</span>
+                    <button type="button" class="btn btn-sm btn-primary fw-bold rounded-3 js-api-test" data-url="{% url 'api_ilan_detay' ornek_ilan_id %}">▶ Canlı Dene</button>
+                </div>
+                <code class="fw-bold text-dark">/api/v1/ilanlar/{{ ornek_ilan_id }}/</code>
+                <p class="small text-muted mb-0 mt-1">Tek ilanın galeri, tam konum, depozito, aidat, güven skoru ve soru-cevap detayları.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ke-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-success">GET</span>
+                    <button type="button" class="btn btn-sm btn-primary fw-bold rounded-3 js-api-test" data-url="{% url 'api_harita_geojson' %}">▶ Canlı Dene</button>
+                </div>
+                <code class="fw-bold text-dark">/api/v1/harita/</code>
+                <p class="small text-muted mb-0 mt-1">RFC 7946 standart <strong>GeoJSON</strong> formatında Samsun harita pin akışı.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ke-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-warning text-dark">POST • AI</span>
+                    <span class="badge bg-light text-muted border">Oturum / CSRF</span>
+                </div>
+                <code class="fw-bold text-dark">/api/ai/sohbet/ &bull; /api/ai/konum-bul/</code>
+                <p class="small text-muted mb-0 mt-1">Google Gemini destekli akıllı ev arama, ilan metni yazıcı ve Samsun sokak/site çözümleyici.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANLI JSON ÇIKTI KONSOLU -->
+    <div class="ke-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-terminal-fill text-primary me-1"></i>Canlı API Yanıt Konsolu</h6>
+            <span id="apiDurumEtiket" class="badge bg-secondary">Bir uç noktada "▶ Canlı Dene" butonuna tıklayın</span>
+        </div>
+        <pre id="apiCiktiKutusu" class="p-3 rounded-3 mb-0 small" style="background: #0b1736; color: #e2e8f0; max-height: 440px; overflow: auto;">{
+  "bilgi": "Yukarıdaki herhangi bir REST API ucunda 'Canlı Dene' butonuna basarak gerçek JSON yanıtını anında görebilirsiniz."
+}</pre>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const kutu = document.getElementById('apiCiktiKutusu');
+    const durum = document.getElementById('apiDurumEtiket');
+    document.querySelectorAll('.js-api-test').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const url = this.dataset.url;
+            durum.className = 'badge bg-warning text-dark';
+            durum.textContent = 'İstek gönderiliyor: GET ' + url;
+            kutu.textContent = 'Yükleniyor...';
+            const t0 = performance.now();
+            try {
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const ms = Math.round(performance.now() - t0);
+                const data = await res.json();
+                durum.className = res.ok ? 'badge bg-success' : 'badge bg-danger';
+                durum.textContent = `HTTP ${res.status} • ${ms} ms • GET ${url}`;
+                kutu.textContent = JSON.stringify(data, null, 2);
+            } catch (err) {
+                durum.className = 'badge bg-danger';
+                durum.textContent = 'Bağlantı Hatası';
+                kutu.textContent = String(err);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
