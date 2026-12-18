@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
-from .ai_engine import _gemini_cagir, _normalize_tr
+from .ai_engine import _gemini_cagir, _gemini_pdf_oku, _normalize_tr
 
 logger = logging.getLogger(__name__)
 
@@ -192,18 +192,22 @@ def pdf_metin_cikar(dosya_yolu_veya_bayt):
 
 
 def _barkod_bul(metin):
-    """e-Devlet belge barkod/doğrulama kodunu metinden yakalar."""
+    """e-Devlet belge barkod/doğrulama kodunu metinden yakalar (PDF tarih damgalarını eler)."""
     if not metin:
         return ''
     desenler = [
+        r'\b(YOK[A-Z0-9]{8,24})\b',
         r'(?:barkod|doğrulama\s*kodu|belge\s*no)[^A-Z0-9]{0,12}([A-Z0-9\-]{8,32})',
-        r'\b([A-Z]{2,5}[0-9]{6,20}[A-Z0-9]*)\b',
-        r'\b([0-9A-F]{12,24})\b',
+        r'\b([A-Z]{2,8}[0-9][A-Z0-9]{5,20})\b',
     ]
     for d in desenler:
-        m = re.search(d, metin, flags=re.I)
-        if m:
-            return m.group(1).strip().upper()
+        for m in re.finditer(d, metin, flags=re.I):
+            aday = m.group(1).strip().upper()
+            # PDF oluşturma zaman damgasını (20261218113053 gibi saf rakam) barkod sanma
+            if re.fullmatch(r'20\d{10,16}', aday) or aday.isdigit():
+                continue
+            if any(c.isalpha() for c in aday) and any(c.isdigit() for c in aday):
+                return aday
     return ''
 
 
@@ -225,7 +229,7 @@ def _tarih_bul(metin):
 
 
 def _ad_soyad_eslesir_mi(kullanici, metin, cikarilan_ad=''):
-    """Kullanıcının ad ve soyadının belge metninde geçip geçmediğini Türkçe/ASCII toleranslı kontrol eder."""
+    """Kullanıcının ad ve soyadının belge metninde geçip geçmediğini Türkçe/ASCII ve çift isim toleranslı kontrol eder."""
     def _sade(s):
         s = _normalize_tr(s)
         return s.translate(str.maketrans('ışğüöç', 'isguoc'))
@@ -235,14 +239,18 @@ def _ad_soyad_eslesir_mi(kullanici, metin, cikarilan_ad=''):
     if not ad or not soyad:
         return False
     hedef = _sade(f"{cikarilan_ad} {metin}")
-    return (ad in hedef) and (soyad in hedef)
+    ad_parcalari = [p for p in ad.split() if len(p) >= 2]
+    soyad_parcalari = [p for p in soyad.split() if len(p) >= 2]
+    if not ad_parcalari or not soyad_parcalari:
+        return False
+    return all(p in hedef for p in ad_parcalari) and all(p in hedef for p in soyad_parcalari)
 
 
 # ==============================================================================
 # 3. ÖĞRENCİ BELGESİ & ADLİ SİCİL YAPAY ZEKÂ (AI) + PDF OTOMATİK ONAY MOTORU
 # ==============================================================================
 def ogrenci_belgesi_analiz_et(belge_obj, ham_bayt, request=None):
-    """Öğrenci belgesini PDF metin + Gemini AI ile okuyup aktif öğrencilik doğrulandığında otomatik onaylar."""
+    """Öğrenci belgesini PDF metin + Gemini Native PDF AI ile okuyup aktif öğrencilik doğrulandığında otomatik onaylar."""
     metin = pdf_metin_cikar(ham_bayt)
     norm = _normalize_tr(metin)
     sade = norm.translate(str.maketrans('ışğüöç', 'isguoc'))
@@ -263,40 +271,64 @@ def ogrenci_belgesi_analiz_et(belge_obj, ham_bayt, request=None):
     elif any(k in sade for k in ('pasif', 'mezun', 'kayit silinmis')):
         ogr_durumu = 'Pasif / Mezun'
 
-    if metin and getattr(settings, 'GEMINI_API_KEY', '').strip():
-        ai_yanit = _gemini_cagir(
-            "Sen KampüsEvim öğrenci belgesi doğrulama yapay zekâsısın. Verilen PDF metninden sadece geçerli JSON döndür: "
-            '{"ad_soyad":"","universite":"","ogrencilik_durumu":"Aktif Öğrenci veya Pasif","barkod_no":"","belge_tarihi":"YYYY-MM-DD","onayla":true,"not":""}',
-            f"Hesap sahibi: {kullanici.get_full_name()}\nBelge metni:\n{metin[:3500]}",
-            timeout=7,
+    if getattr(settings, 'GEMINI_API_KEY', '').strip():
+        sistem_prompt = (
+            "Sen KampüsEvim öğrenci belgesi doğrulama yapay zekâsısın. Verilen e-Devlet/YÖK öğrenci belgesini dikkatlice oku "
+            "ve YALNIZCA geçerli JSON döndür: "
+            '{"ad_soyad":"Belgedeki Ad Soyad","universite":"Üniversite Adı","ogrencilik_durumu":"Aktif Öğrenci veya Pasif","barkod_no":"YOK...","belge_tarihi":"YYYY-MM-DD","onayla":true,"not":""}'
         )
+        ai_yanit = None
+        # Gerçek e-Devlet PDF'lerini (CIDFont/gömülü font sorununu sıfırlamak için) doğrudan Gemini PDF okuyucuya gönder
+        if ham_bayt and len(ham_bayt) >= 500:
+            ai_yanit = _gemini_pdf_oku(
+                sistem_prompt,
+                f"Hesap sahibi: {kullanici.get_full_name() or kullanici.username}\nBu PDF öğrenci belgesini okuyup JSON döndür.",
+                ham_bayt,
+                timeout=18,
+            )
+        if not ai_yanit and metin:
+            ai_yanit = _gemini_cagir(
+                sistem_prompt,
+                f"Hesap sahibi: {kullanici.get_full_name() or kullanici.username}\nBelge metni:\n{metin[:3500]}",
+                timeout=8,
+            )
         if ai_yanit:
             m = re.search(r'\{.*\}', ai_yanit, flags=re.S)
             if m:
                 try:
                     j = json.loads(m.group(0))
                     cikarilan_ad = (j.get('ad_soyad') or '')[:115]
-                    universite = universite or (j.get('universite') or '')[:140]
+                    if j.get('universite'):
+                        universite = j['universite'][:140]
                     if j.get('ogrencilik_durumu'):
                         ogr_durumu = j['ogrencilik_durumu'][:55]
-                    barkod = barkod or (j.get('barkod_no') or '')[:60]
+                    if j.get('barkod_no') and not str(j['barkod_no']).strip().isdigit():
+                        barkod = str(j['barkod_no']).strip().upper()[:60]
                     ai_onay_onerisi = bool(j.get('onayla') is True)
-                    if not tarih and j.get('belge_tarihi'):
+                    if j.get('belge_tarihi'):
                         try:
-                            tarih = datetime.strptime(j['belge_tarihi'][:10], '%Y-%m-%d').date()
+                            tarih = datetime.strptime(str(j['belge_tarihi'])[:10], '%Y-%m-%d').date()
                         except ValueError:
                             pass
                 except Exception:
                     pass
 
     ad_eslesti = _ad_soyad_eslesir_mi(kullanici, metin, cikarilan_ad)
+    hesap_adi_eksik = not (kullanici.first_name.strip() and kullanici.last_name.strip())
     tarih_uygun = (tarih is None) or ((date.today() - tarih).days <= 120 and (date.today() - tarih).days >= -2)
     aktif_mi = ('aktif' in _normalize_tr(ogr_durumu))
 
     otomatik_onay = bool(aktif_mi and ad_eslesti and tarih_uygun) or bool(ai_onay_onerisi and ad_eslesti and aktif_mi)
 
+    if ad_eslesti:
+        ad_durum_notu = f"Eşleşti ({cikarilan_ad or kullanici.get_full_name()})"
+    elif hesap_adi_eksik:
+        ad_durum_notu = f"Hesabınızda Ad/Soyad boş! (Belgedeki: {cikarilan_ad or 'Okunamadı'} — Yönetim/Profilden Ad-Soyad ekleyin)"
+    else:
+        ad_durum_notu = f"Doğrulanamadı (Hesap: {kullanici.get_full_name()} / Belge: {cikarilan_ad or 'Okunamadı'})"
+
     notlar = [
-        f"Ad-Soyad Eşleşmesi: {'Eşleşti' if ad_eslesti else 'Doğrulanamadı (İnceleme Gerekli)'}",
+        f"Ad-Soyad Eşleşmesi: {ad_durum_notu}",
         f"Üniversite: {universite or 'Tespit edilemedi'}",
         f"Öğrencilik Durumu: {ogr_durumu or 'Belirsiz'}",
         f"Belge Tarihi: {tarih.strftime('%d.%m.%Y') if tarih else 'Belirtilmemiş'}",
@@ -328,7 +360,7 @@ def ogrenci_belgesi_analiz_et(belge_obj, ham_bayt, request=None):
 def sicil_belgesi_analiz_et(belge_obj, ham_bayt, request=None):
     """
     Adli Sicil PDF belgesini okuyup 'Adli Sicil Kaydı Yoktur' ve 'Arşiv Kaydı Yoktur'
-    kriterlerini AI + PDF metin analiziyle değerlendirir.
+    kriterlerini Gemini Native PDF AI + PDF metin analiziyle değerlendirir.
     Temiz olduğu doğrulanan belgeleri YAPAY ZEKÂ OTOMATİK ONAYLAR; belirsiz veya kayıt bulunanları
     otomatik reddetmeden yönetici incelemesine aktarır.
     """
@@ -356,35 +388,50 @@ def sicil_belgesi_analiz_et(belge_obj, ham_bayt, request=None):
     elif 'arsiv kaydi vardir' in sade:
         arsiv_kaydi_temiz = False
 
-    if metin and getattr(settings, 'GEMINI_API_KEY', '').strip():
-        ai_yanit = _gemini_cagir(
-            "Sen KampüsEvim adli sicil doğrulama yapay zekâsısın. Belgede 'ADLİ SİCİL KAYDI YOKTUR' yazıyorsa "
-            "ve adli sicil/arşiv kaydı yoksa onayla=true döndür. Yalnızca JSON döndür: "
-            '{"ad_soyad":"","barkod_no":"","belge_tarihi":"YYYY-MM-DD","adli_sicil_temiz":true,"arsiv_kaydi_temiz":true,"onayla":true,"not":""}',
-            f"Hesap sahibi: {kullanici.get_full_name()}\nBelge metni:\n{metin[:3500]}",
-            timeout=7,
+    if getattr(settings, 'GEMINI_API_KEY', '').strip():
+        sistem_prompt = (
+            "Sen KampüsEvim adli sicil doğrulama yapay zekâsısın. Verilen e-Devlet Adli Sicil PDF belgesini dikkatlice oku. "
+            "Belgede 'ADLİ SİCİL KAYDI YOKTUR' yazıyorsa adli_sicil_temiz=true, 'ARŞİV KAYDI YOKTUR' yazıyorsa arsiv_kaydi_temiz=true "
+            "ve ikisi de temizse onayla=true döndür. YALNIZCA geçerli JSON döndür: "
+            '{"ad_soyad":"","barkod_no":"","belge_tarihi":"YYYY-MM-DD","adli_sicil_temiz":true,"arsiv_kaydi_temiz":true,"onayla":true,"not":""}'
         )
+        ai_yanit = None
+        if ham_bayt and len(ham_bayt) >= 500:
+            ai_yanit = _gemini_pdf_oku(
+                sistem_prompt,
+                f"Hesap sahibi: {kullanici.get_full_name() or kullanici.username}\nBu PDF adli sicil belgesini okuyup JSON döndür.",
+                ham_bayt,
+                timeout=18,
+            )
+        if not ai_yanit and metin:
+            ai_yanit = _gemini_cagir(
+                sistem_prompt,
+                f"Hesap sahibi: {kullanici.get_full_name() or kullanici.username}\nBelge metni:\n{metin[:3500]}",
+                timeout=8,
+            )
         if ai_yanit:
             m = re.search(r'\{.*\}', ai_yanit, flags=re.S)
             if m:
                 try:
                     j = json.loads(m.group(0))
                     cikarilan_ad = (j.get('ad_soyad') or '')[:115]
-                    barkod = barkod or (j.get('barkod_no') or '')[:60]
+                    if j.get('barkod_no') and not str(j['barkod_no']).strip().isdigit():
+                        barkod = str(j['barkod_no']).strip().upper()[:60]
                     if adli_sicil_temiz is None and isinstance(j.get('adli_sicil_temiz'), bool):
                         adli_sicil_temiz = j['adli_sicil_temiz']
                     if arsiv_kaydi_temiz is None and isinstance(j.get('arsiv_kaydi_temiz'), bool):
                         arsiv_kaydi_temiz = j['arsiv_kaydi_temiz']
                     ai_onay_onerisi = bool(j.get('onayla') is True)
-                    if not tarih and j.get('belge_tarihi'):
+                    if j.get('belge_tarihi'):
                         try:
-                            tarih = datetime.strptime(j['belge_tarihi'][:10], '%Y-%m-%d').date()
+                            tarih = datetime.strptime(str(j['belge_tarihi'])[:10], '%Y-%m-%d').date()
                         except ValueError:
                             pass
                 except Exception:
                     pass
 
     ad_eslesti = _ad_soyad_eslesir_mi(kullanici, metin, cikarilan_ad)
+    hesap_adi_eksik = not (kullanici.first_name.strip() and kullanici.last_name.strip())
     tarih_uygun = (tarih is None) or ((date.today() - tarih).days <= 60 and (date.today() - tarih).days >= -2)
 
     # 'Adli Sicil Kaydı Yoktur' doğrulanmış ve arşiv kaydı olumsuz değilse + ad eşleşiyorsa AI otomatik onaylar!
@@ -402,8 +449,15 @@ def sicil_belgesi_analiz_et(belge_obj, ham_bayt, request=None):
             return 'Kayıt Tespit Edildi — İnsan İncelemesi Zorunlu'
         return 'Belirsiz — İnsan İncelemesi Gerekli'
 
+    if ad_eslesti:
+        ad_durum_notu = f"Eşleşti ({cikarilan_ad or kullanici.get_full_name()})"
+    elif hesap_adi_eksik:
+        ad_durum_notu = f"Hesabınızda Ad/Soyad boş! (Belgedeki: {cikarilan_ad or 'Okunamadı'} — Yönetim/Profilden Ad-Soyad ekleyin)"
+    else:
+        ad_durum_notu = f"Doğrulanamadı (Hesap: {kullanici.get_full_name()} / Belge: {cikarilan_ad or 'Okunamadı'})"
+
     notlar = [
-        f"Ad-Soyad Eşleşmesi: {'Eşleşti' if ad_eslesti else 'Doğrulanamadı (İnceleme Gerekli)'}",
+        f"Ad-Soyad Eşleşmesi: {ad_durum_notu}",
         f"Adli Sicil Kaydı: {_etiket(adli_sicil_temiz)}",
         f"Adli Sicil Arşiv Kaydı: {_etiket(arsiv_kaydi_temiz)}",
         f"Belge Tarihi: {tarih.strftime('%d.%m.%Y') if tarih else 'Belirtilmemiş'}",

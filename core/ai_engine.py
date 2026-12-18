@@ -1,3 +1,4 @@
+import base64
 import json
 import logging
 import re
@@ -87,6 +88,74 @@ def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=8):
                 break
         except Exception as e:
             logger.warning("Gemini API bağlantı hatası (%s): %s", model, e)
+            break
+
+    return None
+
+
+def _gemini_pdf_oku(sistem_talimati, kullanici_mesaji, pdf_bayt, timeout=18):
+    """
+    Gerçek e-Devlet PDF belgelerini (CIDFont / taranmış / barkodlu) doğrudan Gemini Multimodal API'ye
+    inline_data (application/pdf) olarak gönderip okur. Harici PDF kütüphanesi gerektirmez.
+    """
+    api_key = getattr(settings, 'GEMINI_API_KEY', '').strip()
+    if not api_key or not pdf_bayt or len(pdf_bayt) > 5 * 1024 * 1024:
+        return None
+
+    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+    modeller = []
+    for aday in ('gemini-2.5-flash', 'gemini-2.0-flash', birincil):
+        if aday and aday not in modeller:
+            modeller.append(aday)
+
+    b64_pdf = base64.b64encode(pdf_bayt).decode('ascii')
+    payload = {
+        "system_instruction": {"parts": [{"text": sistem_talimati}]},
+        "contents": [{
+            "role": "user",
+            "parts": [
+                {"inline_data": {"mime_type": "application/pdf", "data": b64_pdf}},
+                {"text": kullanici_mesaji},
+            ],
+        }],
+        "generationConfig": {
+            "temperature": 0.1,
+            "maxOutputTokens": 1024,
+        },
+    }
+    veri_bytes = json.dumps(payload).encode('utf-8')
+
+    for model in modeller:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        try:
+            req = urllib.request.Request(
+                url,
+                data=veri_bytes,
+                headers={
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': api_key,
+                },
+                method='POST',
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                veri = json.loads(resp.read().decode('utf-8'))
+                adaylar = veri.get('candidates') or []
+                if adaylar:
+                    parcalar = adaylar[0].get('content', {}).get('parts', [])
+                    metin = ''.join(p.get('text', '') for p in parcalar).strip()
+                    if metin:
+                        return metin
+        except urllib.error.HTTPError as e:
+            govde = ''
+            try:
+                govde = e.read().decode('utf-8', errors='ignore')[:220]
+            except Exception:
+                pass
+            logger.warning("Gemini PDF API HTTP %s (%s): %s", e.code, model, govde)
+            if e.code in (401, 403):
+                break
+        except Exception as e:
+            logger.warning("Gemini PDF API bağlantı hatası (%s): %s", model, e)
             break
 
     return None

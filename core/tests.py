@@ -402,6 +402,13 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertRedirects(r_itiraz, reverse('basvuru_durumu'))
         self.assertEqual(Itiraz.objects.filter(kullanici=self.ogrenci).count(), 1)
 
+        # e-Devlet barkod okuyucu PDF tarih damgasini (20261218113053) atlayip gercek YOK barkodunu yakalamali
+        from .verification import _barkod_bul, _ad_soyad_eslesir_mi
+        self.assertEqual(_barkod_bul('D:20261218113053 YOKOGBPFCQUA7ZDVDE'), 'YOKOGBPFCQUA7ZDVDE')
+        self.ogrenci.first_name = 'Ömer'
+        self.ogrenci.last_name = 'Özcan'
+        self.assertTrue(_ad_soyad_eslesir_mi(self.ogrenci, 'ÖMER FARUK ÖZCAN'))
+
     def test_giris_brute_force_hiz_siniri(self):
         from django.core.cache import cache
         cache.clear()
