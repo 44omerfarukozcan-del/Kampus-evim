@@ -169,7 +169,7 @@ class IlanForm(forms.ModelForm):
         widgets = {
             'baslik': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Atakum sahile yakın 2+1 daireye ev arkadaşı'}),
             'ilce': forms.Select(attrs={'class': 'form-select'}),
-            'mahalle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Mimarsinan 155. Sokak, Kuzey Yıldızı Sitesi, 56lar...'}),
+            'mahalle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Mimarsinan Mah. 155. Sokak No:8 veya Google Haritalar linki...', 'maxlength': '300'}),
             'kampus_yakinligi': forms.Select(attrs={'class': 'form-select'}),
             'evde_yasayan_kisi': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '10', 'value': '2'}),
             'fiyat': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Örn: 6500', 'min': '500', 'max': '100000'}),
@@ -187,8 +187,15 @@ class IlanForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['evde_yasayan_kisi'].required = False
         self.fields['mahalle'].required = False
+        self.fields['mahalle'].max_length = 300
         self.fields['depozito'].required = False
         self.fields['aidat'].required = False
+
+    def clean_mahalle(self):
+        val = (self.cleaned_data.get('mahalle') or '').strip()
+        if val.startswith('http://') or val.startswith('https://'):
+            return 'Haritada İşaretlenen Konum'
+        return val[:80]
 
     def clean_fiyat(self):
         fiyat = self.cleaned_data.get('fiyat')

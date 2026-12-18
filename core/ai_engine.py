@@ -719,114 +719,219 @@ def _samsun_sinirlari_icinde_mi(lat, lng):
         return False
 
 
-def _arcgis_samsun_sorgula(sorgu_metni, timeout=4):
-    """Esri ArcGIS Geocoder'ı YALNIZCA Samsun sınırları içine kilitleyerek (searchExtent) sorgular."""
-    from urllib.parse import quote
-    url = (
-        "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates"
-        f"?f=json&sourceCountry=TUR&searchExtent=35.75,41.05,36.68,41.62"
-        f"&location=36.3300,41.2928&maxLocations=3&singleLine={quote(sorgu_metni)}"
-    )
-    try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'KampusEvim/1.0'})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            veri = json.loads(resp.read().decode('utf-8'))
-            for aday in (veri.get('candidates') or []):
-                loc = aday.get('location') or {}
-                lat, lng = loc.get('y'), loc.get('x')
-                adres = aday.get('address') or ''
-                skor = aday.get('score', 0)
-                if _samsun_sinirlari_icinde_mi(lat, lng) and skor >= 70:
-                    return float(lat), float(lng), adres, 'harita_sokak'
-    except Exception:
-        pass
+def _koordinat_ayikla(metin):
+    """Google Haritalar linki veya düz 'enlem, boylam' metninden Samsun içi kesin koordinat ayıklar."""
+    if not metin:
+        return None
+    desenler = [
+        r'!3d(-?\d{2}\.\d{3,8})!4d(-?\d{2}\.\d{3,8})',
+        r'@(-?\d{2}\.\d{3,8}),\s*(-?\d{2}\.\d{3,8})',
+        r'[?&](?:q|query|ll)=(-?\d{2}\.\d{3,8}),\s*(-?\d{2}\.\d{3,8})',
+        r'\b(41\.\d{3,8})\s*[,;\s]\s*(3[56]\.\d{3,8})\b',
+    ]
+    for desen in desenler:
+        m = re.search(desen, metin)
+        if m:
+            lat, lng = float(m.group(1)), float(m.group(2))
+            if _samsun_sinirlari_icinde_mi(lat, lng):
+                return round(lat, 6), round(lng, 6)
     return None
+
+
+def _ilce_metinden_bul(sade_metin, secili_ilce):
+    """Adres metninde açıkça farklı bir Samsun ilçesi geçiyorsa onu tercih eder."""
+    ilce_anahtarlar = [
+        ('atakum', 'Atakum'),
+        ('ilkadim', 'İlkadım'),
+        ('canik', 'Canik'),
+        ('19 mayis', '19 Mayıs'),
+        ('ondokuzmayis', '19 Mayıs'),
+        ('ballica', '19 Mayıs'),
+        ('tekkekoy', 'Tekkeköy'),
+        ('bafra', 'Bafra'),
+        ('carsamba', 'Çarşamba'),
+    ]
+    for anahtar, ad in ilce_anahtarlar:
+        if re.search(r'\b' + re.escape(anahtar) + r'\b', sade_metin):
+            return ad
+    if not secili_ilce or secili_ilce == 'Diğer':
+        return ''
+    return '19 Mayıs' if '19 Mayıs' in secili_ilce else secili_ilce
+
+
+def _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce):
+    """
+    Türkçe adres metnini harita servislerinin (OpenStreetMap Nominatim, Photon, ArcGIS)
+    nokta atışı bulabileceği temiz, kademeli Samsun sorgularına dönüştürür.
+    Kat, daire, blok, apartman adı gibi haritalarda bulunmayan ekleri temizler.
+    """
+    if not ham_adres:
+        return [f"{hedef_ilce}, Samsun, Türkiye"] if hedef_ilce else ["Samsun, Türkiye"]
+
+    temiz = re.sub(r'\s+', ' ', ham_adres).strip()
+    # Türkçe adres kısaltmalarını resmi biçime aç
+    degisimler = [
+        (r'\b(mah|mh)\b\.?', 'Mahallesi'),
+        (r'\b(sok|sk)\b\.?', 'Sokak'),
+        (r'\b(cad|cd)\b\.?', 'Caddesi'),
+        (r'\b(blv|bulv)\b\.?', 'Bulvarı'),
+        (r'\b(apt)\b\.?', 'Apartmanı'),
+        (r'\b(sit)\b\.?', 'Sitesi'),
+    ]
+    acik = temiz
+    for desen, yeni in degisimler:
+        acik = re.sub(desen, yeni, acik, flags=re.IGNORECASE)
+
+    # Kat / daire / iç kapı / blok gürültüsünü temizle (OSM/ArcGIS bunları indekslemez)
+    sokak_odakli = re.sub(
+        r'\b(?:kat|k|daire|d|ic\s*kapi|iç\s*kapı|blok)\s*[:.]?\s*[a-zA-Z0-9/-]+',
+        '',
+        acik,
+        flags=re.IGNORECASE,
+    )
+    sokak_odakli = re.sub(r'\bno\s*[:.]?\s*(\d+[a-zA-Z]?)', r'\1', sokak_odakli, flags=re.IGNORECASE)
+    # "Yıldız Apartmanı" / "Deniz Sitesi" gibi bina isimlerini çıkarılmış ikinci bir sürüm üret
+    bina_siz = re.sub(
+        r'\b[A-Za-zÇĞİÖŞÜçğıöşü0-9-]+\s+(?:Apartmanı|Sitesi|Residence|Rezidans|Konutları|Evleri)\b',
+        '',
+        sokak_odakli,
+        flags=re.IGNORECASE,
+    )
+    # "No" kapı numarasız sadece sokak+mahalle sürümü (kapı no OSM'de kayıtlı değilse sokak bulunsun)
+    kapi_siz = re.sub(r'(\b(?:Sokak|Caddesi|Bulvarı))\s+\d+[a-zA-Z]?\b', r'\1', bina_siz, flags=re.IGNORECASE)
+    kapi_siz = re.sub(r',\s*,+', ', ', kapi_siz)
+
+    def _temizle(s):
+        s = re.sub(r'\s*[,/]+\s*', ', ', s)
+        s = re.sub(r'\s+', ' ', s).strip(' ,.-')
+        return s
+
+    son_ek = f"{hedef_ilce}, Samsun, Türkiye" if hedef_ilce else "Samsun, Türkiye"
+
+    adaylar = []
+    for parca in (_temizle(bina_siz), _temizle(kapi_siz), _temizle(sokak_odakli), _temizle(acik)):
+        if not parca:
+            continue
+        low = parca.lower()
+        if 'samsun' in low:
+            sorgu = parca
+        elif hedef_ilce and hedef_ilce.lower() in low:
+            sorgu = f"{parca}, Samsun, Türkiye"
+        else:
+            sorgu = f"{parca}, {son_ek}"
+        if sorgu not in adaylar:
+            adaylar.append(sorgu)
+
+    # Mahalle adı yakalanabiliyorsa son kademe olarak ekle
+    m_mah = re.search(r'([A-Za-zÇĞİÖŞÜçğıöşü0-9\s]{2,35}\bMahallesi)\b', acik, flags=re.IGNORECASE)
+    if m_mah:
+        mah_sorgu = f"{_temizle(m_mah.group(1))}, {son_ek}"
+        if mah_sorgu not in adaylar:
+            adaylar.append(mah_sorgu)
+
+    return adaylar[:5]
 
 
 def ai_konum_bul(ilce, adres_metni, baslik=''):
     """
-    Kullanıcının yazdığı adres/mahalle/sokak bilgisini Gemini AI ile normalize eder,
-    Samsun sınırlarına kilitli harita servisi + Samsun semt veri tabanıyla tam konumu bulur.
-    Asla Samsun dışına sapmaz.
+    Kullanıcının yazdığı adres/mahalle/sokak bilgisini Gemini AI + Türkçe adres ayrıştırıcı ile
+    harita servislerinin nokta atışı bulabileceği temiz Samsun sorgularına dönüştürür.
+    Koordinat ASLA yapay zekâ tarafından uydurulmaz; gerçek sokak/bina koordinatı tarayıcıda
+    OpenStreetMap Nominatim + Photon + ArcGIS servislerinden Samsun sınırlarına kilitli çekilir.
     """
     ilce = (ilce or 'Atakum').strip()
     ham_adres = (adres_metni or '').strip()
-    temiz_ilce = '19 Mayıs' if '19 Mayıs' in ilce else (ilce if ilce != 'Diğer' else '')
-    birlesik_metin = f"{ham_adres} {baslik}".strip()
-    sade = _normalize_tr(birlesik_metin).translate(str.maketrans('ışğüöç', 'isguoc'))
 
-    # 1) Gemini AI ile Türkçe yazım/kısaltma düzeltme (Örn: "mimarsinan 155 sk" -> "Mimarsinan Mahallesi 155. Sokak, Atakum, Samsun")
-    duzeltilmis_sorgu = f"{ham_adres}, {temiz_ilce}, Samsun, Türkiye" if ham_adres else f"{temiz_ilce}, Samsun, Türkiye"
-    ai_lat = ai_lng = None
-    ai_etiket = ''
-    if ham_adres and getattr(settings, 'GEMINI_API_KEY', '').strip():
+    # 1) Kullanıcı adres kutusuna doğrudan Google Haritalar linki veya koordinat yapıştırdıysa anında çöz
+    kesin = _koordinat_ayikla(ham_adres)
+    if kesin:
+        return {
+            'ok': True,
+            'kesin_koordinat': True,
+            'lat': kesin[0],
+            'lng': kesin[1],
+            'adres': 'Google Haritalar / Doğrudan Koordinat',
+            'zoom': 18,
+            'kaynak': 'koordinat',
+            'sorgular': [],
+            'hedef_ilce': ilce,
+        }
+
+    sade_adres = _normalize_tr(ham_adres).translate(str.maketrans('ışğüöç', 'isguoc'))
+    sade_tum = _normalize_tr(f"{ham_adres} {baslik}".strip()).translate(str.maketrans('ışğüöç', 'isguoc'))
+    hedef_ilce = _ilce_metinden_bul(sade_adres, ilce)
+
+    # 2) Deterministik temiz Türkçe Samsun arama sorguları
+    sorgular = _turkce_adres_sorgulari_uret(ham_adres, hedef_ilce)
+
+    # 3) Gemini AI YALNIZCA metin normalleştirme için kullanılır (ASLA koordinat uydurmaz!)
+    if ham_adres and len(ham_adres) >= 4 and getattr(settings, 'GEMINI_API_KEY', '').strip():
         ai_yanit = _gemini_cagir(
-            "Sen Samsun (Türkiye) adres düzeltme ve konum yardımcısısın. Kullanıcının yazdığı adresi "
-            "Samsun sınırları içinde temiz, resmi sokak/mahalle formatına çevir ve sadece JSON döndür: "
-            '{"sorgu":"Mahalle, Sokak, İlçe, Samsun, Türkiye","etiket":"Kısa Mahalle, İlçe","lat":41.33,"lng":36.26}',
-            f"İlçe: {ilce}\nAdres/Mahalle: {ham_adres}\nİlan Başlığı: {baslik}",
-            timeout=5,
+            "Sen Samsun (Türkiye) Türkçe adres düzenleme uzmanısın. "
+            "Kullanıcının dağınık yazdığı Samsun adresinden OpenStreetMap/Nominatim harita aramasında "
+            "sokak veya bina düzeyinde eşleşecek en fazla 3 temiz arama sorgusu üret. "
+            "Apartman adı, kat, daire, blok, 'yakını', 'karşısı' gibi ifadeleri arama sorgusundan çıkar. "
+            "Kısaltmaları aç (mh->Mahallesi, sk->Sokak, cd->Caddesi, blv->Bulvarı). "
+            "ASLA koordinat veya enlem/boylam yazma. Sadece JSON döndür: "
+            '{"sorgular":["Sokak/Cadde No, Mahalle, İlçe, Samsun, Türkiye","Sokak/Cadde, Mahalle, İlçe, Samsun, Türkiye","Mahalle, İlçe, Samsun, Türkiye"],"ilce":"Atakum"}',
+            f"Seçili İlçe: {ilce}\nAdres: {ham_adres}",
+            timeout=4,
         )
         if ai_yanit:
             m = re.search(r'\{.*\}', ai_yanit, flags=re.S)
             if m:
                 try:
                     j = json.loads(m.group(0))
-                    if j.get('sorgu'):
-                        duzeltilmis_sorgu = j['sorgu']
-                    ai_etiket = (j.get('etiket') or '')[:110]
-                    if _samsun_sinirlari_icinde_mi(j.get('lat'), j.get('lng')):
-                        ai_lat, ai_lng = float(j['lat']), float(j['lng'])
+                    ai_sorgular = j.get('sorgular') or []
+                    if isinstance(ai_sorgular, list):
+                        temiz_ai = []
+                        for s in ai_sorgular:
+                            if isinstance(s, str) and len(s.strip()) >= 4:
+                                st = s.strip()
+                                if 'samsun' not in st.lower():
+                                    st = f"{st}, {hedef_ilce or 'Atakum'}, Samsun, Türkiye"
+                                if st not in temiz_ai:
+                                    temiz_ai.append(st)
+                        if temiz_ai:
+                            for eski in sorgular:
+                                if eski not in temiz_ai:
+                                    temiz_ai.append(eski)
+                            sorgular = temiz_ai[:6]
+                    ai_ilce = (j.get('ilce') or '').strip()
+                    if ai_ilce in ('Atakum', 'İlkadım', 'Canik', '19 Mayıs', 'Tekkeköy', 'Bafra', 'Çarşamba'):
+                        hedef_ilce = ai_ilce
                 except Exception:
                     pass
 
-    # 2) Sokak/bina detayı varsa önce Samsun-kilitli ArcGIS geocoder ile nokta atışı ara
-    if ham_adres:
-        for aday_sorgu in [duzeltilmis_sorgu, f"{ham_adres}, {temiz_ilce}, Samsun, Türkiye"]:
-            bulunan = _arcgis_samsun_sorgula(aday_sorgu)
-            if bulunan:
-                lat, lng, adres_str, _ = bulunan
-                # Sadece ilçe/şehir genel merkezi dönmediyse (detaylı sokak/mahalle bulduysa) doğrudan dön
-                if adres_str.lower().strip() not in ('samsun', 'samsun, tur', f'{temiz_ilce.lower()}, samsun'):
-                    return {
-                        'ok': True,
-                        'lat': round(lat, 6),
-                        'lng': round(lng, 6),
-                        'adres': adres_str,
-                        'zoom': 17,
-                        'kaynak': 'ai_harita',
-                    }
+    # 4) Doğrulanmış Samsun semt / ilçe yedeği (kelime sınırı kontrolüyle — yanlış alt-kelime eşleşmesi yok)
+    yedek_lat, yedek_lng = SAMSUN_ILCE_MERKEZ.get(ilce, (41.3315, 36.2650))
+    yedek_adres = f"{ham_adres + ', ' if ham_adres else ''}{hedef_ilce or ilce}, Samsun"
+    yedek_zoom = 14
+    yedek_kaynak = 'ilce_merkez'
 
-    # 3) Samsun yerel semt / site hassas sözlüğü (56lar, Türkiş, Kuzey Yıldızı, Mimarsinan vb.)
-    for anahtar, (slat, slng, setiket) in SAMSUN_SEMT_KOORDINATLARI.items():
-        if anahtar in sade:
-            return {
-                'ok': True,
-                'lat': round(slat, 6),
-                'lng': round(slng, 6),
-                'adres': setiket,
-                'zoom': 16,
-                'kaynak': 'samsun_semt',
-            }
+    # Önce kullanıcının adres metninde, yoksa başlıkta semt ara (uzun anahtarlar öncelikli)
+    sirali_semtler = sorted(SAMSUN_SEMT_KOORDINATLARI.items(), key=lambda x: len(x[0]), reverse=True)
+    for metin_kaynagi in (sade_adres, sade_tum):
+        bulundu = False
+        for anahtar, (slat, slng, setiket) in sirali_semtler:
+            if re.search(r'(?:^|\W)' + re.escape(anahtar) + r'(?:$|\W)', metin_kaynagi):
+                yedek_lat, yedek_lng = round(slat, 6), round(slng, 6)
+                yedek_adres = setiket
+                yedek_zoom = 16
+                yedek_kaynak = 'samsun_semt'
+                bulundu = True
+                break
+        if bulundu:
+            break
 
-    # 4) Gemini AI Samsun içi koordinat tahmini
-    if ai_lat is not None and ai_lng is not None:
-        return {
-            'ok': True,
-            'lat': round(ai_lat, 6),
-            'lng': round(ai_lng, 6),
-            'adres': ai_etiket or f"{ham_adres}, {ilce}, Samsun",
-            'zoom': 16,
-            'kaynak': 'gemini_ai',
-        }
-
-    # 5) Güvenli Samsun ilçe merkezi yedeği (asla Samsun dışına çıkmaz)
-    ilat, ilng = SAMSUN_ILCE_MERKEZ.get(ilce, (41.3315, 36.2650))
     return {
         'ok': True,
-        'lat': ilat,
-        'lng': ilng,
-        'adres': f"{ham_adres + ', ' if ham_adres else ''}{ilce}, Samsun",
-        'zoom': 14,
-        'kaynak': 'ilce_merkez',
+        'kesin_koordinat': False,
+        'sorgular': sorgular,
+        'hedef_ilce': hedef_ilce,
+        'lat': yedek_lat,
+        'lng': yedek_lng,
+        'adres': yedek_adres,
+        'zoom': yedek_zoom,
+        'kaynak': yedek_kaynak,
     }

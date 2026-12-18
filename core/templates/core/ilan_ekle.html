@@ -143,7 +143,7 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div>
                             <label class="form-label fw-bold mb-0">🗺️ Yapay Zekâ Otomatik Harita Konumu</label>
-                            <div class="small text-muted">Yukarıdaki <strong>İlçe</strong> ve <strong>Açık Adres / Mahalle</strong> bilgisini yazdığınızda yapay zekâ haritada otomatik bulur — siz sadece onaylayın.</div>
+                            <div class="small text-muted">Yukarıdaki <strong>Açık Adres / Mahalle / Sokak</strong> kutusuna adresinizi (veya Google Haritalar linkini) yazdığınızda haritada otomatik bulunur — siz sadece onaylayın.</div>
                         </div>
                         <div class="d-flex gap-2">
                             <button type="button" id="btnAiKonumBul" class="btn btn-sm btn-primary fw-bold rounded-3">
@@ -155,6 +155,7 @@
                         </div>
                     </div>
                     <div id="konumSeciciHarita"></div>
+                    <div id="konumAdaylari" class="d-none mt-2 d-flex flex-wrap gap-1 align-items-center small"></div>
                     <div id="konumOnayKutusu" class="mt-2 p-2 px-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 small">
                         <span id="seciliKonumBilgi">✨ Yukarıya mahalle/sokak yazdığınızda yapay zekâ konumu otomatik bulacaktır.</span>
                         <button type="button" id="btnKonumOnayla" class="btn btn-sm btn-success fw-bold rounded-3">
@@ -192,16 +193,30 @@ document.addEventListener('DOMContentLoaded', function() {
     const startLng = parseFloat(lngInput.value) || 36.2650;
 
     const map = L.map('konumSeciciHarita').setView([startLat, startLng], 15);
-    const sokak = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' }).addTo(map);
+    const osmSokak = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    const esriSokak = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' });
     const uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' });
-    L.control.layers({ '🗺️ Sokak': sokak, '🛰️ Uydu': uydu }).addTo(map);
+    L.control.layers({ '🗺️ Detaylı Sokak (OSM)': osmSokak, '🛣️ Esri Sokak': esriSokak, '🛰️ Uydu (Binalar)': uydu }).addTo(map);
     let marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
     const bilgiEl = document.getElementById('seciliKonumBilgi');
+    const adaylarEl = document.getElementById('konumAdaylari');
     const onayKutusu = document.getElementById('konumOnayKutusu');
     const btnOnayla = document.getElementById('btnKonumOnayla');
     const mahalleInput = document.getElementById('id_mahalle');
     const baslikInput = document.getElementById('id_baslik');
     let konumOnayli = false;
+
+    function htmlKacis(metin) {
+        return String(metin || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function trSade(metin) {
+        return String(metin || '').toLowerCase()
+            .replace(/ı/g, 'i').replace(/İ/g, 'i').replace(/ş/g, 's')
+            .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c');
+    }
+    function samsunIcinde(lat, lng) {
+        return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 41.05 && lat <= 41.62 && lng >= 35.75 && lng <= 36.68;
+    }
 
     function onayDurumunuGuncelle(onaylandi) {
         konumOnayli = onaylandi;
@@ -217,14 +232,38 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function guncelle(lat, lng, etiket) {
+    function guncelle(lat, lng, etiket, onEkHtml) {
         latInput.value = lat.toFixed(6);
         lngInput.value = lng.toFixed(6);
         marker.setLatLng([lat, lng]);
         onayDurumunuGuncelle(false);
         if (bilgiEl) {
-            bilgiEl.innerHTML = `<strong class="text-primary">✨ Bulunan Konum:</strong> ${etiket || 'Seçili Nokta'} <span class="text-muted">(${lat.toFixed(5)}, ${lng.toFixed(5)})</span>`;
+            const baslik = onEkHtml || '<strong class="text-primary">📍 Bulunan Konum:</strong>';
+            bilgiEl.innerHTML = `${baslik} ${htmlKacis(etiket || 'Seçili Nokta')} <span class="text-muted">(${lat.toFixed(5)}, ${lng.toFixed(5)})</span>`;
         }
+    }
+
+    function adaylariGoster(adaylar) {
+        if (!adaylarEl) return;
+        if (!adaylar || adaylar.length <= 1) {
+            adaylarEl.classList.add('d-none');
+            adaylarEl.innerHTML = '';
+            return;
+        }
+        adaylarEl.classList.remove('d-none');
+        adaylarEl.innerHTML = '<span class="text-muted fw-semibold me-1">Alternatif eşleşmeler:</span>';
+        adaylar.slice(0, 3).forEach((aday, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = idx === 0 ? 'btn btn-xs btn-primary py-0 px-2 rounded-pill small' : 'btn btn-xs btn-outline-secondary py-0 px-2 rounded-pill small';
+            btn.textContent = (aday.kisaAdres || aday.adres).slice(0, 52);
+            btn.addEventListener('click', () => {
+                map.flyTo([aday.lat, aday.lng], aday.zoom || 17, { duration: 0.6 });
+                guncelle(aday.lat, aday.lng, aday.adres, aday.hassasiyet >= 2 ? '<strong class="text-success">🎯 Tam Sokak/Konum:</strong>' : '<strong class="text-primary">📍 Semt/Mahalle:</strong>');
+                marker.bindPopup(`<strong>📍 ${htmlKacis(aday.adres)}</strong><br><small>Doğruysa aşağıdan "Konumu Onayla"ya basın.</small>`).openPopup();
+            });
+            adaylarEl.appendChild(btn);
+        });
     }
 
     if (btnOnayla) {
@@ -247,36 +286,208 @@ document.addEventListener('DOMContentLoaded', function() {
         guncelle(pos.lat, pos.lng, 'Sürüklenen Nokta');
     });
 
-    // Yapay Zekâ (Samsun Kilitli) Otomatik Konum Bulucu — Tek adres alanından otomatik çalışır
+    // 3 Motorlu Tarayıcı İçi Samsun Harita Arama (Nominatim OSM + Photon + Esri ArcGIS)
+    async function nominatimSamsunAra(sorgu, hedefIlceSade) {
+        try {
+            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=tr&viewbox=35.75,41.62,36.68,41.05&bounded=1&addressdetails=1&accept-language=tr&limit=5&q=${encodeURIComponent(sorgu)}`;
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return [];
+            const rows = await res.json();
+            const genelTipler = new Set(['city', 'province', 'state', 'country', 'region', 'county', 'municipality']);
+            const cikan = [];
+            for (const r of (rows || [])) {
+                const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
+                if (!samsunIcinde(lat, lng)) continue;
+                const tip = (r.addresstype || r.type || '').toLowerCase();
+                if (genelTipler.has(tip)) continue;
+                const addr = r.address || {};
+                let hassasiyet = 1, zoom = 16;
+                if (addr.house_number || ['house', 'building', 'apartments', 'amenity', 'shop', 'tram_stop', 'station'].includes(tip)) {
+                    hassasiyet = 3; zoom = 18;
+                } else if (addr.road || ['road', 'street', 'pedestrian', 'residential', 'highway', 'path'].includes(tip)) {
+                    hassasiyet = 2; zoom = 17;
+                }
+                const tamAd = r.display_name || sorgu;
+                const ilceUyumu = hedefIlceSade && trSade(tamAd).includes(hedefIlceSade) ? 1 : 0;
+                const parcalar = [addr.road, addr.house_number, addr.suburb || addr.neighbourhood || addr.quarter, addr.town || addr.city_district || addr.county].filter(Boolean);
+                const kisa = parcalar.length ? parcalar.join(', ') : tamAd.split(',').slice(0, 3).join(',');
+                cikan.push({ lat, lng, adres: kisa, kisaAdres: kisa, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 30 + ilceUyumu * 25 + 10 });
+            }
+            return cikan;
+        } catch (_) { return []; }
+    }
+
+    async function photonSamsunAra(sorgu, hedefIlceSade) {
+        try {
+            const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(sorgu)}&lat=41.31&lon=36.29&bbox=35.75,41.05,36.68,41.62&limit=5`;
+            const res = await fetch(url);
+            if (!res.ok) return [];
+            const data = await res.json();
+            const genelTipler = new Set(['city', 'state', 'country', 'county']);
+            const cikan = [];
+            for (const f of (data.features || [])) {
+                const coords = f.geometry && f.geometry.coordinates;
+                if (!coords || coords.length < 2) continue;
+                const lng = parseFloat(coords[0]), lat = parseFloat(coords[1]);
+                if (!samsunIcinde(lat, lng)) continue;
+                const p = f.properties || {};
+                if (genelTipler.has((p.type || '').toLowerCase())) continue;
+                let hassasiyet = 1, zoom = 16;
+                if (p.housenumber || p.type === 'house') { hassasiyet = 3; zoom = 18; }
+                else if (p.street || p.type === 'street') { hassasiyet = 2; zoom = 17; }
+                const kisa = [p.name, p.street, p.housenumber, p.district || p.locality, p.city].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
+                if (!kisa || trSade(kisa) === 'samsun') continue;
+                const ilceUyumu = hedefIlceSade && trSade(kisa).includes(hedefIlceSade) ? 1 : 0;
+                cikan.push({ lat, lng, adres: kisa, kisaAdres: kisa, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 28 + ilceUyumu * 25 + 5 });
+            }
+            return cikan;
+        } catch (_) { return []; }
+    }
+
+    async function arcgisSamsunAra(sorgu, hedefIlceSade) {
+        try {
+            const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&sourceCountry=TUR&searchExtent=35.75,41.05,36.68,41.62&location=36.3300,41.2928&outFields=Addr_type,Match_addr,City,Subregion&maxLocations=4&singleLine=${encodeURIComponent(sorgu)}`;
+            const res = await fetch(url);
+            if (!res.ok) return [];
+            const data = await res.json();
+            const genelTipler = new Set(['Locality', 'Subadmin', 'Admin', 'Postal']);
+            const cikan = [];
+            for (const a of (data.candidates || [])) {
+                if ((a.score || 0) < 78 || !a.location) continue;
+                const lat = parseFloat(a.location.y), lng = parseFloat(a.location.x);
+                if (!samsunIcinde(lat, lng)) continue;
+                const addrType = (a.attributes && a.attributes.Addr_type) || '';
+                const adres = a.address || '';
+                if (genelTipler.has(addrType) || trSade(adres) === 'samsun' || trSade(adres) === 'samsun, tur') continue;
+                let hassasiyet = 1, zoom = 16;
+                if (['PointAddress', 'Subaddress', 'StreetAddress'].includes(addrType)) { hassasiyet = 3; zoom = 18; }
+                else if (['StreetName', 'StreetInt', 'POI'].includes(addrType)) { hassasiyet = 2; zoom = 17; }
+                const ilceUyumu = hedefIlceSade && trSade(adres).includes(hedefIlceSade) ? 1 : 0;
+                cikan.push({ lat, lng, adres, kisaAdres: adres, hassasiyet, ilceUyumu, zoom, skor: hassasiyet * 26 + ilceUyumu * 25 + (a.score || 80) * 0.1 });
+            }
+            return cikan;
+        } catch (_) { return []; }
+    }
+
+    async function tarayicidaSamsunKonumAra(sorgular, hedefIlce) {
+        const hedefIlceSade = trSade(hedefIlce || '');
+        const tumAdaylar = [];
+        const benzersizEkle = (liste) => {
+            for (const aday of liste) {
+                const varMi = tumAdaylar.some(x => Math.abs(x.lat - aday.lat) < 0.00045 && Math.abs(x.lng - aday.lng) < 0.00045);
+                if (!varMi) tumAdaylar.push(aday);
+            }
+        };
+
+        for (const sorgu of (sorgular || []).slice(0, 4)) {
+            const [nom, pho] = await Promise.all([
+                nominatimSamsunAra(sorgu, hedefIlceSade),
+                photonSamsunAra(sorgu, hedefIlceSade),
+            ]);
+            benzersizEkle(nom);
+            benzersizEkle(pho);
+            // Sokak/bina düzeyinde hedef ilçede güçlü eşleşme bulunduysa hemen dur
+            if (tumAdaylar.some(x => x.hassasiyet >= 2 && (x.ilceUyumu || !hedefIlceSade))) {
+                break;
+            }
+        }
+        // Hâlâ sokak düzeyinde bulunamadıysa Esri ArcGIS ile ilk 2 sorguyu dene
+        if (!tumAdaylar.some(x => x.hassasiyet >= 2)) {
+            for (const sorgu of (sorgular || []).slice(0, 2)) {
+                const arc = await arcgisSamsunAra(sorgu, hedefIlceSade);
+                benzersizEkle(arc);
+                if (tumAdaylar.some(x => x.hassasiyet >= 2)) break;
+            }
+        }
+
+        tumAdaylar.sort((a, b) => (b.ilceUyumu - a.ilceUyumu) || (b.hassasiyet - a.hassasiyet) || (b.skor - a.skor));
+        return tumAdaylar;
+    }
+
+    // Yapay Zekâ (Adres Normalleştirme) + Tarayıcı Gerçek Harita Motoru
     const btnAiKonum = document.getElementById('btnAiKonumBul');
     let sonAranan = '';
-    function aiKonumBul(zorla) {
+    let aramaSeq = 0;
+    async function aiKonumBul(zorla) {
         const ilceVal = ilceSelect ? ilceSelect.value : 'Atakum';
         const adresVal = mahalleInput ? mahalleInput.value.trim() : '';
         const baslikVal = baslikInput ? baslikInput.value.trim() : '';
         const anahtar = ilceVal + '|' + adresVal;
         if (!zorla && (!adresVal || adresVal.length < 3 || anahtar === sonAranan)) return;
         sonAranan = anahtar;
+        const mySeq = ++aramaSeq;
 
         if (btnAiKonum) btnAiKonum.disabled = true;
-        if (bilgiEl) bilgiEl.innerHTML = '<span class="text-primary fw-semibold">✨ Yapay zekâ Samsun haritasında tam konumu buluyor...</span>';
+        if (adaylarEl) adaylarEl.classList.add('d-none');
+        if (bilgiEl) bilgiEl.innerHTML = '<span class="text-primary fw-semibold">✨ Yapay zekâ adresi çözümlüyor ve Samsun haritasında sokak/bina arıyor...</span>';
 
-        const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
-        fetch("{% url 'ai_konum_bul_api' %}", {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-            body: JSON.stringify({ ilce: ilceVal, adres: adresVal, baslik: baslikVal })
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (data && data.ok && data.lat && data.lng) {
-                map.flyTo([data.lat, data.lng], data.zoom || 16, { duration: 0.7 });
-                guncelle(data.lat, data.lng, data.adres);
-                marker.bindPopup(`<strong>📍 ${data.adres}</strong><br><small>Doğruysa aşağıdan "Konumu Onayla"ya basın.</small>`).openPopup();
+        try {
+            const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+            const resp = await fetch("{% url 'ai_konum_bul_api' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                body: JSON.stringify({ ilce: ilceVal, adres: adresVal, baslik: baslikVal })
+            });
+            const data = await resp.json();
+            if (mySeq !== aramaSeq) return;
+
+            // 1) Google Haritalar linki veya doğrudan koordinat yapıştırıldıysa anında kilitle
+            if (data && data.kesin_koordinat && data.lat && data.lng) {
+                map.flyTo([data.lat, data.lng], 18, { duration: 0.7 });
+                let gAdres = data.adres;
+                try {
+                    const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=tr&lat=${data.lat}&lon=${data.lng}`);
+                    if (rev.ok) {
+                        const rj = await rev.json();
+                        const a = rj.address || {};
+                        const kisa = [a.suburb || a.neighbourhood || a.quarter, a.road, a.house_number, a.town || a.city_district].filter(Boolean).join(', ');
+                        if (kisa) {
+                            gAdres = kisa;
+                            if (mahalleInput && /^https?:\/\//i.test(mahalleInput.value.trim())) {
+                                mahalleInput.value = kisa.slice(0, 80);
+                                sonAranan = ilceVal + '|' + mahalleInput.value;
+                            }
+                        }
+                    }
+                } catch (_) {}
+                guncelle(data.lat, data.lng, gAdres, '<strong class="text-success">🎯 Kesin Koordinat:</strong>');
+                marker.bindPopup(`<strong>🎯 ${htmlKacis(gAdres)}</strong><br><small>Doğruysa "Konumu Onayla"ya basın.</small>`).openPopup();
+                return;
             }
-        })
-        .catch(() => {})
-        .finally(() => { if (btnAiKonum) btnAiKonum.disabled = false; });
+
+            // 2) AI'nin temizlediği sorgularla tarayıcıdan OpenStreetMap + Photon + ArcGIS sorgula
+            const adaylar = await tarayicidaSamsunKonumAra(data.sorgular || [], data.hedef_ilce || ilceVal);
+            if (mySeq !== aramaSeq) return;
+
+            if (adaylar.length > 0) {
+                const enIyi = adaylar[0];
+                map.flyTo([enIyi.lat, enIyi.lng], enIyi.zoom || 17, { duration: 0.7 });
+                const etiketBaslik = enIyi.hassasiyet >= 2
+                    ? '<strong class="text-success">🎯 Tam Sokak/Konum:</strong>'
+                    : '<strong class="text-primary">📍 Mahalle/Semt:</strong>';
+                guncelle(enIyi.lat, enIyi.lng, enIyi.adres, etiketBaslik);
+                marker.bindPopup(`<strong>📍 ${htmlKacis(enIyi.adres)}</strong><br><small>Tam binanız için pini sürükleyebilir veya "Konumu Onayla"ya basabilirsiniz.</small>`).openPopup();
+                adaylariGoster(adaylar);
+                return;
+            }
+
+            // 3) Hiçbir harita servisinde tam sokak bulunamazsa dürüst semt/ilçe yedeğini göster
+            if (data && data.ok && data.lat && data.lng) {
+                map.flyTo([data.lat, data.lng], data.zoom || 15, { duration: 0.7 });
+                guncelle(
+                    data.lat,
+                    data.lng,
+                    `${data.adres} — Tam sokak eşleşmedi; pini binanıza sürükleyebilir veya Google Haritalar linki yapıştırabilirsiniz.`,
+                    '<strong class="text-warning">⚠️ Yaklaşık Bölge:</strong>'
+                );
+            }
+        } catch (_) {
+            if (mySeq === aramaSeq && bilgiEl) {
+                bilgiEl.innerHTML = '<span class="text-danger">⚠️ Harita servisine erişilemedi. Pini haritadan tıklayarak seçebilirsiniz.</span>';
+            }
+        } finally {
+            if (mySeq === aramaSeq && btnAiKonum) btnAiKonum.disabled = false;
+        }
     }
 
     if (btnAiKonum) {
@@ -286,7 +497,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let yazmaTimer = null;
         mahalleInput.addEventListener('input', () => {
             clearTimeout(yazmaTimer);
-            yazmaTimer = setTimeout(() => aiKonumBul(false), 750);
+            yazmaTimer = setTimeout(() => aiKonumBul(false), 850);
         });
         mahalleInput.addEventListener('change', () => aiKonumBul(false));
     }
@@ -328,13 +539,17 @@ document.addEventListener('DOMContentLoaded', function() {
             kampusSelect.value = ilceKampus[ilceSelect.value];
         }
         ilceSelect.addEventListener('change', function() {
-            const c = ilceKoord[this.value];
-            if (c) {
-                map.setView(c, 13);
-                guncelle(c[0], c[1]);
-            }
             if (kampusSelect && ilceKampus[this.value]) {
                 kampusSelect.value = ilceKampus[this.value];
+            }
+            if (mahalleInput && mahalleInput.value.trim().length >= 3) {
+                aiKonumBul(true);
+            } else {
+                const c = ilceKoord[this.value];
+                if (c) {
+                    map.setView(c, 13);
+                    guncelle(c[0], c[1], `${this.value}, Samsun`);
+                }
             }
         });
     }

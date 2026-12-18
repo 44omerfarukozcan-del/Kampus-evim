@@ -493,7 +493,7 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.client.force_login(self.ogrenci)
         r = self.client.post(
             reverse('ai_konum_bul_api'),
-            data='{"ilce": "Atakum", "adres": "Mimarsinan"}',
+            data='{"ilce": "Atakum", "adres": "Mimarsinan Mah. 155. Sk. No:8 Yıldız Apt Kat:3"}',
             content_type='application/json',
         )
         self.assertEqual(r.status_code, 200)
@@ -501,3 +501,18 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertTrue(veri['ok'])
         self.assertTrue(41.05 <= veri['lat'] <= 41.62)
         self.assertTrue(35.75 <= veri['lng'] <= 36.68)
+        self.assertTrue(len(veri.get('sorgular') or []) >= 1)
+        # Kat/daire gibi harita gürültüsü temizlenmiş sorgu üretilmeli
+        self.assertNotIn('Kat:3', veri['sorgular'][0])
+
+        # Google Haritalar linki yapıştırılınca tam koordinat ayıklanmalı
+        r_gmaps = self.client.post(
+            reverse('ai_konum_bul_api'),
+            data='{"ilce": "Atakum", "adres": "https://www.google.com/maps/@41.334512,36.261234,17z"}',
+            content_type='application/json',
+        )
+        self.assertEqual(r_gmaps.status_code, 200)
+        gveri = r_gmaps.json()
+        self.assertTrue(gveri.get('kesin_koordinat'))
+        self.assertAlmostEqual(gveri['lat'], 41.334512, places=5)
+        self.assertAlmostEqual(gveri['lng'], 36.261234, places=5)
