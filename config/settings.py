@@ -224,6 +224,7 @@ ANDROID_APP_PACKAGE = os.environ.get('ANDROID_APP_PACKAGE', 'com.xn__kampsevim_t
 ANDROID_SHA256_FINGERPRINTS = [
     fp.strip() for fp in os.environ.get(
         'ANDROID_SHA256_FINGERPRINTS',
+        'B8:91:1E:0A:DC:FB:6D:CD:EB:6D:AC:87:8A:DB:4A:A9:C0:B8:5E:64:48:9F:2C:52:30:59:D3:A7:9B:39:53:1F,'
         'A3:4B:05:87:02:F1:24:42:16:36:5A:09:94:4F:DF:DA:50:79:0C:77:C3:F0:A9:FC:7C:91:3C:69:E5:E2:80:8F'
     ).split(',') if fp.strip()
 ]
