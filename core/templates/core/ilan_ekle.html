@@ -138,11 +138,24 @@
                     {{ form.aciklama }}
                 </div>
 
-                <!-- HARİTA KONUM SEÇİCİ -->
+                <!-- HARİTA TAM KONUM SEÇİCİ (ADRES ARAMA + GPS + UYDU) -->
                 <div class="col-12">
-                    <label class="form-label fw-bold">🗺️ Harita Üzerinde Konum Seç (İsteğe Bağlı)</label>
-                    <p class="small text-muted mb-2">Haritada evin bulunduğu veya oda aradığınız mahalleye tıklayarak pini yerleştirebilirsiniz (tam daire adresiniz gizli kalır).</p>
+                    <label class="form-label fw-bold">🗺️ Haritada Tam Konum İşaretle</label>
+                    <p class="small text-muted mb-2">Sokak/site adı aratın, GPS ile mevcut konumunuzu alın veya haritada doğrudan binanın üzerine tıklayıp pini sürükleyin.</p>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" id="adresAramaInput" class="form-control" placeholder="Örn: Atakum Mimarsinan 155. Sokak, Canik Kuzey Yıldızı...">
+                        <button type="button" id="btnAdresAra" class="btn btn-primary fw-bold px-3">
+                            <i class="bi bi-search me-1"></i>Adresi Bul
+                        </button>
+                        <button type="button" id="btnGpsKonum" class="btn btn-outline-success fw-bold px-3" title="Cihaz GPS konumunu kullan">
+                            <i class="bi bi-crosshair me-1"></i>Konumumu Bul
+                        </button>
+                    </div>
                     <div id="konumSeciciHarita"></div>
+                    <div class="d-flex justify-content-between align-items-center mt-1 small text-muted">
+                        <span id="seciliKonumBilgi">📍 Haritada tıklayarak veya pini sürükleyerek tam noktayı seçin.</span>
+                        <span>Sağ üstten <strong>Uydu</strong> görünümüne geçebilirsiniz.</span>
+                    </div>
                 </div>
             </div>
 
@@ -173,21 +186,78 @@ document.addEventListener('DOMContentLoaded', function() {
     const startLat = parseFloat(latInput.value) || 41.3315;
     const startLng = parseFloat(lngInput.value) || 36.2650;
 
-    const map = L.map('konumSeciciHarita').setView([startLat, startLng], 12);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' }).addTo(map);
+    const map = L.map('konumSeciciHarita').setView([startLat, startLng], 15);
+    const sokak = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' }).addTo(map);
+    const uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' });
+    L.control.layers({ '🗺️ Sokak': sokak, '🛰️ Uydu': uydu }).addTo(map);
     let marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
+    const bilgiEl = document.getElementById('seciliKonumBilgi');
 
-    function guncelle(lat, lng) {
-        latInput.value = lat.toFixed(5);
-        lngInput.value = lng.toFixed(5);
+    function guncelle(lat, lng, etiket) {
+        latInput.value = lat.toFixed(6);
+        lngInput.value = lng.toFixed(6);
         marker.setLatLng([lat, lng]);
+        if (bilgiEl) {
+            bilgiEl.innerHTML = `<strong class="text-success">✅ Seçili Tam Konum:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}` + (etiket ? ` — ${etiket}` : '');
+        }
     }
 
     map.on('click', e => guncelle(e.latlng.lat, e.latlng.lng));
-    marker.on('dragend', e => {
+    marker.on('dragend', () => {
         const pos = marker.getLatLng();
         guncelle(pos.lat, pos.lng);
     });
+
+    // Adres / Sokak / Site Arama (Esri World Geocoder — Samsun odaklı, API anahtarsız)
+    const btnAra = document.getElementById('btnAdresAra');
+    const adresInput = document.getElementById('adresAramaInput');
+    function adresAra() {
+        const q = (adresInput.value || '').trim();
+        if (!q) return;
+        const sorgu = q.toLowerCase().includes('samsun') ? q : (q + ', Samsun, Türkiye');
+        btnAra.disabled = true;
+        fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(sorgu)}&maxLocations=1`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.candidates && data.candidates.length > 0) {
+                    const c = data.candidates[0];
+                    map.flyTo([c.location.y, c.location.x], 17, { duration: 0.7 });
+                    guncelle(c.location.y, c.location.x, c.address);
+                    const mahInput = document.getElementById('id_mahalle');
+                    if (mahInput && !mahInput.value.trim()) {
+                        mahInput.value = q.slice(0, 75);
+                    }
+                } else if (bilgiEl) {
+                    bilgiEl.innerHTML = '<span class="text-danger">⚠️ Adres bulunamadı, lütfen mahalle veya sokak adını kontrol edip tekrar deneyin.</span>';
+                }
+            })
+            .catch(() => {})
+            .finally(() => { btnAra.disabled = false; });
+    }
+    if (btnAra && adresInput) {
+        btnAra.addEventListener('click', adresAra);
+        adresInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); adresAra(); } });
+    }
+
+    // Cihaz GPS ile Tam Konum Bulma
+    const btnGps = document.getElementById('btnGpsKonum');
+    if (btnGps && navigator.geolocation) {
+        btnGps.addEventListener('click', function() {
+            btnGps.disabled = true;
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    map.flyTo([pos.coords.latitude, pos.coords.longitude], 17, { duration: 0.7 });
+                    guncelle(pos.coords.latitude, pos.coords.longitude, 'GPS Konumunuz');
+                    btnGps.disabled = false;
+                },
+                () => {
+                    if (bilgiEl) bilgiEl.innerHTML = '<span class="text-danger">⚠️ Konum izni verilmedi veya alınamadı. Haritada tıklayarak seçebilirsiniz.</span>';
+                    btnGps.disabled = false;
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        });
+    }
 
     const ilceKampus = {
         'Atakum': 'Tramvay Hattı / Merkez',

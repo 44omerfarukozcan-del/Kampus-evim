@@ -192,6 +192,7 @@ def ilanlar_listesi(request):
             'id': ilan.id,
             'baslik': ilan.baslik,
             'ilce': ilan.ilce,
+            'mahalle': ilan.mahalle or '',
             'kampus': ilan.kampus_yakinligi,
             'ilan_turu': ilan.ilan_turu,
             'oda_sayisi': ilan.oda_sayisi,

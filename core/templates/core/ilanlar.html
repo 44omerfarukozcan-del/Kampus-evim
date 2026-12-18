@@ -181,8 +181,9 @@
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.274" data-lng="36.364" data-zoom="14">🎓 Canik Kampüsü</button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.488" data-lng="36.078" data-zoom="14">🎓 Ballıca Kampüsü</button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.345" data-lng="36.245" data-zoom="13">🎓 OMÜ / Atakum</button>
+            <button type="button" id="btnTamKonumToggle" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill">📌 Tam Konumlar: Açık</button>
         </div>
-        <span class="small text-muted">İşaretçilere tıklayarak ilan önizlemesini görebilir, sağ üstten Uydu görünümüne geçebilirsiniz.</span>
+        <span class="small text-muted">Her pin ilanın tam konumunu gösterir; tıklayıp yakınlaşabilir veya Google Haritalar'da yol tarifi alabilirsiniz.</span>
     </div>
     <div id="ilanlarHaritasi"></div>
 </div>
@@ -381,10 +382,12 @@ document.addEventListener('DOMContentLoaded', function() {
             L.marker([k.lat, k.lng], { icon: kampusIcon }).addTo(harita).bindPopup(`<strong>${k.ad}</strong>`);
         });
 
-        // İlan İşaretçileri (Yakın olanlar şık küme rozetiyle gruplanır)
+        // İlan İşaretçileri — Varsayılan olarak her ilanın TAM KONUMU ayrı ayrı gösterilir; istenirse kümelenebilir
         const bounds = [];
+        const tamKonumGrubu = L.layerGroup();
         const kumeGrubu = L.markerClusterGroup ? L.markerClusterGroup({
-            maxClusterRadius: 42,
+            maxClusterRadius: 26,
+            disableClusteringAtZoom: 15,
             spiderfyOnMaxZoom: true,
             showCoverageOnHover: false,
             iconCreateFunction: function(cluster) {
@@ -396,42 +399,82 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }) : null;
 
-        ilanVerisi.forEach(ilan => {
+        let tamKonumAktif = true;
+
+        function pinOlustur(ilan) {
             const fiyatIcon = L.divIcon({
                 className: 'custom-price-pin',
-                html: `<div style="display:inline-block;background:#0f2557;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #fbbf24;box-shadow:0 4px 12px rgba(0,0,0,0.3);">${ilan.fiyat.toLocaleString('tr-TR')} ₺</div>`,
+                html: `<div style="position:relative;display:inline-flex;flex-direction:column;align-items:center;">
+                    <div style="background:#0f2557;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #fbbf24;box-shadow:0 4px 12px rgba(0,0,0,0.32);">${ilan.fiyat.toLocaleString('tr-TR')} ₺</div>
+                    <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #fbbf24;margin-top:-1px;"></div>
+                </div>`,
                 iconSize: null,
-                iconAnchor: [37, 14]
+                iconAnchor: [38, 30]
             });
 
             const resimHtml = ilan.resim
                 ? `<img src="${ilan.resim}" style="width:100%;height:110px;object-fit:cover;display:block;">`
                 : '';
+            const yerEtiket = ilan.mahalle ? `${ilan.ilce} / ${ilan.mahalle}` : ilan.ilce;
+            const yolTarifiUrl = `https://www.google.com/maps/dir/?api=1&destination=${ilan.lat},${ilan.lng}`;
 
             const popupHtml = `
                 <div>
                     ${resimHtml}
                     <div style="padding:10px 12px;">
-                        <div style="font-size:11px;font-weight:700;color:#1d4ed8;margin-bottom:3px;">📍 ${ilan.ilce} • ${ilan.oda_sayisi}</div>
-                        <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:6px;line-height:1.3;">${ilan.baslik}</div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div style="font-size:11px;font-weight:700;color:#1d4ed8;margin-bottom:3px;">📍 ${yerEtiket} • ${ilan.oda_sayisi}</div>
+                        <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:4px;line-height:1.3;">${ilan.baslik}</div>
+                        <div style="font-size:10.5px;color:#64748b;margin-bottom:8px;">Tam Konum: ${Number(ilan.lat).toFixed(5)}, ${Number(ilan.lng).toFixed(5)}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                             <strong style="color:#15803d;font-size:14px;">${ilan.fiyat.toLocaleString('tr-TR')} ₺/Ay</strong>
-                            <a href="${ilan.url}" style="background:#1d4ed8;color:#fff;text-decoration:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;">İncele ➔</a>
+                            <div style="display:flex;gap:5px;">
+                                <a href="${yolTarifiUrl}" target="_blank" rel="noopener" style="background:#f1f5f9;color:#0f2557;text-decoration:none;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;">🧭 Yol Tarifi</a>
+                                <a href="${ilan.url}" style="background:#1d4ed8;color:#fff;text-decoration:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;">İncele ➔</a>
+                            </div>
                         </div>
                     </div>
                 </div>
             `;
 
             const m = L.marker([ilan.lat, ilan.lng], { icon: fiyatIcon }).bindPopup(popupHtml);
-            if (kumeGrubu) {
-                kumeGrubu.addLayer(m);
+            m.on('click', function() {
+                if (harita.getZoom() < 15) {
+                    harita.flyTo([ilan.lat, ilan.lng], 16, { duration: 0.55 });
+                }
+            });
+            return m;
+        }
+
+        function katmanlariYukle() {
+            tamKonumGrubu.clearLayers();
+            if (kumeGrubu) kumeGrubu.clearLayers();
+            ilanVerisi.forEach(ilan => {
+                const m = pinOlustur(ilan);
+                if (tamKonumAktif || !kumeGrubu) {
+                    tamKonumGrubu.addLayer(m);
+                } else {
+                    kumeGrubu.addLayer(m);
+                }
+            });
+            if (tamKonumAktif || !kumeGrubu) {
+                if (kumeGrubu) harita.removeLayer(kumeGrubu);
+                tamKonumGrubu.addTo(harita);
             } else {
-                m.addTo(harita);
+                harita.removeLayer(tamKonumGrubu);
+                harita.addLayer(kumeGrubu);
             }
-            bounds.push([ilan.lat, ilan.lng]);
-        });
-        if (kumeGrubu) {
-            harita.addLayer(kumeGrubu);
+        }
+
+        ilanVerisi.forEach(ilan => bounds.push([ilan.lat, ilan.lng]));
+        katmanlariYukle();
+
+        const btnToggle = document.getElementById('btnTamKonumToggle');
+        if (btnToggle && kumeGrubu) {
+            btnToggle.addEventListener('click', function() {
+                tamKonumAktif = !tamKonumAktif;
+                btnToggle.textContent = tamKonumAktif ? '📌 Tam Konumlar: Açık' : '🔵 Kümeleme: Açık';
+                katmanlariYukle();
+            });
         }
 
         if (bounds.length > 0 && bounds.length <= 6) {

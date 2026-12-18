@@ -96,8 +96,14 @@
                     {{ form.aciklama }}
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-bold">🗺️ Harita Konumu</label>
+                    <label class="form-label fw-bold">🗺️ Haritada Tam Konum</label>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" id="adresAramaInput" class="form-control" placeholder="Sokak, mahalle veya site adı ara...">
+                        <button type="button" id="btnAdresAra" class="btn btn-primary fw-bold px-3"><i class="bi bi-search me-1"></i>Bul</button>
+                        <button type="button" id="btnGpsKonum" class="btn btn-outline-success fw-bold px-3"><i class="bi bi-crosshair me-1"></i>Konumum</button>
+                    </div>
                     <div id="konumSeciciHarita"></div>
+                    <div id="seciliKonumBilgi" class="small text-muted mt-1">📍 Pini sürükleyerek veya haritaya tıklayarak tam konumu güncelleyebilirsiniz.</div>
                 </div>
             </div>
 
@@ -118,20 +124,65 @@ document.addEventListener('DOMContentLoaded', function() {
     const startLat = parseFloat(latInput.value) || 41.3315;
     const startLng = parseFloat(lngInput.value) || 36.2650;
 
-    const map = L.map('konumSeciciHarita').setView([startLat, startLng], 13);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' }).addTo(map);
+    const map = L.map('konumSeciciHarita').setView([startLat, startLng], 16);
+    const sokak = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' }).addTo(map);
+    const uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' });
+    L.control.layers({ '🗺️ Sokak': sokak, '🛰️ Uydu': uydu }).addTo(map);
     const marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
+    const bilgiEl = document.getElementById('seciliKonumBilgi');
 
-    function guncelle(lat, lng) {
-        latInput.value = lat.toFixed(5);
-        lngInput.value = lng.toFixed(5);
+    function guncelle(lat, lng, etiket) {
+        latInput.value = lat.toFixed(6);
+        lngInput.value = lng.toFixed(6);
         marker.setLatLng([lat, lng]);
+        if (bilgiEl) {
+            bilgiEl.innerHTML = `<strong class="text-success">✅ Seçili Tam Konum:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}` + (etiket ? ` — ${etiket}` : '');
+        }
     }
     map.on('click', e => guncelle(e.latlng.lat, e.latlng.lng));
     marker.on('dragend', () => {
         const pos = marker.getLatLng();
         guncelle(pos.lat, pos.lng);
     });
+
+    const btnAra = document.getElementById('btnAdresAra');
+    const adresInput = document.getElementById('adresAramaInput');
+    function adresAra() {
+        const q = (adresInput.value || '').trim();
+        if (!q) return;
+        const sorgu = q.toLowerCase().includes('samsun') ? q : (q + ', Samsun, Türkiye');
+        btnAra.disabled = true;
+        fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(sorgu)}&maxLocations=1`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.candidates && data.candidates.length > 0) {
+                    const c = data.candidates[0];
+                    map.flyTo([c.location.y, c.location.x], 17, { duration: 0.7 });
+                    guncelle(c.location.y, c.location.x, c.address);
+                }
+            })
+            .catch(() => {})
+            .finally(() => { btnAra.disabled = false; });
+    }
+    if (btnAra && adresInput) {
+        btnAra.addEventListener('click', adresAra);
+        adresInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); adresAra(); } });
+    }
+    const btnGps = document.getElementById('btnGpsKonum');
+    if (btnGps && navigator.geolocation) {
+        btnGps.addEventListener('click', function() {
+            btnGps.disabled = true;
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    map.flyTo([pos.coords.latitude, pos.coords.longitude], 17, { duration: 0.7 });
+                    guncelle(pos.coords.latitude, pos.coords.longitude, 'GPS Konumunuz');
+                    btnGps.disabled = false;
+                },
+                () => { btnGps.disabled = false; },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        });
+    }
 
     const turSelect = document.getElementById('id_ilan_turu');
     const fotoAlanlari = document.querySelectorAll('.js-foto-alani');
