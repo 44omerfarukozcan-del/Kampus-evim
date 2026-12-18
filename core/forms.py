@@ -153,7 +153,7 @@ class IlanForm(forms.ModelForm):
         labels = {
             'baslik': 'İlan Başlığı',
             'ilce': 'İlçe / Semt',
-            'mahalle': 'Mahalle (Örn: Mimarsinan, 56lar)',
+            'mahalle': 'Açık Adres / Mahalle / Sokak / Site (AI Haritada Otomatik Bulur)',
             'kampus_yakinligi': 'Yakın Kampüs / Hat',
             'evde_yasayan_kisi': 'Evde Yaşayan Kişi Sayısı',
             'fiyat': 'Aylık Kira / Bütçe (TL)',
@@ -169,7 +169,7 @@ class IlanForm(forms.ModelForm):
         widgets = {
             'baslik': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Atakum sahile yakın 2+1 daireye ev arkadaşı'}),
             'ilce': forms.Select(attrs={'class': 'form-select'}),
-            'mahalle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Yenimahalle, Kurupelit'}),
+            'mahalle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Mimarsinan 155. Sokak, Kuzey Yıldızı Sitesi, 56lar...'}),
             'kampus_yakinligi': forms.Select(attrs={'class': 'form-select'}),
             'evde_yasayan_kisi': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '10', 'value': '2'}),
             'fiyat': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Örn: 6500', 'min': '500', 'max': '100000'}),

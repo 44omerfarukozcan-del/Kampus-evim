@@ -28,7 +28,7 @@ from .emails import (
     soru_cevap_maili_gonder, dogrulama_kodu_maili_gonder,
     basvuru_durumu_maili_gonder
 )
-from .ai_engine import ai_sohbet_yanitla, ai_ilan_metni_uret, ai_uyum_ozeti_uret
+from .ai_engine import ai_sohbet_yanitla, ai_ilan_metni_uret, ai_uyum_ozeti_uret, ai_konum_bul
 from .security import (
     gorsel_magic_dogrula, dosya_sha256_hesapla,
     giris_engelli_mi, giris_hata_kaydet, giris_hata_temizle
@@ -996,6 +996,23 @@ def ai_ilan_metni_api(request):
         veri = request.POST
 
     sonuc = ai_ilan_metni_uret(veri)
+    return JsonResponse(sonuc)
+
+
+@login_required(login_url='/giris/')
+def ai_konum_bul_api(request):
+    if request.method != 'POST':
+        return JsonResponse({'hata': 'Yalnızca POST desteklenir.'}, status=405)
+
+    try:
+        veri = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        veri = request.POST
+
+    ilce = (veri.get('ilce') or 'Atakum').strip()
+    adres = (veri.get('adres') or '').strip()
+    baslik = (veri.get('baslik') or '').strip()
+    sonuc = ai_konum_bul(ilce, adres, baslik)
     return JsonResponse(sonuc)
 
 

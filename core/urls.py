@@ -50,6 +50,7 @@ urlpatterns = [
     # ---- YAPAY ZEKA (KAMPÜSAİ) API UÇLARI ----
     path('api/ai/sohbet/', views.ai_sohbet_api, name='ai_sohbet_api'),
     path('api/ai/ilan-metni/', views.ai_ilan_metni_api, name='ai_ilan_metni_api'),
+    path('api/ai/konum-bul/', views.ai_konum_bul_api, name='ai_konum_bul_api'),
 
     # ---- DM (ÖZEL MESAJLAŞMA) SAYFALARI ----
     path('mesajlar/', views.mesajlar_kutusu, name='mesajlar_kutusu'),

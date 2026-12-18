@@ -645,3 +645,188 @@ def ai_uyum_ozeti_uret(ilan, sahip_profili, kullanici=None, kullanici_profili=No
         'guven_notu': guven_notu,
         'maddeler': maddeler[:4],
     }
+
+
+# ==============================================================================
+# SAMSUN ODAKLI YAPAY ZEKÂ ADRES & TAM KONUM ÇÖZÜMLEYİCİ
+# ==============================================================================
+SAMSUN_SEMT_KOORDINATLARI = {
+    # Atakum
+    'mimarsinan': (41.3342, 36.2615, 'Mimarsinan, Atakum, Samsun'),
+    'mimar sinan': (41.3342, 36.2615, 'Mimarsinan, Atakum, Samsun'),
+    'yenimahalle': (41.3258, 36.2775, 'Yenimahalle, Atakum, Samsun'),
+    'yeni mahalle': (41.3258, 36.2775, 'Yenimahalle, Atakum, Samsun'),
+    'korfez': (41.3515, 36.2248, 'Körfez, Atakum, Samsun'),
+    'kurupelit': (41.3585, 36.2085, 'Kurupelit, Atakum, Samsun'),
+    'omu': (41.3672, 36.1885, 'OMÜ Kurupelit Kampüsü, Atakum, Samsun'),
+    'atakent': (41.3418, 36.2455, 'Atakent, Atakum, Samsun'),
+    'cobanli': (41.3472, 36.2355, 'Çobanlı, Atakum, Samsun'),
+    'cumhuriyet': (41.3305, 36.2688, 'Cumhuriyet, Atakum, Samsun'),
+    'denizevleri': (41.3185, 36.2905, 'Denizevleri, Atakum, Samsun'),
+    'turkis': (41.3378, 36.2545, 'Türkiş, Atakum, Samsun'),
+    'omurevleri': (41.3228, 36.2835, 'Ömürevleri, Atakum, Samsun'),
+    'guzelyali': (41.3135, 36.2995, 'Güzelyalı, Atakum, Samsun'),
+    'esenevler': (41.3242, 36.2725, 'Esenevler, Atakum, Samsun'),
+    'balac': (41.3210, 36.2555, 'Balaç, Atakum, Samsun'),
+    'mevlana': (41.3285, 36.2602, 'Mevlana, Atakum, Samsun'),
+    'buyukoyumca': (41.3465, 36.2165, 'Büyükoyumca, Atakum, Samsun'),
+    'incesu': (41.3745, 36.1985, 'İncesu, Atakum, Samsun'),
+    'alanli': (41.3160, 36.2395, 'Alanlı, Atakum, Samsun'),
+    'yesilyurt': (41.3195, 36.2868, 'Yeşilyurt AVM Çevresi, Atakum, Samsun'),
+    # İlkadım
+    '56lar': (41.2855, 36.3268, "56'lar (Bahçelievler), İlkadım, Samsun"),
+    '56 lar': (41.2855, 36.3268, "56'lar (Bahçelievler), İlkadım, Samsun"),
+    'bahcelievler': (41.2855, 36.3268, 'Bahçelievler, İlkadım, Samsun'),
+    'ciftlik': (41.2888, 36.3328, 'Çiftlik Caddesi, İlkadım, Samsun'),
+    'istasyon': (41.2842, 36.3365, 'İstasyon, İlkadım, Samsun'),
+    'baruthane': (41.3075, 36.3112, 'Baruthane, İlkadım, Samsun'),
+    'kale': (41.2908, 36.3342, 'Kale, İlkadım, Samsun'),
+    'fevzi cakmak': (41.2815, 36.3208, 'Fevzi Çakmak, İlkadım, Samsun'),
+    'derebahce': (41.2695, 36.3395, 'Derebahçe, İlkadım, Samsun'),
+    'hurriyet': (41.2878, 36.3235, 'Hürriyet, İlkadım, Samsun'),
+    'kilicdede': (41.2818, 36.3422, 'Kılıçdede, İlkadım, Samsun'),
+    'adalet': (41.2832, 36.3185, 'Adalet, İlkadım, Samsun'),
+    'zafer': (41.2868, 36.3302, 'Zafer, İlkadım, Samsun'),
+    # Canik
+    'kuzey yildizi': (41.2698, 36.3705, 'Kuzey Yıldızı, Canik, Samsun'),
+    'karsiyaka': (41.2735, 36.3548, 'Karşıyaka, Canik, Samsun'),
+    'belediyeevleri': (41.2682, 36.3742, 'Belediyeevleri, Canik, Samsun'),
+    'soguksu': (41.2748, 36.3612, 'Soğuksu, Canik, Samsun'),
+    'haskoy': (41.2635, 36.3618, 'Hasköy, Canik, Samsun'),
+    'canik kampusu': (41.2738, 36.3645, 'Samsun Üni. Canik Kampüsü, Canik, Samsun'),
+    'gaziosmanpasa': (41.2722, 36.3515, 'Gaziosmanpaşa, Canik, Samsun'),
+    # 19 Mayıs / Ballıca & Tekkeköy
+    'ballica': (41.4882, 36.0775, 'Ballıca Kampüsü, 19 Mayıs, Samsun'),
+    'engiz': (41.4955, 36.0852, 'Engiz (19 Mayıs Merkez), Samsun'),
+    'tekkekoy': (41.2140, 36.4580, 'Tekkeköy Merkez, Samsun'),
+    'sabanoglu': (41.2248, 36.4295, 'Şabanoğlu, Tekkeköy, Samsun'),
+}
+
+SAMSUN_ILCE_MERKEZ = {
+    'Atakum': (41.3315, 36.2650),
+    'İlkadım': (41.2867, 36.3300),
+    'Canik': (41.2735, 36.3655),
+    '19 Mayıs (Ballıca)': (41.4882, 36.0775),
+    'Tekkeköy': (41.2140, 36.4580),
+    'Diğer': (41.2928, 36.3313),
+}
+
+
+def _samsun_sinirlari_icinde_mi(lat, lng):
+    try:
+        return 41.05 <= float(lat) <= 41.62 and 35.75 <= float(lng) <= 36.68
+    except (TypeError, ValueError):
+        return False
+
+
+def _arcgis_samsun_sorgula(sorgu_metni, timeout=4):
+    """Esri ArcGIS Geocoder'ı YALNIZCA Samsun sınırları içine kilitleyerek (searchExtent) sorgular."""
+    from urllib.parse import quote
+    url = (
+        "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates"
+        f"?f=json&sourceCountry=TUR&searchExtent=35.75,41.05,36.68,41.62"
+        f"&location=36.3300,41.2928&maxLocations=3&singleLine={quote(sorgu_metni)}"
+    )
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'KampusEvim/1.0'})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            veri = json.loads(resp.read().decode('utf-8'))
+            for aday in (veri.get('candidates') or []):
+                loc = aday.get('location') or {}
+                lat, lng = loc.get('y'), loc.get('x')
+                adres = aday.get('address') or ''
+                skor = aday.get('score', 0)
+                if _samsun_sinirlari_icinde_mi(lat, lng) and skor >= 70:
+                    return float(lat), float(lng), adres, 'harita_sokak'
+    except Exception:
+        pass
+    return None
+
+
+def ai_konum_bul(ilce, adres_metni, baslik=''):
+    """
+    Kullanıcının yazdığı adres/mahalle/sokak bilgisini Gemini AI ile normalize eder,
+    Samsun sınırlarına kilitli harita servisi + Samsun semt veri tabanıyla tam konumu bulur.
+    Asla Samsun dışına sapmaz.
+    """
+    ilce = (ilce or 'Atakum').strip()
+    ham_adres = (adres_metni or '').strip()
+    temiz_ilce = '19 Mayıs' if '19 Mayıs' in ilce else (ilce if ilce != 'Diğer' else '')
+    birlesik_metin = f"{ham_adres} {baslik}".strip()
+    sade = _normalize_tr(birlesik_metin).translate(str.maketrans('ışğüöç', 'isguoc'))
+
+    # 1) Gemini AI ile Türkçe yazım/kısaltma düzeltme (Örn: "mimarsinan 155 sk" -> "Mimarsinan Mahallesi 155. Sokak, Atakum, Samsun")
+    duzeltilmis_sorgu = f"{ham_adres}, {temiz_ilce}, Samsun, Türkiye" if ham_adres else f"{temiz_ilce}, Samsun, Türkiye"
+    ai_lat = ai_lng = None
+    ai_etiket = ''
+    if ham_adres and getattr(settings, 'GEMINI_API_KEY', '').strip():
+        ai_yanit = _gemini_cagir(
+            "Sen Samsun (Türkiye) adres düzeltme ve konum yardımcısısın. Kullanıcının yazdığı adresi "
+            "Samsun sınırları içinde temiz, resmi sokak/mahalle formatına çevir ve sadece JSON döndür: "
+            '{"sorgu":"Mahalle, Sokak, İlçe, Samsun, Türkiye","etiket":"Kısa Mahalle, İlçe","lat":41.33,"lng":36.26}',
+            f"İlçe: {ilce}\nAdres/Mahalle: {ham_adres}\nİlan Başlığı: {baslik}",
+            timeout=5,
+        )
+        if ai_yanit:
+            m = re.search(r'\{.*\}', ai_yanit, flags=re.S)
+            if m:
+                try:
+                    j = json.loads(m.group(0))
+                    if j.get('sorgu'):
+                        duzeltilmis_sorgu = j['sorgu']
+                    ai_etiket = (j.get('etiket') or '')[:110]
+                    if _samsun_sinirlari_icinde_mi(j.get('lat'), j.get('lng')):
+                        ai_lat, ai_lng = float(j['lat']), float(j['lng'])
+                except Exception:
+                    pass
+
+    # 2) Sokak/bina detayı varsa önce Samsun-kilitli ArcGIS geocoder ile nokta atışı ara
+    if ham_adres:
+        for aday_sorgu in [duzeltilmis_sorgu, f"{ham_adres}, {temiz_ilce}, Samsun, Türkiye"]:
+            bulunan = _arcgis_samsun_sorgula(aday_sorgu)
+            if bulunan:
+                lat, lng, adres_str, _ = bulunan
+                # Sadece ilçe/şehir genel merkezi dönmediyse (detaylı sokak/mahalle bulduysa) doğrudan dön
+                if adres_str.lower().strip() not in ('samsun', 'samsun, tur', f'{temiz_ilce.lower()}, samsun'):
+                    return {
+                        'ok': True,
+                        'lat': round(lat, 6),
+                        'lng': round(lng, 6),
+                        'adres': adres_str,
+                        'zoom': 17,
+                        'kaynak': 'ai_harita',
+                    }
+
+    # 3) Samsun yerel semt / site hassas sözlüğü (56lar, Türkiş, Kuzey Yıldızı, Mimarsinan vb.)
+    for anahtar, (slat, slng, setiket) in SAMSUN_SEMT_KOORDINATLARI.items():
+        if anahtar in sade:
+            return {
+                'ok': True,
+                'lat': round(slat, 6),
+                'lng': round(slng, 6),
+                'adres': setiket,
+                'zoom': 16,
+                'kaynak': 'samsun_semt',
+            }
+
+    # 4) Gemini AI Samsun içi koordinat tahmini
+    if ai_lat is not None and ai_lng is not None:
+        return {
+            'ok': True,
+            'lat': round(ai_lat, 6),
+            'lng': round(ai_lng, 6),
+            'adres': ai_etiket or f"{ham_adres}, {ilce}, Samsun",
+            'zoom': 16,
+            'kaynak': 'gemini_ai',
+        }
+
+    # 5) Güvenli Samsun ilçe merkezi yedeği (asla Samsun dışına çıkmaz)
+    ilat, ilng = SAMSUN_ILCE_MERKEZ.get(ilce, (41.3315, 36.2650))
+    return {
+        'ok': True,
+        'lat': ilat,
+        'lng': ilng,
+        'adres': f"{ham_adres + ', ' if ham_adres else ''}{ilce}, Samsun",
+        'zoom': 14,
+        'kaynak': 'ilce_merkez',
+    }

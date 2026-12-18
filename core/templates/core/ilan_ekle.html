@@ -138,23 +138,28 @@
                     {{ form.aciklama }}
                 </div>
 
-                <!-- HARİTA TAM KONUM SEÇİCİ (ADRES ARAMA + GPS + UYDU) -->
+                <!-- YAPAY ZEKÂ OTOMATİK KONUM & 1 TIKLA ONAY HARİTASI -->
                 <div class="col-12">
-                    <label class="form-label fw-bold">🗺️ Haritada Tam Konum İşaretle</label>
-                    <p class="small text-muted mb-2">Sokak/site adı aratın, GPS ile mevcut konumunuzu alın veya haritada doğrudan binanın üzerine tıklayıp pini sürükleyin.</p>
-                    <div class="input-group input-group-sm mb-2">
-                        <input type="text" id="adresAramaInput" class="form-control" placeholder="Örn: Atakum Mimarsinan 155. Sokak, Canik Kuzey Yıldızı...">
-                        <button type="button" id="btnAdresAra" class="btn btn-primary fw-bold px-3">
-                            <i class="bi bi-search me-1"></i>Adresi Bul
-                        </button>
-                        <button type="button" id="btnGpsKonum" class="btn btn-outline-success fw-bold px-3" title="Cihaz GPS konumunu kullan">
-                            <i class="bi bi-crosshair me-1"></i>Konumumu Bul
-                        </button>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <label class="form-label fw-bold mb-0">🗺️ Yapay Zekâ Otomatik Harita Konumu</label>
+                            <div class="small text-muted">Yukarıdaki <strong>İlçe</strong> ve <strong>Açık Adres / Mahalle</strong> bilgisini yazdığınızda yapay zekâ haritada otomatik bulur — siz sadece onaylayın.</div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="btnAiKonumBul" class="btn btn-sm btn-primary fw-bold rounded-3">
+                                <i class="bi bi-stars me-1"></i>AI ile Haritada Bul
+                            </button>
+                            <button type="button" id="btnGpsKonum" class="btn btn-sm btn-outline-success fw-bold rounded-3" title="Cihaz GPS konumunu kullan">
+                                <i class="bi bi-crosshair me-1"></i>GPS
+                            </button>
+                        </div>
                     </div>
                     <div id="konumSeciciHarita"></div>
-                    <div class="d-flex justify-content-between align-items-center mt-1 small text-muted">
-                        <span id="seciliKonumBilgi">📍 Haritada tıklayarak veya pini sürükleyerek tam noktayı seçin.</span>
-                        <span>Sağ üstten <strong>Uydu</strong> görünümüne geçebilirsiniz.</span>
+                    <div id="konumOnayKutusu" class="mt-2 p-2 px-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                        <span id="seciliKonumBilgi">✨ Yukarıya mahalle/sokak yazdığınızda yapay zekâ konumu otomatik bulacaktır.</span>
+                        <button type="button" id="btnKonumOnayla" class="btn btn-sm btn-success fw-bold rounded-3">
+                            <i class="bi bi-check-circle-fill me-1"></i>Konumu Onayla
+                        </button>
                     </div>
                 </div>
             </div>
@@ -192,51 +197,98 @@ document.addEventListener('DOMContentLoaded', function() {
     L.control.layers({ '🗺️ Sokak': sokak, '🛰️ Uydu': uydu }).addTo(map);
     let marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
     const bilgiEl = document.getElementById('seciliKonumBilgi');
+    const onayKutusu = document.getElementById('konumOnayKutusu');
+    const btnOnayla = document.getElementById('btnKonumOnayla');
+    const mahalleInput = document.getElementById('id_mahalle');
+    const baslikInput = document.getElementById('id_baslik');
+    let konumOnayli = false;
+
+    function onayDurumunuGuncelle(onaylandi) {
+        konumOnayli = onaylandi;
+        if (!btnOnayla || !onayKutusu) return;
+        if (onaylandi) {
+            btnOnayla.className = 'btn btn-sm btn-outline-success fw-bold rounded-3';
+            btnOnayla.innerHTML = '<i class="bi bi-patch-check-fill me-1"></i>Konum Onaylandı';
+            onayKutusu.className = 'mt-2 p-2 px-3 rounded-3 border border-success bg-success bg-opacity-10 d-flex flex-wrap justify-content-between align-items-center gap-2 small';
+        } else {
+            btnOnayla.className = 'btn btn-sm btn-success fw-bold rounded-3';
+            btnOnayla.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Konumu Onayla';
+            onayKutusu.className = 'mt-2 p-2 px-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 small';
+        }
+    }
 
     function guncelle(lat, lng, etiket) {
         latInput.value = lat.toFixed(6);
         lngInput.value = lng.toFixed(6);
         marker.setLatLng([lat, lng]);
+        onayDurumunuGuncelle(false);
         if (bilgiEl) {
-            bilgiEl.innerHTML = `<strong class="text-success">✅ Seçili Tam Konum:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}` + (etiket ? ` — ${etiket}` : '');
+            bilgiEl.innerHTML = `<strong class="text-primary">✨ Bulunan Konum:</strong> ${etiket || 'Seçili Nokta'} <span class="text-muted">(${lat.toFixed(5)}, ${lng.toFixed(5)})</span>`;
         }
     }
 
-    map.on('click', e => guncelle(e.latlng.lat, e.latlng.lng));
+    if (btnOnayla) {
+        btnOnayla.addEventListener('click', function() {
+            if (!latInput.value || !lngInput.value) {
+                const pos = marker.getLatLng();
+                latInput.value = pos.lat.toFixed(6);
+                lngInput.value = pos.lng.toFixed(6);
+            }
+            onayDurumunuGuncelle(true);
+            if (bilgiEl) {
+                bilgiEl.innerHTML = `<strong class="text-success">✅ Konum Onaylandı:</strong> ${parseFloat(latInput.value).toFixed(5)}, ${parseFloat(lngInput.value).toFixed(5)} (İlan haritada bu tam noktada görünecek)`;
+            }
+        });
+    }
+
+    map.on('click', e => guncelle(e.latlng.lat, e.latlng.lng, 'Haritadan İşaretlenen Nokta'));
     marker.on('dragend', () => {
         const pos = marker.getLatLng();
-        guncelle(pos.lat, pos.lng);
+        guncelle(pos.lat, pos.lng, 'Sürüklenen Nokta');
     });
 
-    // Adres / Sokak / Site Arama (Esri World Geocoder — Samsun odaklı, API anahtarsız)
-    const btnAra = document.getElementById('btnAdresAra');
-    const adresInput = document.getElementById('adresAramaInput');
-    function adresAra() {
-        const q = (adresInput.value || '').trim();
-        if (!q) return;
-        const sorgu = q.toLowerCase().includes('samsun') ? q : (q + ', Samsun, Türkiye');
-        btnAra.disabled = true;
-        fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(sorgu)}&maxLocations=1`)
-            .then(r => r.json())
-            .then(data => {
-                if (data.candidates && data.candidates.length > 0) {
-                    const c = data.candidates[0];
-                    map.flyTo([c.location.y, c.location.x], 17, { duration: 0.7 });
-                    guncelle(c.location.y, c.location.x, c.address);
-                    const mahInput = document.getElementById('id_mahalle');
-                    if (mahInput && !mahInput.value.trim()) {
-                        mahInput.value = q.slice(0, 75);
-                    }
-                } else if (bilgiEl) {
-                    bilgiEl.innerHTML = '<span class="text-danger">⚠️ Adres bulunamadı, lütfen mahalle veya sokak adını kontrol edip tekrar deneyin.</span>';
-                }
-            })
-            .catch(() => {})
-            .finally(() => { btnAra.disabled = false; });
+    // Yapay Zekâ (Samsun Kilitli) Otomatik Konum Bulucu — Tek adres alanından otomatik çalışır
+    const btnAiKonum = document.getElementById('btnAiKonumBul');
+    let sonAranan = '';
+    function aiKonumBul(zorla) {
+        const ilceVal = ilceSelect ? ilceSelect.value : 'Atakum';
+        const adresVal = mahalleInput ? mahalleInput.value.trim() : '';
+        const baslikVal = baslikInput ? baslikInput.value.trim() : '';
+        const anahtar = ilceVal + '|' + adresVal;
+        if (!zorla && (!adresVal || adresVal.length < 3 || anahtar === sonAranan)) return;
+        sonAranan = anahtar;
+
+        if (btnAiKonum) btnAiKonum.disabled = true;
+        if (bilgiEl) bilgiEl.innerHTML = '<span class="text-primary fw-semibold">✨ Yapay zekâ Samsun haritasında tam konumu buluyor...</span>';
+
+        const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+        fetch("{% url 'ai_konum_bul_api' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ ilce: ilceVal, adres: adresVal, baslik: baslikVal })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data && data.ok && data.lat && data.lng) {
+                map.flyTo([data.lat, data.lng], data.zoom || 16, { duration: 0.7 });
+                guncelle(data.lat, data.lng, data.adres);
+                marker.bindPopup(`<strong>📍 ${data.adres}</strong><br><small>Doğruysa aşağıdan "Konumu Onayla"ya basın.</small>`).openPopup();
+            }
+        })
+        .catch(() => {})
+        .finally(() => { if (btnAiKonum) btnAiKonum.disabled = false; });
     }
-    if (btnAra && adresInput) {
-        btnAra.addEventListener('click', adresAra);
-        adresInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); adresAra(); } });
+
+    if (btnAiKonum) {
+        btnAiKonum.addEventListener('click', () => aiKonumBul(true));
+    }
+    if (mahalleInput) {
+        let yazmaTimer = null;
+        mahalleInput.addEventListener('input', () => {
+            clearTimeout(yazmaTimer);
+            yazmaTimer = setTimeout(() => aiKonumBul(false), 750);
+        });
+        mahalleInput.addEventListener('change', () => aiKonumBul(false));
     }
 
     // Cihaz GPS ile Tam Konum Bulma
@@ -248,10 +300,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 pos => {
                     map.flyTo([pos.coords.latitude, pos.coords.longitude], 17, { duration: 0.7 });
                     guncelle(pos.coords.latitude, pos.coords.longitude, 'GPS Konumunuz');
+                    onayDurumunuGuncelle(true);
                     btnGps.disabled = false;
                 },
                 () => {
-                    if (bilgiEl) bilgiEl.innerHTML = '<span class="text-danger">⚠️ Konum izni verilmedi veya alınamadı. Haritada tıklayarak seçebilirsiniz.</span>';
+                    if (bilgiEl) bilgiEl.innerHTML = '<span class="text-danger">⚠️ Konum izni verilmedi. Yukarıya adresi yazıp "AI ile Haritada Bul"a basabilirsiniz.</span>';
                     btnGps.disabled = false;
                 },
                 { enableHighAccuracy: true, timeout: 8000 }

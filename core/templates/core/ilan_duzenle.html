@@ -60,14 +60,30 @@
                     {{ form.ilce }}
                 </div>
                 <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.mahalle.label }}</label>
+                    {{ form.mahalle }}
+                </div>
+                <div class="col-md-6">
                     <label class="form-label fw-bold">{{ form.kampus_yakinligi.label }}</label>
                     {{ form.kampus_yakinligi }}
                 </div>
                 <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.evde_yasayan_kisi.label }}</label>
+                    {{ form.evde_yasayan_kisi }}
+                </div>
+                <div class="col-md-4">
                     <label class="form-label fw-bold">{{ form.fiyat.label }}</label>
                     {{ form.fiyat }}
                 </div>
-                <div class="col-md-6 d-flex align-items-end gap-4 pb-2">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">{{ form.depozito.label }}</label>
+                    {{ form.depozito }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">{{ form.aidat.label }}</label>
+                    {{ form.aidat }}
+                </div>
+                <div class="col-12 d-flex flex-wrap align-items-center gap-4 pb-2">
                     <div class="form-check">
                         {{ form.esya_durumu }}
                         <label class="form-check-label fw-semibold" for="{{ form.esya_durumu.id_for_label }}">🛋️ Eşyalı</label>
@@ -96,14 +112,23 @@
                     {{ form.aciklama }}
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-bold">🗺️ Haritada Tam Konum</label>
-                    <div class="input-group input-group-sm mb-2">
-                        <input type="text" id="adresAramaInput" class="form-control" placeholder="Sokak, mahalle veya site adı ara...">
-                        <button type="button" id="btnAdresAra" class="btn btn-primary fw-bold px-3"><i class="bi bi-search me-1"></i>Bul</button>
-                        <button type="button" id="btnGpsKonum" class="btn btn-outline-success fw-bold px-3"><i class="bi bi-crosshair me-1"></i>Konumum</button>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <label class="form-label fw-bold mb-0">🗺️ Yapay Zekâ Otomatik Harita Konumu</label>
+                            <div class="small text-muted">Yukarıdaki <strong>Açık Adres / Mahalle</strong> bilgisini değiştirdiğinizde yapay zekâ haritada otomatik bulur — siz sadece onaylayın.</div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="btnAiKonumBul" class="btn btn-sm btn-primary fw-bold rounded-3"><i class="bi bi-stars me-1"></i>AI ile Bul</button>
+                            <button type="button" id="btnGpsKonum" class="btn btn-sm btn-outline-success fw-bold rounded-3"><i class="bi bi-crosshair me-1"></i>GPS</button>
+                        </div>
                     </div>
                     <div id="konumSeciciHarita"></div>
-                    <div id="seciliKonumBilgi" class="small text-muted mt-1">📍 Pini sürükleyerek veya haritaya tıklayarak tam konumu güncelleyebilirsiniz.</div>
+                    <div id="konumOnayKutusu" class="mt-2 p-2 px-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                        <span id="seciliKonumBilgi">📍 Adresi yazdığınızda yapay zekâ konumu otomatik bulacaktır.</span>
+                        <button type="button" id="btnKonumOnayla" class="btn btn-sm btn-success fw-bold rounded-3">
+                            <i class="bi bi-check-circle-fill me-1"></i>Konumu Onayla
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -130,43 +155,81 @@ document.addEventListener('DOMContentLoaded', function() {
     L.control.layers({ '🗺️ Sokak': sokak, '🛰️ Uydu': uydu }).addTo(map);
     const marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
     const bilgiEl = document.getElementById('seciliKonumBilgi');
+    const onayKutusu = document.getElementById('konumOnayKutusu');
+    const btnOnayla = document.getElementById('btnKonumOnayla');
+    const ilceSelect = document.getElementById('id_ilce');
+    const mahalleInput = document.getElementById('id_mahalle');
+    const baslikInput = document.getElementById('id_baslik');
+
+    function onayDurumunuGuncelle(onaylandi) {
+        if (!btnOnayla || !onayKutusu) return;
+        if (onaylandi) {
+            btnOnayla.className = 'btn btn-sm btn-outline-success fw-bold rounded-3';
+            btnOnayla.innerHTML = '<i class="bi bi-patch-check-fill me-1"></i>Konum Onaylandı';
+            onayKutusu.className = 'mt-2 p-2 px-3 rounded-3 border border-success bg-success bg-opacity-10 d-flex flex-wrap justify-content-between align-items-center gap-2 small';
+        } else {
+            btnOnayla.className = 'btn btn-sm btn-success fw-bold rounded-3';
+            btnOnayla.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Konumu Onayla';
+            onayKutusu.className = 'mt-2 p-2 px-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 small';
+        }
+    }
 
     function guncelle(lat, lng, etiket) {
         latInput.value = lat.toFixed(6);
         lngInput.value = lng.toFixed(6);
         marker.setLatLng([lat, lng]);
+        onayDurumunuGuncelle(false);
         if (bilgiEl) {
-            bilgiEl.innerHTML = `<strong class="text-success">✅ Seçili Tam Konum:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}` + (etiket ? ` — ${etiket}` : '');
+            bilgiEl.innerHTML = `<strong class="text-primary">✨ Bulunan Konum:</strong> ${etiket || 'Seçili Nokta'} <span class="text-muted">(${lat.toFixed(5)}, ${lng.toFixed(5)})</span>`;
         }
     }
-    map.on('click', e => guncelle(e.latlng.lat, e.latlng.lng));
+    if (btnOnayla) {
+        btnOnayla.addEventListener('click', function() {
+            const pos = marker.getLatLng();
+            latInput.value = pos.lat.toFixed(6);
+            lngInput.value = pos.lng.toFixed(6);
+            onayDurumunuGuncelle(true);
+            if (bilgiEl) bilgiEl.innerHTML = `<strong class="text-success">✅ Konum Onaylandı:</strong> ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+        });
+    }
+    map.on('click', e => guncelle(e.latlng.lat, e.latlng.lng, 'Haritadan İşaretlenen Nokta'));
     marker.on('dragend', () => {
         const pos = marker.getLatLng();
-        guncelle(pos.lat, pos.lng);
+        guncelle(pos.lat, pos.lng, 'Sürüklenen Nokta');
     });
 
-    const btnAra = document.getElementById('btnAdresAra');
-    const adresInput = document.getElementById('adresAramaInput');
-    function adresAra() {
-        const q = (adresInput.value || '').trim();
-        if (!q) return;
-        const sorgu = q.toLowerCase().includes('samsun') ? q : (q + ', Samsun, Türkiye');
-        btnAra.disabled = true;
-        fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(sorgu)}&maxLocations=1`)
-            .then(r => r.json())
-            .then(data => {
-                if (data.candidates && data.candidates.length > 0) {
-                    const c = data.candidates[0];
-                    map.flyTo([c.location.y, c.location.x], 17, { duration: 0.7 });
-                    guncelle(c.location.y, c.location.x, c.address);
-                }
-            })
-            .catch(() => {})
-            .finally(() => { btnAra.disabled = false; });
+    const btnAiKonum = document.getElementById('btnAiKonumBul');
+    let sonAranan = '';
+    function aiKonumBul(zorla) {
+        const ilceVal = ilceSelect ? ilceSelect.value : 'Atakum';
+        const adresVal = mahalleInput ? mahalleInput.value.trim() : '';
+        const baslikVal = baslikInput ? baslikInput.value.trim() : '';
+        const anahtar = ilceVal + '|' + adresVal;
+        if (!zorla && (!adresVal || adresVal.length < 3 || anahtar === sonAranan)) return;
+        sonAranan = anahtar;
+        if (btnAiKonum) btnAiKonum.disabled = true;
+        if (bilgiEl) bilgiEl.innerHTML = '<span class="text-primary fw-semibold">✨ Yapay zekâ Samsun haritasında tam konumu buluyor...</span>';
+        const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+        fetch("{% url 'ai_konum_bul_api' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ ilce: ilceVal, adres: adresVal, baslik: baslikVal })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data && data.ok && data.lat && data.lng) {
+                map.flyTo([data.lat, data.lng], data.zoom || 16, { duration: 0.7 });
+                guncelle(data.lat, data.lng, data.adres);
+            }
+        })
+        .catch(() => {})
+        .finally(() => { if (btnAiKonum) btnAiKonum.disabled = false; });
     }
-    if (btnAra && adresInput) {
-        btnAra.addEventListener('click', adresAra);
-        adresInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); adresAra(); } });
+    if (btnAiKonum) btnAiKonum.addEventListener('click', () => aiKonumBul(true));
+    if (mahalleInput) {
+        let tmr = null;
+        mahalleInput.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => aiKonumBul(false), 750); });
+        mahalleInput.addEventListener('change', () => aiKonumBul(false));
     }
     const btnGps = document.getElementById('btnGpsKonum');
     if (btnGps && navigator.geolocation) {
@@ -176,6 +239,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 pos => {
                     map.flyTo([pos.coords.latitude, pos.coords.longitude], 17, { duration: 0.7 });
                     guncelle(pos.coords.latitude, pos.coords.longitude, 'GPS Konumunuz');
+                    onayDurumunuGuncelle(true);
                     btnGps.disabled = false;
                 },
                 () => { btnGps.disabled = false; },

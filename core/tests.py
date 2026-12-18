@@ -488,3 +488,16 @@ class BildirimVeDuzeltmeTestleri(TestCase):
             HTTP_X_REQUESTED_WITH='XMLHttpRequest',
         )
         self.assertEqual(r_blk.status_code, 403)
+
+    def test_ai_konum_bul_samsun_sinirlari_icinde_doner(self):
+        self.client.force_login(self.ogrenci)
+        r = self.client.post(
+            reverse('ai_konum_bul_api'),
+            data='{"ilce": "Atakum", "adres": "Mimarsinan"}',
+            content_type='application/json',
+        )
+        self.assertEqual(r.status_code, 200)
+        veri = r.json()
+        self.assertTrue(veri['ok'])
+        self.assertTrue(41.05 <= veri['lat'] <= 41.62)
+        self.assertTrue(35.75 <= veri['lng'] <= 36.68)
