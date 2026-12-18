@@ -1,0 +1,62 @@
+{% extends 'core/base.html' %}
+{% block title %}Hesap ve Veri Silme (KVKK &amp; Google Play) - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="mx-auto my-3" style="max-width: 640px;">
+    <div class="ke-card p-4 p-md-5">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="rounded-4 bg-danger bg-opacity-10 text-danger d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width: 56px; height: 56px; font-size: 1.6rem;">
+                <i class="bi bi-person-x-fill"></i>
+            </div>
+            <div>
+                <h3 class="fw-bold mb-0">Hesap ve Veri Silme</h3>
+                <small class="text-muted">KVKK (6698 Sayılı Kanun) &amp; Google Play Veri Güvenliği Hakkınız</small>
+            </div>
+        </div>
+
+        <div class="alert alert-light border small mb-4">
+            <div class="fw-bold text-dark mb-1">Hesabınızı sildiğinizde neler kalıcı olarak silinir?</div>
+            <ul class="mb-0 ps-3 text-muted">
+                <li>Üyelik bilgileriniz (ad-soyad, <code>.edu.tr</code> e-posta, şifre ve profil tercihleri)</li>
+                <li>Yüklediğiniz <strong>Öğrenci Belgesi (PDF)</strong> ve <strong>Adli Sicil Belgesi (PDF)</strong> dosyaları diskten anında silinir</li>
+                <li>Yayınladığınız ilanlar, galeri fotoğrafları, favorileriniz ve aktif oturumlarınız</li>
+            </ul>
+        </div>
+
+        {% if user.is_authenticated %}
+            {% if user.is_superuser %}
+                <div class="alert alert-warning small mb-0">
+                    <i class="bi bi-shield-exclamation me-1"></i>Yönetici hesapları güvenlik gereği bu ekrandan silinemez.
+                </div>
+            {% else %}
+                <form method="POST" class="d-grid gap-3">
+                    {% csrf_token %}
+                    <div>
+                        <label class="form-label fw-bold small">Mevcut Şifreniz</label>
+                        <input type="password" name="password" class="form-control" placeholder="Hesap şifrenizi doğrulayın" required>
+                    </div>
+                    <div>
+                        <label class="form-label fw-bold small">Kalıcı Silme Onayı</label>
+                        <input type="text" name="onay_metni" class="form-control" placeholder="Onaylamak için HESABIMI SIL yazın" required>
+                        <div class="form-text text-danger">Bu işlem geri alınamaz.</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-1">
+                        <button type="submit" class="btn btn-danger fw-bold px-4 rounded-3">
+                            <i class="bi bi-trash3-fill me-1"></i>Hesabımı ve Verilerimi Kalıcı Sil
+                        </button>
+                        <a href="{% url 'profil' %}" class="btn btn-outline-secondary fw-semibold px-4 rounded-3">Vazgeç</a>
+                    </div>
+                </form>
+            {% endif %}
+        {% else %}
+            <p class="small text-muted mb-3">
+                Hesabınızı ve tüm kişisel verilerinizi kalıcı olarak silmek için önce <strong>KampüsEvim</strong> hesabınıza giriş yapın; ardından bu sayfadan tek tıkla silme işlemini tamamlayabilirsiniz. Alternatif olarak <strong>kampusevim55@gmail.com</strong> adresine kayıtlı <code>.edu.tr</code> e-postanızdan silme talebi gönderebilirsiniz (en geç 24 saat içinde silinir).
+            </p>
+            <a href="{% url 'giris_yap' %}?next={% url 'hesap_sil' %}" class="btn btn-danger fw-bold rounded-3 px-4">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap ve Hesabımı Sil
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

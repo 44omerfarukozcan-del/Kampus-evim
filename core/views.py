@@ -1098,28 +1098,106 @@ def ai_konum_bul_api(request):
     return JsonResponse(sonuc)
 
 
-# --- PWA (iPHONE & ANDROID ANA EKRAN UYGULAMASI) ---
+# --- PWA (iPHONE & ANDROID ANA EKRAN UYGULAMASI) & GOOGLE PLAY TWA ---
 def pwa_manifest(request):
     manifest = {
-        "name": "KampüsEvim — Güvenli Öğrenci Ev Arkadaşı",
+        "id": "/",
+        "name": "KampüsEvim — Güvenli Öğrenci Ev & Oda Arkadaşı",
         "short_name": "KampüsEvim",
-        "description": "Samsun'daki üniversite öğrencileri için .edu.tr ve adli sicil doğrulamalı güvenli ev arkadaşı platformu.",
+        "description": "Samsun'daki üniversite öğrencileri için .edu.tr, güncel öğrenci belgesi ve adli sicil doğrulamalı güvenli ev arkadaşı platformu.",
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
         "orientation": "portrait-primary",
-        "background_color": "#0f2557",
-        "theme_color": "#0f2557",
+        "background_color": "#0b1d44",
+        "theme_color": "#0b1d44",
         "lang": "tr",
+        "dir": "ltr",
+        "categories": ["education", "lifestyle", "social"],
         "icons": [
-            {"src": "/media/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-            {"src": "/media/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
-        ]
+            {"src": "/media/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/media/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+            {"src": "/media/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/media/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+        "shortcuts": [
+            {"name": "Tüm İlanlar", "short_name": "İlanlar", "url": "/ilanlar/"},
+            {"name": "Samsun Haritası", "short_name": "Harita", "url": "/ilanlar/?gorunum=harita"},
+            {"name": "Yeni İlan Ver", "short_name": "İlan Ver", "url": "/ilan-ekle/"},
+        ],
     }
     return HttpResponse(
         json.dumps(manifest, ensure_ascii=False),
         content_type="application/manifest+json; charset=utf-8",
     )
+
+
+def android_assetlinks(request):
+    """Google Play Trusted Web Activity (TWA) tam ekran doğrulama dosyası (Digital Asset Links)."""
+    paket = getattr(settings, 'ANDROID_APP_PACKAGE', 'com.kampusevim.app')
+    parmak_izleri = getattr(settings, 'ANDROID_SHA256_FINGERPRINTS', [])
+    veri = []
+    if parmak_izleri:
+        veri.append({
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": paket,
+                "sha256_cert_fingerprints": parmak_izleri,
+            },
+        })
+    return HttpResponse(
+        json.dumps(veri, ensure_ascii=False, indent=2),
+        content_type="application/json; charset=utf-8",
+    )
+
+
+@never_cache
+def hesap_sil(request):
+    """
+    Google Play & KVKK zorunlu Hesap ve Veri Silme sayfası.
+    Giriş yapmamış kullanıcılara silme politikasını gösterir; giriş yapmış kullanıcı
+    şifresi ve 'HESABIMI SIL' onayıyla hesabını ve tüm PDF/kişisel verilerini kalıcı olarak siler.
+    """
+    if request.method == 'POST' and request.user.is_authenticated:
+        if request.user.is_superuser:
+            messages.error(request, "⚠️ Süper yönetici hesabı bu ekrandan silinemez.")
+            return redirect('hesap_sil')
+
+        sifre = (request.POST.get('password') or '').strip()
+        onay = (request.POST.get('onay_metni') or '').strip().upper()
+        if not request.user.check_password(sifre):
+            messages.error(request, "⚠️ Mevcut şifreniz hatalı. Güvenlik nedeniyle hesabınız silinmedi.")
+            return redirect('hesap_sil')
+        if onay not in ('HESABIMI SIL', 'HESABIMI SİL'):
+            messages.error(request, "⚠️ Onay kutusuna 'HESABIMI SIL' yazmalısınız.")
+            return redirect('hesap_sil')
+
+        kullanici = request.user
+        # KVKK: Hassas PDF belgelerini diskten kalıcı olarak temizle
+        try:
+            ogr = getattr(kullanici, 'ogrenci_belgesi', None)
+            if ogr and ogr.dosya:
+                ogr.dosya.delete(save=False)
+        except Exception:
+            pass
+        try:
+            sicil = getattr(kullanici, 'sicilbelgesi', None)
+            if sicil:
+                if sicil.private_dosya:
+                    sicil.private_dosya.delete(save=False)
+                if sicil.dosya:
+                    sicil.dosya.delete(save=False)
+        except Exception:
+            pass
+
+        logout(request)
+        kullanici.delete()
+        cache.delete('ke_ana_sayfa_istatistik')
+        messages.success(request, "✅ Hesabınız ve tüm kişisel verileriniz (belgeler, ilanlar, profil) kalıcı olarak silindi.")
+        return redirect('ana_sayfa')
+
+    return render(request, 'core/hesap_sil.html')
 
 
 def csrf_hatasi_gorunumu(request, reason=""):

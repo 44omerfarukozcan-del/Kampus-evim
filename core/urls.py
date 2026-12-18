@@ -15,6 +15,7 @@ urlpatterns = [
 
     # ---- PROFİL, BAŞVURU DURUMU & KORUMALI BELGELER ----
     path('profil/', views.profil_sayfasi, name='profil'),
+    path('hesap-sil/', views.hesap_sil, name='hesap_sil'),
     path('basvuru-durumu/', views.basvuru_durumu, name='basvuru_durumu'),
     path('ogrenci-belgesi-yukle/', views.ogrenci_belgesi_yukle, name='ogrenci_belgesi_yukle'),
     path('belge-yukle/', views.belge_yukle, name='belge_yukle'),
@@ -44,9 +45,10 @@ urlpatterns = [
     path('sikayet-et/', views.sikayet_et, name='sikayet_et'),
     path('engelle/<int:kullanici_id>/', views.kullanici_engelle, name='kullanici_engelle'),
 
-    # ---- PWA (iPHONE & ANDROID UYGULAMA KURULUMU) & GOOGLE SEO ----
+    # ---- PWA (iPHONE & ANDROID UYGULAMA KURULUMU), TWA & GOOGLE SEO ----
     path('manifest.json', views.pwa_manifest, name='pwa_manifest'),
     path('sw.js', views.pwa_service_worker, name='pwa_sw'),
+    path('.well-known/assetlinks.json', views.android_assetlinks, name='android_assetlinks'),
     path('robots.txt', views.robots_txt, name='robots_txt'),
     path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
     path(

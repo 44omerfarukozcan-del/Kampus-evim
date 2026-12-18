@@ -710,3 +710,30 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertIn('Samsun', html)
         self.assertIn('İlanlar &amp; Harita', html)
         self.assertIn(f'@{self.ogrenci.username}', html)
+
+    def test_google_play_assetlinks_seo_ve_hesap_silme(self):
+        # 1) robots.txt, sitemap.xml ve /.well-known/assetlinks.json 200 dönmeli
+        r_rob = self.client.get(reverse('robots_txt'))
+        self.assertEqual(r_rob.status_code, 200)
+        self.assertIn('Sitemap:', r_rob.content.decode('utf-8'))
+
+        r_map = self.client.get(reverse('sitemap_xml'))
+        self.assertEqual(r_map.status_code, 200)
+        self.assertIn('<urlset', r_map.content.decode('utf-8'))
+
+        r_al = self.client.get(reverse('android_assetlinks'))
+        self.assertEqual(r_al.status_code, 200)
+
+        # 2) Hesap silme sayfası ziyaretçiye politika gösterir, üyeye şifre+onayla silme yapar
+        self.assertEqual(self.client.get(reverse('hesap_sil')).status_code, 200)
+        silinecek = Kullanici.objects.create_user(
+            username='silinecek_ogr', email='sil@samsun.edu.tr', password='SilPassword123!',
+            eposta_dogrulandi=True,
+        )
+        self.client.force_login(silinecek)
+        r_del = self.client.post(reverse('hesap_sil'), {
+            'password': 'SilPassword123!',
+            'onay_metni': 'HESABIMI SIL',
+        })
+        self.assertEqual(r_del.status_code, 302)
+        self.assertFalse(Kullanici.objects.filter(username='silinecek_ogr').exists())
