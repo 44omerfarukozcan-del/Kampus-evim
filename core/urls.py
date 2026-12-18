@@ -5,6 +5,7 @@ from . import views, admin_views, api_views
 
 urlpatterns = [
     path('gizlilik-politikasi/', views.gizlilik_politikasi, name='gizlilik_politikasi'),
+    path('cocuk-guvenligi/', views.cocuk_guvenligi, name='cocuk_guvenligi'),
     # ---- TEMEL SAYFALAR ----
     path('', views.ana_sayfa, name='ana_sayfa'),
     path('giris/', views.giris_yap, name='giris_yap'),

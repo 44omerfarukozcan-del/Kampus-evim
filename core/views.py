@@ -1220,6 +1220,11 @@ def robots_txt(request):
     return HttpResponse("\n".join(satirlar) + "\n", content_type="text/plain; charset=utf-8")
 
 
+def cocuk_guvenligi(request):
+    """Google Play Çocuk Güvenliği Standartları (CSAE/CSAM) herkese açık politika sayfası."""
+    return render(request, 'core/cocuk_guvenligi.html')
+
+
 def sitemap_xml(request):
     """Google Search Console için dinamik XML Site Haritası (tüm ana sayfalar + yayındaki ilanlar)."""
     base = getattr(settings, 'SITE_URL', 'https://xn--kampsevim-t9a.com').rstrip('/')
@@ -1230,6 +1235,7 @@ def sitemap_xml(request):
         (f"{base}/kayit/", bugun, "monthly", "0.8"),
         (f"{base}/giris/", bugun, "monthly", "0.7"),
         (f"{base}/gizlilik-politikasi/", bugun, "monthly", "0.6"),
+        (f"{base}/cocuk-guvenligi/", bugun, "monthly", "0.6"),
         (f"{base}/api/docs/", bugun, "weekly", "0.6"),
     ]
     for ilan in _yayindaki_ilanlar_qs().only('id', 'olusturulma_tarihi').order_by('-olusturulma_tarihi')[:200]:
