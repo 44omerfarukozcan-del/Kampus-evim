@@ -172,28 +172,39 @@ def ilanlar_listesi(request):
         aktif_ilanlar = aktif_ilanlar.order_by('-fiyat')
 
     ilan_listesi = list(aktif_ilanlar)
-    kullanici_profili = _profil_getir(request.user) if request.user.is_authenticated else None
+    uye_mi = request.user.is_authenticated
+    kullanici_profili = _profil_getir(request.user) if uye_mi else None
 
     harita_verisi = []
     for ilan in ilan_listesi:
         ilan_sahibi_profili = _profil_getir(ilan.kullanici)
-        ilan.sahip_profili = ilan_sahibi_profili
+        ilan.sahip_profili = ilan_sahibi_profili if uye_mi else None
         if kullanici_profili:
             if ilan.kullanici != request.user:
                 ilan.eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili, ilan=ilan)
             else:
                 ilan.eslesme_puani = 100
 
-        lat = ilan.enlem
-        lng = ilan.boylam
-        if lat is None or lng is None:
-            lat, lng = ILCE_KOORDINATLARI.get(ilan.ilce, (41.2928, 36.3313))
+        if uye_mi:
+            lat = ilan.enlem
+            lng = ilan.boylam
+            if lat is None or lng is None:
+                lat, lng = ILCE_KOORDINATLARI.get(ilan.ilce, (41.2928, 36.3313))
+            mahalle_goster = ilan.mahalle or ''
+        else:
+            # Hibrit gizlilik: üye olmayan ziyaretçilere gerçek bina/sokak koordinatı sızdırılmaz
+            merkez_lat, merkez_lng = ILCE_KOORDINATLARI.get(ilan.ilce, (41.2928, 36.3313))
+            ofset_lat = (((ilan.id * 37) % 11) - 5) * 0.0016
+            ofset_lng = (((ilan.id * 53) % 11) - 5) * 0.0020
+            lat = round(merkez_lat + ofset_lat, 4)
+            lng = round(merkez_lng + ofset_lng, 4)
+            mahalle_goster = ''
 
         harita_verisi.append({
             'id': ilan.id,
             'baslik': ilan.baslik,
             'ilce': ilan.ilce,
-            'mahalle': ilan.mahalle or '',
+            'mahalle': mahalle_goster,
             'kampus': ilan.kampus_yakinligi,
             'ilan_turu': ilan.ilan_turu,
             'oda_sayisi': ilan.oda_sayisi,
@@ -202,9 +213,10 @@ def ilanlar_listesi(request):
             'resim': ilan.ilan_resmi.url if ilan.ilan_resmi else '',
             'lat': lat,
             'lng': lng,
+            'konum_gizli': not uye_mi,
         })
 
-    if siralama == 'uyum' and request.user.is_authenticated:
+    if siralama == 'uyum' and uye_mi:
         ilan_listesi.sort(key=lambda x: getattr(x, 'eslesme_puani', 0) or 0, reverse=True)
 
     return render(request, 'core/ilanlar.html', {
@@ -213,6 +225,7 @@ def ilanlar_listesi(request):
         'ilce_secenekleri': Ilan.ILCE_SECENEKLERI,
         'kampus_secenekleri': Ilan.KAMPUS_SECENEKLERI,
         'harita_verisi_json': json.dumps(harita_verisi, ensure_ascii=False),
+        'konum_gizli': not uye_mi,
     })
 
 
@@ -686,10 +699,14 @@ def ilan_detay(request, id):
                 messages.error(request, "⚠️ Cevap metni boş bırakılamaz.")
             return redirect('ilan_detay', id=ilan.id)
 
-    lat = ilan.enlem
-    lng = ilan.boylam
-    if lat is None or lng is None:
-        lat, lng = ILCE_KOORDINATLARI.get(ilan.ilce, (41.3315, 36.2650))
+    uye_mi = request.user.is_authenticated
+    lat = None
+    lng = None
+    if uye_mi:
+        lat = ilan.enlem
+        lng = ilan.boylam
+        if lat is None or lng is None:
+            lat, lng = ILCE_KOORDINATLARI.get(ilan.ilce, (41.3315, 36.2650))
 
     benzer_ilanlar = (
         _yayindaki_ilanlar_qs().filter(ilce=ilan.ilce)
@@ -703,7 +720,8 @@ def ilan_detay(request, id):
     context = {
         'ilan': ilan,
         'fotograflar': ilan.tum_fotograflar,
-        'sorular': sorular,
+        'sorular': sorular if uye_mi else [],
+        'soru_sayisi': sorular.count(),
         'soru_form': soru_form,
         'sikayet_form': SikayetForm(),
         'eslesme_puani': eslesme_puani,
@@ -713,6 +731,7 @@ def ilan_detay(request, id):
         'harita_lng': lng,
         'benzer_ilanlar': benzer_ilanlar,
         'ai_analiz': ai_analiz,
+        'detay_kilitli': not uye_mi,
     }
     return render(request, 'core/ilan_detay.html', context)
 

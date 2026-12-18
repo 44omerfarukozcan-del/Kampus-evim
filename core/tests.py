@@ -627,3 +627,36 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         r_docs = self.client.get(reverse('api_docs'))
         self.assertEqual(r_docs.status_code, 200)
         self.assertIn('/api/v1/ilanlar/', r_docs.content.decode('utf-8'))
+
+    def test_hibrit_gizlilik_ziyaretciye_adres_ve_kimlik_gizlenir(self):
+        self.ilan.mahalle = 'Mimarsinan 293. Sokak Gizli Apartmani No:9'
+        self.ilan.enlem = 41.34567
+        self.ilan.boylam = 36.24567
+        self.ilan.save(update_fields=['mahalle', 'enlem', 'boylam'])
+
+        # 1) Anonim ziyaretçi ilan detayında açık sokak adresini, tam koordinatı ve kullanıcı adını görmemeli
+        r_anon = self.client.get(reverse('ilan_detay', args=[self.ilan.id]))
+        self.assertEqual(r_anon.status_code, 200)
+        html_anon = r_anon.content.decode('utf-8')
+        self.assertIn(self.ilan.baslik, html_anon)
+        self.assertNotIn('293. Sokak Gizli Apartmani', html_anon)
+        self.assertNotIn('41.34567', html_anon)
+        self.assertNotIn(f'@{self.sahip.username}', html_anon)
+        self.assertIn('Tam Sokak Konumu', html_anon)
+
+        # Anonim REST API isteğinde de mahalle ve tam konum gizli olmalı
+        r_api_anon = self.client.get(reverse('api_ilan_detay', args=[self.ilan.id]))
+        api_anon = r_api_anon.json()['ilan']
+        self.assertEqual(api_anon['mahalle'], '')
+        self.assertTrue(api_anon['konum']['tam_konum_gizli'])
+        self.assertIsNone(api_anon['konum']['google_haritalar_url'])
+        self.assertEqual(api_anon['sahip']['kullanici_adi'], 'Doğrulanmış Öğrenci')
+
+        # 2) Giriş yapmış doğrulanmış öğrenci her şeyi eksiksiz görmeli
+        self.client.force_login(self.ogrenci)
+        r_uye = self.client.get(reverse('ilan_detay', args=[self.ilan.id]))
+        self.assertEqual(r_uye.status_code, 200)
+        html_uye = r_uye.content.decode('utf-8')
+        self.assertIn('293. Sokak Gizli Apartmani', html_uye)
+        self.assertIn(f'@{self.sahip.username}', html_uye)
+        self.assertIn('Yol Tarifi Al', html_uye)

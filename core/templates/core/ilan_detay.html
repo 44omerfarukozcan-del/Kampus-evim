@@ -51,6 +51,30 @@
     </ol>
 </nav>
 
+{% if detay_kilitli %}
+<div class="alert border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 text-white" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);">
+    <div class="d-flex align-items-center gap-3">
+        <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center flex-shrink-0 fw-bold" style="width: 48px; height: 48px; font-size: 1.3rem;">
+            <i class="bi bi-shield-lock-fill"></i>
+        </div>
+        <div>
+            <div class="fw-bold">🔒 Öğrenci Gizliliği Koruması Aktif</div>
+            <div class="small" style="color: rgba(255,255,255,0.88);">
+                İlanın <strong>tam sokak/site adresi, harita pini, ilan sahibinin kimliği</strong> ve <strong>mesajlaşma</strong> alanı yalnızca <strong>.edu.tr + e-Devlet doğrulamalı üyelere</strong> açıktır.
+            </div>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-warning text-dark fw-bold rounded-3 px-3">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap
+        </a>
+        <a href="{% url 'kayit_ol' %}" class="btn btn-outline-light fw-bold rounded-3 px-3">
+            <i class="bi bi-person-plus-fill me-1"></i>Ücretsiz Kayıt Ol
+        </a>
+    </div>
+</div>
+{% endif %}
+
 <div class="row g-4">
     <!-- SOL SÜTUN: ÇOKLU FOTOĞRAF GALERİSİ, ÖZELLİKLER, HARİTA, SORU-CEVAP -->
     <div class="col-lg-8">
@@ -59,13 +83,20 @@
             {% if ilan.ilan_turu == 'Oda Arayan' %}
                 <div class="rounded-4 p-4 p-md-5 mb-4 text-white text-center shadow-sm" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 60%, #0ea5e9 100%);">
                     <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold shadow" style="width: 78px; height: 78px; font-size: 2rem;">
-                        {{ ilan.kullanici.username|make_list|first|upper }}
+                        {% if detay_kilitli %}<i class="bi bi-mortarboard-fill"></i>{% else %}{{ ilan.kullanici.username|make_list|first|upper }}{% endif %}
                     </div>
                     <span class="badge bg-warning text-dark fw-bold px-3 py-2 mb-2">🔍 KALACAK ODA / EV ARIYOR</span>
-                    <h4 class="fw-bold mb-1">{{ ilan.kullanici.first_name }} {{ ilan.kullanici.last_name }} (@{{ ilan.kullanici.username }})</h4>
-                    <p class="mb-2 small" style="color: rgba(255,255,255,0.88);">
-                        🎓 {{ ilan_sahibi_profili.bolum|default:"Doğrulanmış Üniversite Öğrencisi" }} &bull; 📍 Hedef Bölge: {{ ilan.ilce }} &bull; 💰 Bütçe: {{ ilan.fiyat|tl_format }} ₺/Ay
-                    </p>
+                    {% if detay_kilitli %}
+                        <h4 class="fw-bold mb-1">Doğrulanmış Üniversite Öğrencisi 🔒</h4>
+                        <p class="mb-2 small" style="color: rgba(255,255,255,0.88);">
+                            📍 Hedef Bölge: {{ ilan.ilce }} &bull; 💰 Bütçe: {{ ilan.fiyat|tl_format }} ₺/Ay
+                        </p>
+                    {% else %}
+                        <h4 class="fw-bold mb-1">{{ ilan.kullanici.first_name }} {{ ilan.kullanici.last_name }} (@{{ ilan.kullanici.username }})</h4>
+                        <p class="mb-2 small" style="color: rgba(255,255,255,0.88);">
+                            🎓 {{ ilan_sahibi_profili.bolum|default:"Doğrulanmış Üniversite Öğrencisi" }} &bull; 📍 Hedef Bölge: {{ ilan.ilce }} &bull; 💰 Bütçe: {{ ilan.fiyat|tl_format }} ₺/Ay
+                        </p>
+                    {% endif %}
                     <small class="d-inline-block px-3 py-1 rounded-pill" style="background: rgba(255,255,255,0.16);">
                         ✅ Oda arayan ilanlarında ev fotoğrafı yerine onaylı öğrenci profil kartı gösterilir
                     </small>
@@ -118,7 +149,7 @@
                     <div class="d-flex flex-wrap gap-1 mb-2">
                         <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-warning text-dark{% endif %} px-3 py-2">{{ ilan.ilan_turu }}</span>
                         <span class="badge bg-secondary bg-opacity-10 text-dark px-3 py-2">{{ ilan.oda_sayisi }}</span>
-                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ ilan.ilce }}{% if ilan.mahalle %} / {{ ilan.mahalle }}{% endif %}</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ ilan.ilce }}{% if not detay_kilitli and ilan.mahalle %} / {{ ilan.mahalle }}{% endif %}</span>
                         {% if ilan.yayin_durumu != 'Yayında' %}
                             <span class="badge bg-warning text-dark px-3 py-2">⏳ {{ ilan.yayin_durumu }}</span>
                         {% endif %}
@@ -205,6 +236,7 @@
 
         <!-- TAM KONUM HARİTASI & YOL TARİFİ -->
         <div class="ke-card p-3 p-md-4 mb-4">
+            {% if not detay_kilitli %}
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                     <h5 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-primary me-2"></i>İlanın Tam Konumu & Çevre</h5>
@@ -225,15 +257,42 @@
                 </div>
             </div>
             <div id="detayHaritasi"></div>
+            {% else %}
+            <div class="rounded-4 p-4 p-md-5 text-center border" style="background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);">
+                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                    <i class="bi bi-geo-alt-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">🔒 Tam Sokak Konumu & Google Yol Tarifi Üyelere Özel</h5>
+                <p class="small text-muted mx-auto mb-3" style="max-width: 520px;">
+                    Bölge: <strong>{{ ilan.ilce }}</strong> ({{ ilan.kampus_yakinligi }}). Öğrencilerimizin ev güvenliği için açık sokak/site adresi ve harita pini yalnızca <strong>.edu.tr</strong> ile giriş yapmış doğrulanmış öğrencilere gösterilir.
+                </p>
+                <div class="d-flex justify-content-center flex-wrap gap-2">
+                    <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary fw-bold rounded-3 px-4">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Konumu Görmek İçin Giriş Yap
+                    </a>
+                    <a href="{% url 'kayit_ol' %}" class="btn btn-outline-primary fw-bold rounded-3 px-4">
+                        .edu.tr ile Ücretsiz Kayıt Ol
+                    </a>
+                </div>
+            </div>
+            {% endif %}
         </div>
 
         <!-- İLAN ÜZERİNDEN SORU - CEVAP ALANI -->
         <div class="ke-card p-3 p-md-4 mb-4">
             <h4 class="fw-bold mb-3">
                 <i class="bi bi-question-circle-fill text-primary me-2"></i>İlan Hakkında Soru & Cevaplar
-                <span class="badge bg-primary bg-opacity-10 text-primary fs-6 ms-1">{{ sorular.count }}</span>
+                <span class="badge bg-primary bg-opacity-10 text-primary fs-6 ms-1">{{ soru_sayisi }}</span>
             </h4>
 
+            {% if detay_kilitli %}
+                <div class="alert alert-light border rounded-3 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span class="small text-muted">
+                        <i class="bi bi-lock-fill text-primary me-1"></i>Soruları görüntülemek ve ilan sahibine soru sormak için <strong>.edu.tr</strong> hesabınızla giriş yapmalısınız.
+                    </span>
+                    <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary btn-sm fw-bold rounded-3">Giriş Yap</a>
+                </div>
+            {% else %}
             {% for s in sorular %}
                 <div class="border rounded-3 p-3 mb-3 bg-light">
                     <div class="d-flex justify-content-between align-items-center">
@@ -264,7 +323,7 @@
                 <p class="text-muted small">Bu ilana henüz soru sorulmamış. İlk soruyu sen sorabilirsin!</p>
             {% endfor %}
 
-            {% if request.user.is_authenticated and request.user != ilan.kullanici %}
+            {% if request.user != ilan.kullanici %}
                 <hr>
                 <form method="POST" class="mt-3">
                     {% csrf_token %}
@@ -276,10 +335,7 @@
                         <i class="bi bi-send-fill me-1"></i>Soruyu Gönder
                     </button>
                 </form>
-            {% elif not request.user.is_authenticated %}
-                <div class="alert alert-warning mb-0 mt-3 border-0 rounded-3">
-                    <i class="bi bi-lock-fill me-1"></i>İlan sahibine soru sormak veya özel mesaj göndermek için <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="fw-bold">giriş yapmalısınız</a>.
-                </div>
+            {% endif %}
             {% endif %}
         </div>
     </div>
@@ -287,6 +343,38 @@
     <!-- SAĞ SÜTUN: İLAN SAHİBİ, UYUM SKORU, DM, FAVORİ VE ŞİKAYET -->
     <div class="col-lg-4">
         <div class="ke-card p-4 mb-4 sticky-lg-top" style="top: 86px; z-index: 2;">
+            {% if detay_kilitli %}
+                <div class="text-center mb-3">
+                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold" style="width: 88px; height: 88px; font-size: 2rem; background: linear-gradient(135deg, #0f2557, #2563eb);">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1">Doğrulanmış Öğrenci</h5>
+                    <p class="text-muted small mb-2">Kimlik, profil ve yaşam kriterleri üyelere özeldir</p>
+                    <div class="d-flex justify-content-center flex-wrap gap-1 mb-3">
+                        <span class="badge bg-success px-3 py-2">🛡️ Güven Skoru: %{{ ilan_sahibi_profili.guven_skoru }}</span>
+                        {% if ilan.kullanici.sicilbelgesi and ilan.kullanici.sicilbelgesi.onay_durumu %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-2">✅ Sicil Onaylı</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="p-3 rounded-3 bg-light border small text-muted mb-3">
+                    <div class="fw-bold text-dark mb-1"><i class="bi bi-unlock-fill text-primary me-1"></i>Giriş yapınca açılanlar:</div>
+                    <ul class="mb-0 ps-3">
+                        <li>İlan sahibinin adı, bölümü ve yaşam kriterleri</li>
+                        <li>Sana özel <strong>% Yaşam Tarzı Uyum Skoru</strong></li>
+                        <li>Tam sokak/site harita pini &amp; yol tarifi</li>
+                        <li>Güvenli site içi mesajlaşma (DM) ve Soru-Cevap</li>
+                    </ul>
+                </div>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary fw-bold py-2 rounded-3">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap ve Detayları Gör
+                    </a>
+                    <a href="{% url 'kayit_ol' %}" class="btn ke-btn-gold fw-bold py-2 rounded-3">
+                        <i class="bi bi-person-plus-fill me-1"></i>.edu.tr ile Ücretsiz Kayıt Ol
+                    </a>
+                </div>
+            {% else %}
             <div class="text-center mb-3">
                 {% if ilan_sahibi_profili.profil_resmi and 'default.png' not in ilan_sahibi_profili.profil_resmi.name %}
                     <img src="{{ ilan_sahibi_profili.profil_resmi.url }}" class="rounded-circle mb-2 shadow-sm border border-3 border-primary border-opacity-25" style="width: 92px; height: 92px; object-fit: cover;">
@@ -344,32 +432,27 @@
 
             <!-- AKSİYON BUTONLARI -->
             <div class="d-grid gap-2">
-                {% if request.user.is_authenticated and request.user != ilan.kullanici %}
+                {% if request.user != ilan.kullanici %}
                     <a href="{% url 'sohbet_detay' ilan.kullanici.id %}?ilan={{ ilan.id }}" class="btn btn-primary fw-bold py-2 rounded-3">
                         <i class="bi bi-chat-dots-fill me-1"></i>Özel Mesaj (DM) Gönder
                     </a>
-                {% elif not request.user.is_authenticated %}
-                    <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary fw-bold py-2 rounded-3">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Mesaj Atmak İçin Giriş Yap
-                    </a>
                 {% endif %}
 
-                {% if request.user.is_authenticated %}
-                    <form method="POST" action="{% url 'favori_toggle' ilan.id %}" class="d-grid">
-                        {% csrf_token %}
-                        <button type="submit" class="btn {% if favori_mi %}btn-danger{% else %}btn-outline-danger{% endif %} fw-bold py-2 rounded-3">
-                            <i class="bi {% if favori_mi %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
-                            {% if favori_mi %}Favorilerden Çıkar{% else %}Favorilere Kaydet{% endif %}
-                        </button>
-                    </form>
-                {% endif %}
+                <form method="POST" action="{% url 'favori_toggle' ilan.id %}" class="d-grid">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if favori_mi %}btn-danger{% else %}btn-outline-danger{% endif %} fw-bold py-2 rounded-3">
+                        <i class="bi {% if favori_mi %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
+                        {% if favori_mi %}Favorilerden Çıkar{% else %}Favorilere Kaydet{% endif %}
+                    </button>
+                </form>
 
-                {% if request.user.is_authenticated and request.user != ilan.kullanici %}
+                {% if request.user != ilan.kullanici %}
                     <button type="button" class="btn btn-outline-secondary btn-sm mt-1 rounded-3" data-bs-toggle="modal" data-bs-target="#sikayetModal">
                         <i class="bi bi-flag-fill text-danger me-1"></i>İlanı Bildir / Şikayet Et
                     </button>
                 {% endif %}
             </div>
+            {% endif %}
 
             <div class="alert alert-light border small text-muted mt-3 mb-0 p-2">
                 <i class="bi bi-shield-check text-success me-1"></i>
@@ -392,7 +475,7 @@
                             {% if benzer.ilan_turu == 'Oda Arayan' %}
                                 <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-2" style="background: linear-gradient(135deg, #0f2557, #1d4ed8, #0ea5e9);">
                                     <span class="badge bg-warning text-dark fw-bold mb-1">🔍 ODA ARIYOR</span>
-                                    <small class="fw-semibold">@{{ benzer.kullanici.username }}</small>
+                                    <small class="fw-semibold">{% if detay_kilitli %}Doğrulanmış Öğrenci{% else %}@{{ benzer.kullanici.username }}{% endif %}</small>
                                 </div>
                             {% elif benzer.ilan_resmi %}
                                 <img src="{{ benzer.ilan_resmi.url }}" alt="{{ benzer.baslik }}" loading="lazy" decoding="async">
@@ -470,6 +553,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    {% if not detay_kilitli and harita_lat is not None and harita_lng is not None %}
     // Esri World Street Map + Uydu Görünümü — Sokak / bina seviyesinde tam konum (zoom 17)
     const lat = {{ harita_lat|stringformat:"f" }};
     const lng = {{ harita_lng|stringformat:"f" }};
@@ -494,6 +578,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const marker = L.marker([lat, lng]).addTo(map);
     marker.bindPopup("<strong>{{ ilan.baslik|escapejs }}</strong><br>📍 {{ ilan.ilce|escapejs }}{% if ilan.mahalle %} / {{ ilan.mahalle|escapejs }}{% endif %}").openPopup();
+    {% endif %}
 });
 </script>
 {% endblock %}

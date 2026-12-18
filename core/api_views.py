@@ -45,9 +45,14 @@ def _yayindaki_ilanlar():
 
 
 def _ilan_serialize(request, ilan, detayli=False):
-    lat = ilan.enlem
-    lng = ilan.boylam
-    if lat is None or lng is None:
+    uye_mi = bool(getattr(request, 'user', None) and request.user.is_authenticated)
+    if uye_mi:
+        lat = ilan.enlem
+        lng = ilan.boylam
+        if lat is None or lng is None:
+            lat, lng = ILCE_MERKEZ_KOORD.get(ilan.ilce, (41.2928, 36.3313))
+    else:
+        # Hibrit gizlilik: anonim API isteklerinde tam bina koordinatı yerine yalnızca ilçe merkezi döner
         lat, lng = ILCE_MERKEZ_KOORD.get(ilan.ilce, (41.2928, 36.3313))
 
     kapak_url = request.build_absolute_uri(ilan.ilan_resmi.url) if ilan.ilan_resmi else None
@@ -74,7 +79,7 @@ def _ilan_serialize(request, ilan, detayli=False):
         'baslik': ilan.baslik,
         'ilan_turu': ilan.ilan_turu,
         'ilce': ilan.ilce,
-        'mahalle': ilan.mahalle or '',
+        'mahalle': (ilan.mahalle or '') if uye_mi else '',
         'kampus_yakinligi': ilan.kampus_yakinligi,
         'oda_sayisi': ilan.oda_sayisi,
         'evde_yasayan_kisi': ilan.evde_yasayan_kisi,
@@ -84,15 +89,18 @@ def _ilan_serialize(request, ilan, detayli=False):
         'esya_durumu': ilan.esya_durumu,
         'faturalar_dahil': ilan.faturalar_dahil,
         'konum': {
-            'enlem': round(float(lat), 6),
-            'boylam': round(float(lng), 6),
-            'google_haritalar_url': f"https://www.google.com/maps?q={float(lat):.6f},{float(lng):.6f}",
+            'enlem': round(float(lat), 6 if uye_mi else 4),
+            'boylam': round(float(lng), 6 if uye_mi else 4),
+            'tam_konum_gizli': not uye_mi,
+            'google_haritalar_url': (
+                f"https://www.google.com/maps?q={float(lat):.6f},{float(lng):.6f}" if uye_mi else None
+            ),
         },
         'kapak_fotograf_url': kapak_url,
         'ilan_url': request.build_absolute_uri(reverse('ilan_detay', args=[ilan.id])),
         'sahip': {
-            'kullanici_adi': ilan.kullanici.username,
-            'bolum': bolum,
+            'kullanici_adi': ilan.kullanici.username if uye_mi else 'Doğrulanmış Öğrenci',
+            'bolum': bolum if uye_mi else '',
             'guven_skoru': guven_skoru,
             'sicil_onayli': sicil_onayli,
             'ogrenci_belgesi_onayli': ogrenci_onayli,
@@ -110,16 +118,20 @@ def _ilan_serialize(request, ilan, detayli=False):
         veri['aciklama'] = ilan.aciklama
         veri['galeri_fotograflari'] = galeri
         veri['kalan_gun'] = ilan.kalan_gun
-        veri['sorular'] = [
-            {
-                'id': s.id,
-                'soran': s.soran.username,
-                'soru': s.soru_metni,
-                'cevap': s.cevap_metni or None,
-                'tarih': s.olusturulma_tarihi.isoformat(),
-            }
-            for s in ilan.sorular.select_related('soran').order_by('-olusturulma_tarihi')[:20]
-        ]
+        veri['sorular'] = (
+            [
+                {
+                    'id': s.id,
+                    'soran': s.soran.username,
+                    'soru': s.soru_metni,
+                    'cevap': s.cevap_metni or None,
+                    'tarih': s.olusturulma_tarihi.isoformat(),
+                }
+                for s in ilan.sorular.select_related('soran').order_by('-olusturulma_tarihi')[:20]
+            ]
+            if uye_mi
+            else []
+        )
 
     return veri
 
