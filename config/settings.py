@@ -51,9 +51,20 @@ if os.environ.get('DHCP_DYNAMIC_HOST', '0').lower() in ('1', 'true', 'yes') and 
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in os.environ.get(
         'CSRF_TRUSTED_ORIGINS',
-        'https://omerozcnn.pythonanywhere.com,https://xn--kampsevim-t9a.com,https://www.xn--kampsevim-t9a.com,http://xn--kampsevim-t9a.com,http://www.xn--kampsevim-t9a.com'
+        'https://omerozcnn.pythonanywhere.com,https://xn--kampsevim-t9a.com,https://www.xn--kampsevim-t9a.com,https://kampüsevim.com,https://www.kampüsevim.com,http://xn--kampsevim-t9a.com,http://www.xn--kampsevim-t9a.com'
     ).split(',') if o.strip()
 ]
+for _zorunlu_origin in (
+    'https://xn--kampsevim-t9a.com',
+    'https://www.xn--kampsevim-t9a.com',
+    'https://kampüsevim.com',
+    'https://www.kampüsevim.com',
+):
+    if _zorunlu_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_zorunlu_origin)
+
+CSRF_FAILURE_VIEW = 'core.views.csrf_hatasi_gorunumu'
+CSRF_COOKIE_AGE = 60 * 60 * 24 * 30  # 30 gün (mobilde sekme açık kalsa da token bozulmaz)
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SESSION_COOKIE_HTTPONLY = True
@@ -99,7 +110,7 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [],
-        'APP_DIRS': True,
+        'APP_DIRS': DEBUG,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.debug',
@@ -108,19 +119,54 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.analitik_ayarlari',
             ],
+            **(
+                {}
+                if DEBUG
+                else {
+                    'loaders': [
+                        ('django.template.loaders.cached.Loader', [
+                            'django.template.loaders.filesystem.Loader',
+                            'django.template.loaders.app_directories.Loader',
+                        ]),
+                    ],
+                }
+            ),
         },
     },
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# VERİTABANI
+# VERİTABANI (WAL modu + kalıcı bağlantı havuzu ile yüksek hız)
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'CONN_MAX_AGE': 60,
+        'OPTIONS': {
+            'timeout': 20,
+        },
     }
 }
+
+# ORTAK ÖNBELLEK (Tüm Gunicorn worker'ları aynı önbelleği paylaşır -> 2FA/kod çakışması sıfır!)
+_CACHE_DIR = BASE_DIR / '.ke_cache'
+try:
+    _CACHE_DIR.mkdir(exist_ok=True)
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+            'LOCATION': str(_CACHE_DIR),
+            'TIMEOUT': 600,
+            'OPTIONS': {'MAX_ENTRIES': 2000},
+        }
+    }
+except Exception:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        }
+    }
 
 # 1-5. HAFTA: ÖZEL KULLANICI MODELİMİZ (.edu.tr İÇİN)
 AUTH_USER_MODEL = 'core.Kullanici'
@@ -159,7 +205,7 @@ EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = True
-EMAIL_TIMEOUT = 3
+EMAIL_TIMEOUT = 6
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'kampusevim55@gmail.com')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'KampüsEvim <kampusevim55@gmail.com>')

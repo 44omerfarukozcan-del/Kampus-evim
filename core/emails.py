@@ -1,4 +1,5 @@
 import logging
+import threading
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
@@ -13,12 +14,22 @@ def _site_url_olustur(request, path):
     """İstekten tam URL üretir; request yoksa canlı alan adına düşer."""
     if request is not None:
         return request.build_absolute_uri(path)
-    base_url = getattr(settings, 'SITE_URL', 'https://omerozcnn.pythonanywhere.com').rstrip('/')
+    base_url = getattr(settings, 'SITE_URL', 'https://xn--kampsevim-t9a.com').rstrip('/')
     return f"{base_url}{path}"
 
 
-def _html_mail_gonder(konu, sablon_yolu, baglam, alici_email):
-    """HTML + düz metin alternatifli bildirim e-postası gönderir. Hata olursa uygulamayı çökertmez."""
+def _smtp_arka_planda_gonder(eposta, alici_email, konu):
+    try:
+        eposta.send(fail_silently=False)
+    except Exception:
+        logger.exception("Arka plan bildirim e-postası gönderilemedi (alıcı=%s, konu=%s)", alici_email, konu)
+
+
+def _html_mail_gonder(konu, sablon_yolu, baglam, alici_email, asenkron=True):
+    """
+    HTML + düz metin alternatifli bildirim e-postası gönderir.
+    Canlı SMTP'de arka plan thread'i ile sayfayı 0 ms bekletir; test backend'lerinde senkron çalışır.
+    """
     if not alici_email:
         return False
 
@@ -34,6 +45,22 @@ def _html_mail_gonder(konu, sablon_yolu, baglam, alici_email):
             to=[alici_email],
         )
         eposta.attach_alternative(html_icerik, 'text/html')
+
+        backend = getattr(settings, 'EMAIL_BACKEND', '')
+        smtp_mi = backend.endswith('smtp.EmailBackend')
+        sifre_var = bool(getattr(settings, 'EMAIL_HOST_PASSWORD', '').strip())
+
+        if asenkron and smtp_mi:
+            if not sifre_var:
+                return False
+            t = threading.Thread(
+                target=_smtp_arka_planda_gonder,
+                args=(eposta, alici_email, konu),
+                daemon=True,
+            )
+            t.start()
+            return True
+
         eposta.send(fail_silently=False)
         return True
     except Exception:

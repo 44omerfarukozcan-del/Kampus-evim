@@ -1,13 +1,16 @@
 import json
 import random
+import re
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.cache import cache
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q, Count
@@ -97,12 +100,15 @@ def ana_sayfa(request):
             else:
                 ilan.eslesme_puani = 100
 
-    istatistikler = {
-        'toplam_ogrenci': Kullanici.objects.filter(is_active=True).count(),
-        'onayli_sicil': SicilBelgesi.objects.filter(onay_durumu=True).count(),
-        'aktif_ilan': _yayindaki_ilanlar_qs().count(),
-        'toplam_etkilesim': IlanSoru.objects.count() + Mesaj.objects.count(),
-    }
+    istatistikler = cache.get('ke_ana_sayfa_istatistik')
+    if istatistikler is None:
+        istatistikler = {
+            'toplam_ogrenci': Kullanici.objects.filter(is_active=True).count(),
+            'onayli_sicil': SicilBelgesi.objects.filter(onay_durumu=True).count(),
+            'aktif_ilan': _yayindaki_ilanlar_qs().count(),
+            'toplam_etkilesim': IlanSoru.objects.count() + Mesaj.objects.count(),
+        }
+        cache.set('ke_ana_sayfa_istatistik', istatistikler, 60)
 
     return render(request, 'core/ana_sayfa.html', {
         'son_ilanlar': son_ilanlar,
@@ -230,6 +236,7 @@ def ilanlar_listesi(request):
 
 
 # --- KAYIT VE ZORUNLU BELGE + E-POSTA DOĞRULAMA ---
+@never_cache
 def kayit_ol(request):
     if request.method == 'POST':
         form = KullaniciKayitFormu(request.POST, request.FILES)
@@ -296,37 +303,50 @@ def kayit_ol(request):
     return render(request, 'core/kayit_ol.html', {'form': form})
 
 
+@never_cache
 def eposta_dogrula(request):
     kullanici_id = request.session.get('dogrulanacak_kullanici_id')
     if not kullanici_id:
         return redirect('kayit_ol')
 
     kullanici = get_object_or_404(Kullanici, id=kullanici_id)
+    kod_cache_key = f"ke_eposta_kodlar_{kullanici.id}"
 
     if request.method == 'POST':
         if 'kodu_tekrar_gonder' in request.POST:
             yeni_kod = str(random.randint(100000, 999999))
+            eski_kod = kullanici.dogrulama_kodu
             kullanici.dogrulama_kodu = yeni_kod
             kullanici.save(update_fields=['dogrulama_kodu'])
+            gecerli = list(cache.get(kod_cache_key) or [])
+            for k in (eski_kod, yeni_kod):
+                if k and k not in gecerli:
+                    gecerli.append(k)
+            cache.set(kod_cache_key, gecerli[-3:], 60 * 15)
             if dogrulama_kodu_maili_gonder(request, kullanici, yeni_kod):
                 messages.info(request, "📧 Yeni 6 haneli doğrulama kodu e-postanıza gönderildi.")
             else:
                 messages.warning(request, "⚠️ E-posta şu an gönderilemedi, lütfen biraz sonra tekrar deneyin.")
             return redirect('eposta_dogrula')
 
-        girilen_kod = request.POST.get('kod', '').strip()
-        if girilen_kod == kullanici.dogrulama_kodu:
+        kullanici.refresh_from_db(fields=['dogrulama_kodu'])
+        girilen_kod = re.sub(r'\D', '', request.POST.get('kod') or '')
+        gecerli_kodlar = set(cache.get(kod_cache_key) or [])
+        if kullanici.dogrulama_kodu:
+            gecerli_kodlar.add(kullanici.dogrulama_kodu)
+        if len(girilen_kod) == 6 and girilen_kod in gecerli_kodlar:
             kullanici.is_active = True
             kullanici.eposta_dogrulandi = True
             kullanici.dogrulama_kodu = ''
             kullanici.save(update_fields=['is_active', 'eposta_dogrulandi', 'dogrulama_kodu'])
+            cache.delete(kod_cache_key)
             hesap_durumu_guncelle(kullanici, request=request, bildirim_gonder=False)
             request.session.pop('dogrulanacak_kullanici_id', None)
             login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
             messages.success(request, "🎉 E-postanız doğrulandı! Sıradaki adım: Öğrenci belgesi ve adli sicil doğrulaması.")
             return redirect('basvuru_durumu')
         else:
-            messages.error(request, "⚠️ Hatalı kod girdiniz! Lütfen tekrar deneyin.")
+            messages.error(request, "⚠️ Hatalı kod girdiniz! Lütfen e-postanızdaki 6 haneli kodu kontrol edip tekrar deneyin.")
 
     return render(request, 'core/eposta_dogrula.html', {'email': kullanici.email})
 
@@ -462,6 +482,7 @@ def basvuru_durumu(request):
 
 
 # --- GİRİŞ VE ÇIKIŞ (BRUTE-FORCE KORUMALI & DOĞRULAMA KONTROLLÜ) ---
+@never_cache
 def giris_yap(request):
     if request.method == 'POST':
         girilen_bilgi = request.POST.get('username', '').strip()
@@ -1101,16 +1122,39 @@ def pwa_manifest(request):
     )
 
 
+def csrf_hatasi_gorunumu(request, reason=""):
+    """Sarı teknik Django CSRF 403 ekranı yerine kullanıcı dostu Türkçe yenileme ekranı gösterir."""
+    return render(request, 'core/csrf_hata.html', {'reason': reason}, status=403)
+
+
 def pwa_service_worker(request):
     sw_js = """
-const CACHE_NAME = 'kampusevim-pwa-v2';
+const CACHE_NAME = 'kampusevim-pwa-v3';
 self.addEventListener('install', (event) => { self.skipWaiting(); });
-self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+            .then(() => self.clients.claim())
+    );
+});
 self.addEventListener('fetch', (event) => {
-    if (event.request.method !== 'GET') return;
-    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+    // HTML gezinmelerini ve POST isteklerini araya girmeden doğrudan ağa bırak (hız + sıfır CSRF hatası)
+    if (event.request.method !== 'GET' || event.request.mode === 'navigate') return;
+    const url = new URL(event.request.url);
+    if (url.pathname.startsWith('/static/') || url.pathname.startsWith('/media/pwa/')) {
+        event.respondWith(
+            caches.match(event.request).then((cached) => cached || fetch(event.request).then((resp) => {
+                if (resp && resp.status === 200) {
+                    const copy = resp.clone();
+                    caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+                }
+                return resp;
+            }))
+        );
+    }
 });
 """.strip()
     resp = HttpResponse(sw_js, content_type="application/javascript; charset=utf-8")
     resp["Service-Worker-Allowed"] = "/"
+    resp["Cache-Control"] = "no-cache"
     return resp

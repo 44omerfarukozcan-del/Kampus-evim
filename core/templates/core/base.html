@@ -14,15 +14,19 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/media/pwa/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/media/pwa/icon-192.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <!-- Hızlı Ön-Bağlantı & Non-Blocking Font / İkonlar (Mobil 3x Hız) -->
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Bootstrap CSS & Bootstrap Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <!-- Bootstrap CSS (Kritik) & Bootstrap Icons (Non-Blocking) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"></noscript>
     {% if GA_MEASUREMENT_ID %}
-    <!-- Google Analytics 4 (KVKK IP Anonimleştirme & Tercih Kontrollü) -->
+    <!-- Google Analytics 4 (Sayfa boyandıktan sonra asenkron yüklenir — 0 ms gecikme) -->
     <script>
         (function() {
             var gaId = '{{ GA_MEASUREMENT_ID|escapejs }}';
@@ -34,9 +38,16 @@
             window.gtag = gtag;
             gtag('js', new Date());
             gtag('config', gaId, { anonymize_ip: true });
+            window.addEventListener('load', function() {
+                setTimeout(function() {
+                    var s = document.createElement('script');
+                    s.async = true;
+                    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+                    document.head.appendChild(s);
+                }, 400);
+            });
         })();
     </script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ GA_MEASUREMENT_ID }}"></script>
     {% endif %}
     {% block extra_head %}{% endblock %}
 
@@ -727,7 +738,7 @@
         </form>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {

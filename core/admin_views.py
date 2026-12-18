@@ -11,6 +11,7 @@ from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .emails import basvuru_durumu_maili_gonder, sicil_onay_maili_gonder
@@ -28,6 +29,7 @@ def _yonetici_2fa_gerekli_mi(request):
     return request.session.get('ke_admin_2fa_ok') != request.user.id
 
 
+@never_cache
 @login_required(login_url='/giris/')
 def yonetim_2fa(request):
     if not yonetici_yetkili_mi(request.user):
@@ -36,32 +38,42 @@ def yonetim_2fa(request):
     simdi = timezone.now()
     test_kodu = None
     cache_key = f"ke_admin_2fa_kodlar_{request.user.id}"
+    cooldown_key = f"ke_admin_2fa_cooldown_{request.user.id}"
 
-    def _yeni_kod_uret_ve_gonder():
+    def _yeni_kod_uret_ve_gonder(zorla=False):
+        request.user.refresh_from_db(fields=['yonetici_2fa_kod', 'yonetici_2fa_son_tarih'])
+        # Çift tıklama / paralel istekte mevcut kodu 45 saniye içinde ezme!
+        if not zorla and cache.get(cooldown_key) and request.user.yonetici_2fa_kod:
+            return request.user.yonetici_2fa_kod, True
+
         kod = str(random.randint(100000, 999999))
         request.user.yonetici_2fa_kod = kod
-        request.user.yonetici_2fa_son_tarih = simdi + timedelta(minutes=10)
+        request.user.yonetici_2fa_son_tarih = simdi + timedelta(minutes=15)
         request.user.save(update_fields=['yonetici_2fa_kod', 'yonetici_2fa_son_tarih'])
-        # Son 2 kodu 10 dk boyunca geçerli tut (gecikmeli gelen mail / çift tık hatasını tamamen önler)
+        # Ortak FileBasedCache: tüm 4 Gunicorn worker son 3 kodu 15 dk boyunca tanır!
         gecerli_kodlar = list(cache.get(cache_key) or [])
         if kod not in gecerli_kodlar:
             gecerli_kodlar.append(kod)
-        cache.set(cache_key, gecerli_kodlar[-2:], 60 * 10)
+        cache.set(cache_key, gecerli_kodlar[-3:], 60 * 15)
+        cache.set(cooldown_key, True, 45)
         gitti = basvuru_durumu_maili_gonder(
             request, request.user,
             "Yönetici Paneli 2FA Güvenlik Kodunuz",
-            f"Yönetici paneli giriş güvenlik kodunuz: {kod} (10 dakika geçerlidir)."
+            f"Yönetici paneli giriş güvenlik kodunuz: {kod} (15 dakika geçerlidir)."
         )
         return kod, gitti
 
     if request.method == 'POST':
         if 'kod_gonder' in request.POST:
-            kod, gitti = _yeni_kod_uret_ve_gonder()
-            if gitti:
-                messages.info(request, "🔐 6 haneli yönetici 2FA kodu e-postanıza gönderildi.")
+            if cache.get(cooldown_key):
+                messages.info(request, "📧 Güvenlik kodunuz az önce gönderildi. E-postanızı kontrol edip kodu girebilirsiniz.")
             else:
-                test_kodu = kod
-                messages.warning(request, f"🔐 SMTP aktif değil — tek kullanımlık 2FA test kodunuz: {kod}")
+                kod, gitti = _yeni_kod_uret_ve_gonder(zorla=True)
+                if gitti:
+                    messages.info(request, "🔐 Yeni 6 haneli yönetici 2FA kodu e-postanıza gönderildi.")
+                else:
+                    test_kodu = kod
+                    messages.warning(request, f"🔐 SMTP aktif değil — tek kullanımlık 2FA test kodunuz: {kod}")
         else:
             request.user.refresh_from_db(fields=['yonetici_2fa_kod', 'yonetici_2fa_son_tarih'])
             # iPhone AutoFill / kopyala-yapıştır boşluklarını temizle (sadece rakamları al)
@@ -77,10 +89,11 @@ def yonetim_2fa(request):
                 request.user.yonetici_2fa_kod = ''
                 request.user.save(update_fields=['yonetici_2fa_kod'])
                 cache.delete(cache_key)
+                cache.delete(cooldown_key)
                 yonetici_islem_logla(request.user, "Yönetici 2FA doğrulandı", "Kullanici", request.user.id, request=request)
                 messages.success(request, "✅ İki aşamalı yönetici doğrulaması tamamlandı.")
                 return redirect('yonetim_dashboard')
-            messages.error(request, "⚠️ Hatalı veya süresi dolmuş 2FA kodu. E-postanızdaki en son 6 haneli kodu boşluksuz girin.")
+            messages.error(request, "⚠️ Hatalı veya süresi dolmuş 2FA kodu. E-postanızdaki 6 haneli kodu tekrar kontrol edin.")
     else:
         request.user.refresh_from_db(fields=['yonetici_2fa_kod', 'yonetici_2fa_son_tarih'])
         mevcut_gecerli = bool(
@@ -89,7 +102,7 @@ def yonetim_2fa(request):
             and simdi <= request.user.yonetici_2fa_son_tarih
         )
         if not mevcut_gecerli:
-            kod, gitti = _yeni_kod_uret_ve_gonder()
+            kod, gitti = _yeni_kod_uret_ve_gonder(zorla=False)
             if not gitti:
                 test_kodu = kod
 
