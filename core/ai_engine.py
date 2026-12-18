@@ -43,9 +43,9 @@ def _gemini_cagir(sistem_talimati, kullanici_mesaji, timeout=15):
     if not api_key:
         return None
 
-    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
     modeller = [birincil]
-    for yedek in ('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'):
+    for yedek in ('gemini-3.5-flash-lite', 'gemini-3.8-flash'):
         if yedek not in modeller:
             modeller.append(yedek)
 
@@ -105,9 +105,9 @@ def _gemini_pdf_oku(sistem_talimati, kullanici_mesaji, pdf_bayt, timeout=18):
     if not api_key or not pdf_bayt or len(pdf_bayt) > 5 * 1024 * 1024:
         return None
 
-    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+    birincil = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
     modeller = []
-    for aday in ('gemini-2.5-flash', 'gemini-2.0-flash', birincil):
+    for aday in ('gemini-3.5-flash-lite', 'gemini-3.8-flash', birincil):
         if aday and aday not in modeller:
             modeller.append(aday)
 
