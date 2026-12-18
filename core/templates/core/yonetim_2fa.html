@@ -1,0 +1,41 @@
+{% extends 'core/base.html' %}
+{% block title %}Yönetici 2FA Güvenlik Doğrulaması - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 480px;">
+    <div class="ke-card p-4 p-md-5 text-center">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-4 text-white mb-3"
+             style="width: 60px; height: 60px; background: linear-gradient(135deg, #0b1c44, #1d4ed8); font-size: 1.7rem;">
+            <i class="bi bi-shield-lock-fill text-warning"></i>
+        </div>
+        <h3 class="fw-bold mb-1">Yönetici 2 Aşamalı Doğrulama</h3>
+        <p class="small text-muted mb-4">
+            Yönetim paneline erişmek için <code>{{ user.email }}</code> adresine gönderilen 6 haneli tek kullanımlık kodu girin.
+        </p>
+
+        {% if test_kodu %}
+            <div class="alert alert-warning small text-start">
+                <strong>🧪 SMTP Yedek Modu:</strong> 2FA güvenlik kodunuz: <span class="badge bg-dark fs-6">{{ test_kodu }}</span>
+            </div>
+        {% endif %}
+
+        <form method="POST" class="mb-3">
+            {% csrf_token %}
+            <input type="text" name="kod" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                   class="form-control form-control-lg text-center fw-bold mb-3"
+                   style="letter-spacing: 0.45rem;" placeholder="000000" required autofocus>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary fw-bold py-2 rounded-3">
+                    <i class="bi bi-unlock-fill me-1"></i>Doğrula ve Panele Gir
+                </button>
+            </div>
+        </form>
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="kod_gonder" value="1">
+            <button type="submit" class="btn btn-link btn-sm text-decoration-none">Yeni 2FA kodu gönder</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

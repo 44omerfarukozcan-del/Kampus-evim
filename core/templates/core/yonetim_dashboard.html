@@ -1,0 +1,279 @@
+{% extends 'core/base.html' %}
+{% load kampus_extras %}
+{% block title %}Yönetim ve Güvenlik Merkezi - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="mb-4 p-4 rounded-4 text-white shadow-sm" style="background: linear-gradient(135deg, #091838 0%, #163780 65%, #1d4ed8 100%);">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-warning text-dark fw-bold rounded-pill px-3 py-1 mb-2">🛡️ 2FA Korumalı Yönetim Paneli</span>
+            <h2 class="fw-bold mb-0">KampüsEvim Yönetici Merkezi</h2>
+            <small style="color: rgba(255,255,255,0.82);">Yönetici: @{{ user.username }} • Rol: {{ user.get_yonetici_rolu_display }}</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/admin/" class="btn btn-outline-light btn-sm rounded-3 fw-semibold"><i class="bi bi-sliders me-1"></i>Django Admin</a>
+            <a href="{% url 'ana_sayfa' %}" class="btn ke-btn-gold btn-sm rounded-3 fw-bold">Siteye Dön</a>
+        </div>
+    </div>
+</div>
+
+<!-- GENEL İSTATİSTİK EKRANI -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Toplam Kullanıcı</small><div class="fs-3 fw-bold text-dark">{{ istatistikler.toplam_kullanici }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Onaylı Öğrenci</small><div class="fs-3 fw-bold text-success">{{ istatistikler.onayli_ogrenci }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Bekleyen Başvuru</small><div class="fs-3 fw-bold text-warning">{{ istatistikler.bekleyen_basvuru }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ke-card p-3"><small class="text-muted fw-semibold">Aktif İlan / Onay Bekleyen</small><div class="fs-3 fw-bold text-primary">{{ istatistikler.aktif_ilan }} <span class="fs-6 text-danger">(+{{ istatistikler.onay_bekleyen_ilan }})</span></div></div></div>
+</div>
+
+<!-- SEKMELER -->
+<ul class="nav nav-pills gap-2 mb-4 flex-wrap">
+    <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'kuyruk' %}active{% else %}bg-white border{% endif %}" href="?sekme=kuyruk">📋 Belge & Sicil Kuyruğu</a></li>
+    <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'otomatik' %}active{% else %}bg-white border{% endif %}" href="?sekme=otomatik">⚡ Otomatik Onaylananlar ({{ istatistikler.otomatik_onayli }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'kullanicilar' %}active{% else %}bg-white border{% endif %}" href="?sekme=kullanicilar">👥 Kullanıcılar</a></li>
+    <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'ilanlar' %}active{% else %}bg-white border{% endif %}" href="?sekme=ilanlar">🏠 İlan Onay & Risk ({{ istatistikler.onay_bekleyen_ilan }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'sikayet_itiraz' %}active{% else %}bg-white border{% endif %}" href="?sekme=sikayet_itiraz">🚨 Şikâyet ({{ istatistikler.sikayet_sayisi }}) & İtiraz ({{ istatistikler.itiraz_sayisi }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if aktif_sekme == 'gecmis' %}active{% else %}bg-white border{% endif %}" href="?sekme=gecmis">🧾 İşlem Geçmişi</a></li>
+</ul>
+
+<!-- SEKME 1: MANUEL İNCELEME KUYRUĞU (ÖĞRENCİ + ADLİ SİCİL) -->
+{% if aktif_sekme == 'kuyruk' %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="ke-card p-4">
+            <h5 class="fw-bold mb-3">🎓 Öğrenci Belgeleri İnceleme Ekranı</h5>
+            {% for b in ogrenci_belgeleri %}
+                <div class="border rounded-3 p-3 mb-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong>@{{ b.kullanici.username }} ({{ b.kullanici.get_full_name }})</strong>
+                        <span class="badge {% if b.onay_durumu %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ b.durum }}</span>
+                    </div>
+                    <div class="small text-muted mb-2">
+                        Üniversite: <strong>{{ b.universite|default:"—" }}</strong> • Barkod: <code>{{ b.barkod_no|default:"Okunamadı" }}</code>
+                    </div>
+                    {% if b.ai_ozet %}<pre class="small bg-white p-2 rounded border mb-2" style="white-space:pre-wrap;">{{ b.ai_ozet }}</pre>{% endif %}
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                        {% if b.dosya and not b.icerik_temizlendi %}
+                            <a href="{% url 'korumali_belge_goruntule' 'ogrenci' b.id %}" target="_blank" class="btn btn-outline-dark btn-sm">PDF Gör</a>
+                        {% endif %}
+                        <form method="POST" action="{% url 'yonetim_belge_karar' 'ogrenci' b.id %}" class="d-flex flex-wrap gap-1 flex-grow-1">
+                            {% csrf_token %}
+                            <input type="text" name="not" class="form-control form-control-sm" placeholder="Yönetici notu (isteğe bağlı)" style="max-width:210px;">
+                            <button name="karar" value="onayla" class="btn btn-success btn-sm">Onayla</button>
+                            <button name="karar" value="yeniden" class="btn btn-warning btn-sm">Yeniden İste</button>
+                            <button name="karar" value="reddet" class="btn btn-danger btn-sm">Reddet</button>
+                            {% if not b.icerik_temizlendi %}<button name="karar" value="pdf_temizle" class="btn btn-outline-secondary btn-sm" title="KVKK: Ham PDF sil">PDF Sil</button>{% endif %}
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted small mb-0">Henüz yüklenmiş öğrenci belgesi yok.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ke-card p-4">
+            <h5 class="fw-bold mb-3">🛡️ Adli Sicil Doğrulama Sonuçları</h5>
+            {% for b in sicil_belgeleri %}
+                <div class="border rounded-3 p-3 mb-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong>@{{ b.kullanici.username }} ({{ b.kullanici.get_full_name }})</strong>
+                        <span class="badge {% if b.onay_durumu %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ b.durum }}</span>
+                    </div>
+                    <div class="small mb-2">
+                        Sicil: <span class="badge {% if b.adli_sicil_temiz == True %}bg-success{% elif b.adli_sicil_temiz == False %}bg-danger{% else %}bg-secondary{% endif %}">{% if b.adli_sicil_temiz == True %}Temiz{% elif b.adli_sicil_temiz == False %}Kayıt Var{% else %}Belirsiz{% endif %}</span>
+                        Arşiv: <span class="badge {% if b.arsiv_kaydi_temiz == True %}bg-success{% elif b.arsiv_kaydi_temiz == False %}bg-danger{% else %}bg-secondary{% endif %}">{% if b.arsiv_kaydi_temiz == True %}Temiz{% elif b.arsiv_kaydi_temiz == False %}Kayıt Var{% else %}Belirsiz{% endif %}</span>
+                        • Barkod: <code>{{ b.barkod_no|default:"—" }}</code>
+                    </div>
+                    {% if b.ai_ozet %}<pre class="small bg-white p-2 rounded border mb-2" style="white-space:pre-wrap;">{{ b.ai_ozet }}</pre>{% endif %}
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                        {% if b.aktif_dosya_var %}
+                            <a href="{% url 'korumali_belge_goruntule' 'sicil' b.id %}" target="_blank" class="btn btn-outline-dark btn-sm">PDF Gör</a>
+                        {% endif %}
+                        <form method="POST" action="{% url 'yonetim_belge_karar' 'sicil' b.id %}" class="d-flex flex-wrap gap-1 flex-grow-1">
+                            {% csrf_token %}
+                            <input type="text" name="not" class="form-control form-control-sm" placeholder="Yönetici notu" style="max-width:210px;">
+                            <button name="karar" value="onayla" class="btn btn-success btn-sm">Onayla</button>
+                            <button name="karar" value="yeniden" class="btn btn-warning btn-sm">Yeniden İste</button>
+                            <button name="karar" value="reddet" class="btn btn-danger btn-sm">Reddet</button>
+                            {% if b.aktif_dosya_var %}<button name="karar" value="pdf_temizle" class="btn btn-outline-secondary btn-sm">PDF Sil</button>{% endif %}
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted small mb-0">Henüz adli sicil belgesi yok.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- SEKME 2: OTOMATİK ONAYLANANLAR -->
+{% if aktif_sekme == 'otomatik' %}
+<div class="ke-card p-4">
+    <h5 class="fw-bold mb-3">⚡ Otomatik Onaylanan Kullanıcı Kayıtları</h5>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Kullanıcı</th><th>E-Posta</th><th>Durum</th><th>Kayıt Tarihi</th></tr></thead>
+            <tbody>
+                {% for u in otomatik_onaylananlar %}
+                    <tr><td>@{{ u.username }} ({{ u.get_full_name }})</td><td>{{ u.email }}</td><td><span class="badge bg-success">{{ u.hesap_durumu }}</span></td><td>{{ u.date_joined|date:"d.m.Y H:i" }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-muted">Yapay zekâ ve PDF analiziyle otomatik onaylanan kullanıcılar burada listelenir.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SEKME 3: KULLANICI ARAMA, FİLTRE & KRİTİK İŞLEM ŞİFRE ONAYI -->
+{% if aktif_sekme == 'kullanicilar' %}
+<div class="ke-card p-4">
+    <form method="GET" class="row g-2 mb-3">
+        <input type="hidden" name="sekme" value="kullanicilar">
+        <div class="col-md-5"><input type="text" name="q" value="{{ arama }}" class="form-control form-control-sm" placeholder="Kullanıcı adı, ad-soyad veya e-posta ara..."></div>
+        <div class="col-md-4">
+            <select name="durum" class="form-select form-select-sm">
+                <option value="">Tüm Hesap Durumları</option>
+                {% for d, et in hesap_durumlari %}<option value="{{ d }}" {% if durum_filtre == d %}selected{% endif %}>{{ et }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3"><button class="btn btn-primary btn-sm w-100 fw-bold">Filtrele</button></div>
+    </form>
+    <div class="alert alert-light border small py-2">🔐 <strong>Kritik Güvenlik Kuralı:</strong> Hesap askıya alma, kapatma ve yönetici rolü değiştirme işlemleri için yönetici şifrenizi girmeniz zorunludur.</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle small">
+            <thead><tr><th>Kullanıcı</th><th>Hesap Durumu</th><th>Doğrulamalar</th><th>Rol & İşlemler</th></tr></thead>
+            <tbody>
+                {% for u in kullanicilar %}
+                    <tr>
+                        <td><strong>@{{ u.username }}</strong><br><span class="text-muted">{{ u.email }}</span></td>
+                        <td><span class="badge {% if u.hesap_durumu == 'Onaylandı' %}bg-success{% elif u.hesap_durumu == 'Askıya alındı' or u.hesap_durumu == 'Reddedildi' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ u.hesap_durumu }}</span></td>
+                        <td>E-posta: {% if u.eposta_dogrulandi %}✅{% else %}⏳{% endif %} • Tel: {% if u.telefon_dogrulandi %}✅{% else %}⏳{% endif %}</td>
+                        <td>
+                            <form method="POST" action="{% url 'yonetim_kullanici_islem' u.id %}" class="d-flex flex-wrap gap-1 align-items-center">
+                                {% csrf_token %}
+                                <input type="password" name="yonetici_sifresi" class="form-control form-control-sm" placeholder="Yönetici şifresi" style="max-width:135px;">
+                                <select name="yonetici_rolu" class="form-select form-select-sm" style="max-width:140px;">
+                                    {% for rv, rl in yonetici_rolleri %}<option value="{{ rv }}" {% if u.yonetici_rolu == rv %}selected{% endif %}>{{ rl }}</option>{% endfor %}
+                                </select>
+                                <button name="aksiyon" value="rol_degistir" class="btn btn-outline-primary btn-sm">Rol</button>
+                                {% if u.is_active %}
+                                    <button name="aksiyon" value="askiya_al" class="btn btn-warning btn-sm">Askıya Al</button>
+                                    <button name="aksiyon" value="kapat" class="btn btn-danger btn-sm">Kapat</button>
+                                {% else %}
+                                    <button name="aksiyon" value="aktiflestir" class="btn btn-success btn-sm">Aktifleştir</button>
+                                {% endif %}
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SEKME 4: İLAN ONAY, RİSK & MÜKERRER KONTROL -->
+{% if aktif_sekme == 'ilanlar' %}
+<div class="ke-card p-4">
+    <h5 class="fw-bold mb-3">🏠 İlan Onay ve Sahtecilik / Mükerrer Tarama Kuyruğu</h5>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle small">
+            <thead><tr><th>İlan</th><th>Durum</th><th>AI Risk & Mükerrer</th><th>İşlem</th></tr></thead>
+            <tbody>
+                {% for i in ilanlar %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'ilan_detay' i.id %}" class="fw-bold text-decoration-none">{{ i.baslik }}</a>
+                            <div class="text-muted">@{{ i.kullanici.username }} • {{ i.ilce }} • {{ i.fiyat|tl_format }} ₺</div>
+                        </td>
+                        <td><span class="badge {% if i.yayin_durumu == 'Yayında' %}bg-success{% elif i.yayin_durumu == 'Onay Bekliyor' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ i.yayin_durumu }}</span></td>
+                        <td>
+                            <span class="badge {% if i.risk_skoru >= 40 %}bg-danger{% elif i.risk_skoru >= 20 %}bg-warning text-dark{% else %}bg-success{% endif %}">Risk: {{ i.risk_skoru }}/100</span>
+                            {% if i.mukerrer_uyari %}<span class="badge bg-dark">Mükerrer / Kopya</span>{% endif %}
+                            <div class="text-muted mt-1">{{ i.risk_notlari|truncatechars:95 }}</div>
+                        </td>
+                        <td>
+                            <form method="POST" action="{% url 'yonetim_ilan_islem' i.id %}" class="d-flex gap-1">
+                                {% csrf_token %}
+                                <button name="aksiyon" value="onayla" class="btn btn-success btn-sm">Yayına Al</button>
+                                <button name="aksiyon" value="reddet" class="btn btn-warning btn-sm">Reddet</button>
+                                <button name="aksiyon" value="kaldir" class="btn btn-danger btn-sm">Kaldır</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SEKME 5: ŞİKÂYETLER & KULLANICI İTİRAZLARI -->
+{% if aktif_sekme == 'sikayet_itiraz' %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="ke-card p-4">
+            <h5 class="fw-bold mb-3">🚨 Şikâyetler</h5>
+            {% for s in sikayetler %}
+                <div class="border rounded-3 p-3 mb-2 small bg-light">
+                    <div class="d-flex justify-content-between"><strong>{{ s.neden }}</strong><span class="badge bg-secondary">{{ s.durum }}</span></div>
+                    <div class="text-muted">Bildiren: @{{ s.bildiren.username }} {% if s.ilan %}• İlan: {{ s.ilan.baslik }}{% endif %}</div>
+                    <p class="my-1">{{ s.aciklama }}</p>
+                    {% if s.durum != 'Çözüldü' %}
+                        <form method="POST" action="{% url 'yonetim_sikayet_coz' s.id %}" class="d-flex gap-1">
+                            {% csrf_token %}
+                            <button name="aksiyon" value="coz" class="btn btn-success btn-sm">Çözüldü İşaretle</button>
+                            {% if s.ilan %}<button name="aksiyon" value="ilani_kaldir" class="btn btn-danger btn-sm">İlanı Kaldır & Çöz</button>{% endif %}
+                        </form>
+                    {% endif %}
+                </div>
+            {% empty %}<p class="text-muted small">Şikâyet kaydı yok.</p>{% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="ke-card p-4">
+            <h5 class="fw-bold mb-3">⚖️ Kullanıcı İtirazları</h5>
+            {% for it in itirazlar %}
+                <div class="border rounded-3 p-3 mb-2 small bg-light">
+                    <div class="d-flex justify-content-between"><strong>@{{ it.kullanici.username }} — {{ it.konu }}</strong><span class="badge bg-info text-dark">{{ it.durum }}</span></div>
+                    <p class="my-1">{{ it.aciklama }}</p>
+                    <form method="POST" action="{% url 'yonetim_itiraz_karar' it.id %}" class="d-flex flex-wrap gap-1 mt-2">
+                        {% csrf_token %}
+                        <input type="text" name="yanit" class="form-control form-control-sm" placeholder="Değerlendirme yanıtı..." value="{{ it.yonetici_yaniti }}">
+                        <button name="karar" value="kabul" class="btn btn-success btn-sm">Kabul Et</button>
+                        <button name="karar" value="reddet" class="btn btn-danger btn-sm">Reddet</button>
+                    </form>
+                </div>
+            {% empty %}<p class="text-muted small">Bekleyen itiraz bulunmuyor.</p>{% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- SEKME 6: YÖNETİCİ İŞLEM GEÇMİŞİ (AUDIT LOG) -->
+{% if aktif_sekme == 'gecmis' %}
+<div class="ke-card p-4">
+    <h5 class="fw-bold mb-3">🧾 Yönetici İşlem Geçmişi (Audit Log)</h5>
+    <div class="table-responsive">
+        <table class="table table-sm small">
+            <thead><tr><th>Tarih</th><th>Yönetici</th><th>İşlem</th><th>Hedef</th><th>Detay</th><th>IP</th></tr></thead>
+            <tbody>
+                {% for g in islem_gecmisi %}
+                    <tr>
+                        <td>{{ g.tarih|date:"d.m.Y H:i" }}</td>
+                        <td>@{{ g.yonetici.username|default:"Sistem" }}</td>
+                        <td class="fw-bold">{{ g.islem }}</td>
+                        <td>{{ g.hedef_tipi }} #{{ g.hedef_id }}</td>
+                        <td>{{ g.detay|truncatechars:80 }}</td>
+                        <td><code>{{ g.ip_adresi }}</code></td>
+                    </tr>
+                {% empty %}<tr><td colspan="6" class="text-muted">Henüz işlem kaydı yok.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,5 +1,7 @@
 import json
 import random
+from datetime import timedelta
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
@@ -11,20 +13,32 @@ from django.db.models import Q, Count
 from django.http import JsonResponse, Http404, HttpResponse
 from django.utils import timezone
 from django.urls import reverse
+
 from .models import (
-    Kullanici, Ilan, IlanFotograf, SicilBelgesi,
-    KullaniciProfili, IlanSoru, Mesaj, Favori, Sikayet
+    Kullanici, Ilan, IlanFotograf, OgrenciBelgesi, SicilBelgesi,
+    KullaniciProfili, IlanSoru, Mesaj, Engelleme, Favori, Sikayet, Itiraz
 )
 from .forms import (
-    KullaniciKayitFormu, SicilBelgesiForm, ProfilGuncellemeFormu,
-    IlanForm, IlanSoruForm, MesajForm, SikayetForm
+    KullaniciKayitFormu, OgrenciBelgesiForm, SicilBelgesiForm,
+    ProfilGuncellemeFormu, IlanForm, IlanSoruForm, MesajForm,
+    SikayetForm, ItirazForm
 )
 from .emails import (
     yeni_mesaj_maili_gonder, yeni_soru_maili_gonder,
-    soru_cevap_maili_gonder, dogrulama_kodu_maili_gonder
+    soru_cevap_maili_gonder, dogrulama_kodu_maili_gonder,
+    basvuru_durumu_maili_gonder
 )
 from .ai_engine import ai_sohbet_yanitla, ai_ilan_metni_uret, ai_uyum_ozeti_uret
-
+from .security import (
+    gorsel_magic_dogrula, dosya_sha256_hesapla,
+    giris_engelli_mi, giris_hata_kaydet, giris_hata_temizle
+)
+from .verification import (
+    whatsapp_otp_gonder, whatsapp_otp_dogrula,
+    ogrenci_belgesi_analiz_et, sicil_belgesi_analiz_et,
+    hesap_durumu_guncelle, ilan_risk_analizi_yap, mesaj_guvenlik_kontrolu,
+    telefon_normalize
+)
 
 # --- YARDIMCI: İLÇE VARSAYILAN HARİTA KOORDİNATLARI (SAMSUN) ---
 ILCE_KOORDINATLARI = {
@@ -35,6 +49,17 @@ ILCE_KOORDINATLARI = {
     'Tekkeköy': (41.2140, 36.4580),
     'Diğer': (41.2928, 36.3313),
 }
+
+
+def _yayindaki_ilanlar_qs():
+    """Sadece aktif, yönetici onaylı ve süresi dolmamış ilanları döner."""
+    simdi = timezone.now()
+    return Ilan.objects.filter(
+        is_active=True,
+        yayin_durumu='Yayında',
+    ).filter(
+        Q(son_yayin_tarihi__isnull=True) | Q(son_yayin_tarihi__gte=simdi)
+    )
 
 
 def _kullanici_favori_idleri(user):
@@ -54,7 +79,7 @@ def _profil_getir(user):
 # --- ANA SAYFA (CANLI İSTATİSTİKLER & VİTRİN İLANLARI) ---
 def ana_sayfa(request):
     son_ilanlar = list(
-        Ilan.objects.filter(is_active=True)
+        _yayindaki_ilanlar_qs()
         .select_related('kullanici', 'kullanici__profil')
         .prefetch_related('ek_fotograflar')
         .order_by('-olusturulma_tarihi')[:6]
@@ -67,14 +92,14 @@ def ana_sayfa(request):
         ilan.sahip_profili = ilan_sahibi_profili
         if kullanici_profili:
             if ilan.kullanici != request.user:
-                ilan.eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili)
+                ilan.eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili, ilan=ilan)
             else:
                 ilan.eslesme_puani = 100
 
     istatistikler = {
         'toplam_ogrenci': Kullanici.objects.filter(is_active=True).count(),
         'onayli_sicil': SicilBelgesi.objects.filter(onay_durumu=True).count(),
-        'aktif_ilan': Ilan.objects.filter(is_active=True).count(),
+        'aktif_ilan': _yayindaki_ilanlar_qs().count(),
         'toplam_etkilesim': IlanSoru.objects.count() + Mesaj.objects.count(),
     }
 
@@ -89,7 +114,7 @@ def ana_sayfa(request):
 # --- TÜM İLANLAR (GELİŞMİŞ FİLTRE + HARİTA GÖRÜNÜMÜ) ---
 def ilanlar_listesi(request):
     aktif_ilanlar = (
-        Ilan.objects.filter(is_active=True)
+        _yayindaki_ilanlar_qs()
         .select_related('kullanici', 'kullanici__profil')
         .prefetch_related('ek_fotograflar')
         .order_by('-olusturulma_tarihi')
@@ -104,6 +129,7 @@ def ilanlar_listesi(request):
     evcil_hayvan = request.GET.get('evcil_hayvan', '').strip()
     uyku_duzeni = request.GET.get('uyku_duzeni', '').strip()
     temizlik = request.GET.get('temizlik', '').strip()
+    misafir = request.GET.get('misafir', '').strip()
     sadece_esyali = request.GET.get('esyali', '').strip()
     siralama = request.GET.get('siralama', '').strip()
 
@@ -112,6 +138,7 @@ def ilanlar_listesi(request):
             Q(baslik__icontains=arama_kelimesi) |
             Q(aciklama__icontains=arama_kelimesi) |
             Q(ilce__icontains=arama_kelimesi) |
+            Q(mahalle__icontains=arama_kelimesi) |
             Q(kampus_yakinligi__icontains=arama_kelimesi)
         )
     if ilan_turu:
@@ -133,6 +160,8 @@ def ilanlar_listesi(request):
         aktif_ilanlar = aktif_ilanlar.filter(kullanici__profil__uyku_duzeni=uyku_duzeni)
     if temizlik:
         aktif_ilanlar = aktif_ilanlar.filter(kullanici__profil__temizlik_aliskanligi=temizlik)
+    if misafir:
+        aktif_ilanlar = aktif_ilanlar.filter(kullanici__profil__misafir_tercihi=misafir)
     if sadece_esyali == '1':
         aktif_ilanlar = aktif_ilanlar.filter(esya_durumu=True)
 
@@ -142,7 +171,6 @@ def ilanlar_listesi(request):
         aktif_ilanlar = aktif_ilanlar.order_by('-fiyat')
 
     ilan_listesi = list(aktif_ilanlar)
-
     kullanici_profili = _profil_getir(request.user) if request.user.is_authenticated else None
 
     harita_verisi = []
@@ -151,7 +179,7 @@ def ilanlar_listesi(request):
         ilan.sahip_profili = ilan_sahibi_profili
         if kullanici_profili:
             if ilan.kullanici != request.user:
-                ilan.eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili)
+                ilan.eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili, ilan=ilan)
             else:
                 ilan.eslesme_puani = 100
 
@@ -186,7 +214,7 @@ def ilanlar_listesi(request):
     })
 
 
-# --- KAYIT VE DOĞRULAMA ---
+# --- KAYIT VE MEVCUT E-POSTA DOĞRULAMA (KORUNDU & GENİŞLETİLDİ) ---
 def kayit_ol(request):
     if request.method == 'POST':
         form = KullaniciKayitFormu(request.POST)
@@ -195,9 +223,17 @@ def kayit_ol(request):
             kullanici.is_active = True
             kod = str(random.randint(100000, 999999))
             kullanici.dogrulama_kodu = kod
+            kullanici.hesap_durumu = 'E-posta bekleniyor'
+            girilen_tel = telefon_normalize(form.cleaned_data.get('telefon_numarasi', ''))
+            if girilen_tel:
+                kullanici.telefon_numarasi_dogrulama = girilen_tel
             kullanici.save()
 
-            KullaniciProfili.objects.get_or_create(kullanici=kullanici)
+            profil, _ = KullaniciProfili.objects.get_or_create(kullanici=kullanici)
+            if girilen_tel and not profil.telefon_numarasi:
+                profil.telefon_numarasi = girilen_tel
+                profil.telefon_gizli = True
+                profil.save(update_fields=['telefon_numarasi', 'telefon_gizli'])
 
             mail_gitti = dogrulama_kodu_maili_gonder(request, kullanici, kod)
 
@@ -207,10 +243,11 @@ def kayit_ol(request):
                 return redirect('eposta_dogrula')
             else:
                 kullanici.eposta_dogrulandi = True
-                kullanici.save(update_fields=['eposta_dogrulandi'])
+                kullanici.hesap_durumu = 'Telefon bekleniyor'
+                kullanici.save(update_fields=['eposta_dogrulandi', 'hesap_durumu'])
                 login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
-                messages.success(request, "🎉 Kaydınız başarıyla tamamlandı! Profilinizi doldurarak eşleşme puanınızı artırabilirsiniz.")
-                return redirect('ana_sayfa')
+                messages.success(request, "🎉 Hesabınız oluşturuldu! Şimdi WhatsApp telefon ve belge doğrulamasını tamamlayabilirsiniz.")
+                return redirect('basvuru_durumu')
         else:
             for field, errors in form.errors.items():
                 for error in errors:
@@ -243,31 +280,161 @@ def eposta_dogrula(request):
             kullanici.is_active = True
             kullanici.eposta_dogrulandi = True
             kullanici.dogrulama_kodu = ''
-            kullanici.save()
+            kullanici.save(update_fields=['is_active', 'eposta_dogrulandi', 'dogrulama_kodu'])
+            hesap_durumu_guncelle(kullanici, request=request, bildirim_gonder=False)
             request.session.pop('dogrulanacak_kullanici_id', None)
             login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
-            messages.success(request, "🎉 E-postanız başarıyla doğrulandı!")
-            return redirect('ana_sayfa')
+            messages.success(request, "🎉 E-postanız doğrulandı! Sıradaki adım: WhatsApp telefon doğrulaması.")
+            return redirect('telefon_dogrula')
         else:
             messages.error(request, "⚠️ Hatalı kod girdiniz! Lütfen tekrar deneyin.")
 
     return render(request, 'core/eposta_dogrula.html', {'email': kullanici.email})
 
 
-# --- GİRİŞ VE ÇIKIŞ (GÜVENLİ & DOĞRULAMA KONTROLLÜ) ---
+# --- WHATSAPP 6 HANELİ OTP DOĞRULAMA ---
+@login_required(login_url='/giris/')
+def telefon_dogrula(request):
+    test_kodu = None
+    if request.method == 'POST':
+        if 'kod_gonder' in request.POST:
+            tel = request.POST.get('telefon', '').strip() or request.user.telefon_numarasi_dogrulama
+            ok, msg, kanal, kod = whatsapp_otp_gonder(request.user, tel, request=request)
+            if ok:
+                messages.info(request, msg)
+                test_kodu = kod
+            else:
+                messages.error(request, f"⚠️ {msg}")
+        elif 'kodu_dogrula' in request.POST:
+            girilen = request.POST.get('kod', '').strip()
+            ok, msg = whatsapp_otp_dogrula(request.user, girilen, request=request)
+            if ok:
+                messages.success(request, msg)
+                return redirect('basvuru_durumu')
+            messages.error(request, msg)
+
+    kalan_sn = 0
+    if request.user.whatsapp_kod_son_tarih and request.user.whatsapp_kod:
+        kalan_sn = max(0, int((request.user.whatsapp_kod_son_tarih - timezone.now()).total_seconds()))
+
+    return render(request, 'core/telefon_dogrula.html', {
+        'telefon': request.user.telefon_numarasi_dogrulama or _profil_getir(request.user).telefon_numarasi or '',
+        'kalan_sn': kalan_sn,
+        'test_kodu': test_kodu,
+    })
+
+
+# --- ÖĞRENCİ BELGESİ YÜKLEME & AI/PDF DOĞRULAMA ---
+@login_required(login_url='/giris/')
+def ogrenci_belgesi_yukle(request):
+    mevcut = OgrenciBelgesi.objects.filter(kullanici=request.user).first()
+    if request.method == 'POST':
+        form = OgrenciBelgesiForm(request.POST, request.FILES, instance=mevcut)
+        if form.is_valid():
+            dosya = request.FILES['dosya']
+            dosya.seek(0)
+            ham_bayt = dosya.read()
+            dosya.seek(0)
+
+            belge = form.save(commit=False)
+            belge.kullanici = request.user
+            belge.icerik_temizlendi = False
+            belge.save()
+
+            ogrenci_belgesi_analiz_et(belge, ham_bayt, request=request)
+            if belge.onay_durumu:
+                messages.success(request, "✅ Öğrenci belgeniz doğrulandı ve otomatik onaylandı!")
+            else:
+                messages.info(request, "📋 Öğrenci belgeniz korumalı alana yüklendi, OCR/AI ön incelemesi yapıldı ve yönetici onay kuyruğuna aktarıldı.")
+            return redirect('basvuru_durumu')
+        else:
+            for _, errs in form.errors.items():
+                for err in errs:
+                    messages.error(request, f"⚠️ {err}")
+    else:
+        form = OgrenciBelgesiForm(instance=mevcut)
+    return render(request, 'core/ogrenci_belgesi_yukle.html', {'form': form, 'mevcut_belge': mevcut})
+
+
+# --- BAŞVURU DURUMU PANELİ & İTİRAZ SİSTEMİ ---
+@login_required(login_url='/giris/')
+def basvuru_durumu(request):
+    if request.method == 'POST' and 'itiraz_gonder' in request.POST:
+        itiraz_form = ItirazForm(request.POST)
+        if itiraz_form.is_valid():
+            it = itiraz_form.save(commit=False)
+            it.kullanici = request.user
+            it.save()
+            messages.success(request, "🛡️ İtirazınız alındı. Yönetici ekibimiz insan incelemesiyle değerlendirip size e-posta gönderecektir.")
+            return redirect('basvuru_durumu')
+    else:
+        itiraz_form = ItirazForm()
+
+    ogrenci_belgesi = OgrenciBelgesi.objects.filter(kullanici=request.user).first()
+    sicil_belgesi = SicilBelgesi.objects.filter(kullanici=request.user).first()
+    itirazlar = Itiraz.objects.filter(kullanici=request.user).order_by('-tarih')[:10]
+
+    adimlar = [
+        {
+            'no': 1, 'baslik': '.edu.tr E-Posta Doğrulaması',
+            'tamam': request.user.eposta_dogrulandi,
+            'durum': 'Doğrulandı' if request.user.eposta_dogrulandi else 'Bekleniyor',
+            'url': reverse('eposta_dogrula') if not request.user.eposta_dogrulandi else '',
+            'buton': 'E-postayı Doğrula',
+        },
+        {
+            'no': 2, 'baslik': 'WhatsApp 6 Haneli Telefon Doğrulaması',
+            'tamam': request.user.telefon_dogrulandi,
+            'durum': 'Doğrulandı' if request.user.telefon_dogrulandi else 'Bekleniyor',
+            'url': reverse('telefon_dogrula'),
+            'buton': 'Telefonu Doğrula' if not request.user.telefon_dogrulandi else 'Güncelle',
+        },
+        {
+            'no': 3, 'baslik': 'Güncel e-Devlet Öğrenci Belgesi (PDF)',
+            'tamam': bool(ogrenci_belgesi and ogrenci_belgesi.onay_durumu),
+            'durum': ogrenci_belgesi.durum if ogrenci_belgesi else 'Yüklenmedi',
+            'url': reverse('ogrenci_belgesi_yukle'),
+            'buton': 'Belge Yükle / Güncelle',
+        },
+        {
+            'no': 4, 'baslik': 'Adli Sicil & Arşiv Kaydı Belgesi (PDF)',
+            'tamam': bool(sicil_belgesi and sicil_belgesi.onay_durumu),
+            'durum': sicil_belgesi.durum if sicil_belgesi else 'Yüklenmedi',
+            'url': reverse('belge_yukle'),
+            'buton': 'Sicil Yükle / Güncelle',
+        },
+    ]
+
+    return render(request, 'core/basvuru_durumu.html', {
+        'adimlar': adimlar,
+        'ogrenci_belgesi': ogrenci_belgesi,
+        'sicil_belgesi': sicil_belgesi,
+        'itiraz_form': itiraz_form,
+        'itirazlar': itirazlar,
+    })
+
+
+# --- GİRİŞ VE ÇIKIŞ (BRUTE-FORCE KORUMALI & DOĞRULAMA KONTROLLÜ) ---
 def giris_yap(request):
     if request.method == 'POST':
         girilen_bilgi = request.POST.get('username', '').strip()
         sifre = request.POST.get('password', '').strip()
+
+        engelli, kalan_sn = giris_engelli_mi(request, girilen_bilgi)
+        if engelli:
+            dakika = max(1, (kalan_sn + 59) // 60)
+            messages.error(request, f"🔒 Çok fazla hatalı giriş denemesi! Güvenlik nedeniyle yaklaşık {dakika} dakika sonra tekrar deneyin.")
+            return render(request, 'core/giris_yap.html', {'form': AuthenticationForm()})
 
         kullanici = Kullanici.objects.filter(
             Q(username__iexact=girilen_bilgi) | Q(email__iexact=girilen_bilgi)
         ).first()
 
         if kullanici:
-            if not kullanici.is_active:
-                messages.error(request, "⚠️ Bu hesap yönetici tarafından pasife alınmıştır. Destek hattı ile iletişime geçin.")
+            if not kullanici.is_active or kullanici.hesap_durumu == 'Askıya alındı':
+                messages.error(request, "⚠️ Bu hesap yönetici tarafından askıya alınmış veya kapatılmıştır. Destek hattı ile iletişime geçin.")
             elif kullanici.check_password(sifre):
+                giris_hata_temizle(request, girilen_bilgi)
                 if not kullanici.eposta_dogrulandi and kullanici.dogrulama_kodu:
                     request.session['dogrulanacak_kullanici_id'] = kullanici.id
                     messages.warning(request, "📧 Giriş yapmadan önce üniversite e-postanıza gönderilen 6 haneli doğrulama kodunu girmelisiniz.")
@@ -278,8 +445,11 @@ def giris_yap(request):
                     return redirect(next_url)
                 return redirect('ana_sayfa')
             else:
-                messages.error(request, "⚠️ Girdiğiniz şifre hatalı! Lütfen kontrol edip tekrar deneyin.")
+                deneme = giris_hata_kaydet(request, girilen_bilgi)
+                kalan = max(0, 5 - deneme)
+                messages.error(request, f"⚠️ Girdiğiniz şifre hatalı! (Kalan deneme hakkı: {kalan})")
         else:
+            giris_hata_kaydet(request, girilen_bilgi)
             messages.error(request, "⚠️ Bu kullanıcı adı veya e-posta ile kayıtlı bir hesap bulunamadı!")
 
     form = AuthenticationForm()
@@ -287,24 +457,38 @@ def giris_yap(request):
 
 
 def cikis_yap(request):
+    request.session.pop('ke_admin_2fa_ok', None)
     logout(request)
     messages.info(request, "👋 Güvenli çıkış yapıldı.")
     return redirect('ana_sayfa')
 
 
-# --- PROFİL VE BELGE YÜKLEME ---
+# --- PROFİL VE ADLİ SİCİL BELGE YÜKLEME (KORUMALI DEPOLAMA + AI/PDF ANALİZ) ---
 @login_required(login_url='/giris/')
 def belge_yukle(request):
     mevcut_belge = SicilBelgesi.objects.filter(kullanici=request.user).first()
     if request.method == 'POST':
         form = SicilBelgesiForm(request.POST, request.FILES, instance=mevcut_belge)
         if form.is_valid():
-            belge = form.save(commit=False)
+            dosya = request.FILES['dosya']
+            dosya.seek(0)
+            ham_bayt = dosya.read()
+            dosya.seek(0)
+
+            belge = mevcut_belge or SicilBelgesi(kullanici=request.user)
             belge.kullanici = request.user
-            belge.onay_durumu = False  # Yeni belge yüklendiğinde tekrar yönetici onayına düşer
+            belge.private_dosya = dosya
+            belge.dosya = None  # Hassas belge herkese açık /media/ içine yazılmaz
+            belge.onay_durumu = False
+            belge.icerik_temizlendi = False
             belge.save()
-            messages.success(request, "✅ Adli sicil belgeniz güvenle yüklendi. Yönetici onayladığında size e-posta ile bilgi verilecektir.")
-            return redirect('profil')
+
+            sicil_belgesi_analiz_et(belge, ham_bayt, request=request)
+            if belge.onay_durumu:
+                messages.success(request, "✅ Adli sicil belgeniz doğrulandı ve otomatik onaylandı!")
+            else:
+                messages.success(request, "✅ Adli sicil belgeniz korumalı alana yüklendi. Adli sicil ve arşiv kayıtları ayrı değerlendirilerek yönetici incelemesine aktarıldı.")
+            return redirect('basvuru_durumu')
     else:
         form = SicilBelgesiForm(instance=mevcut_belge)
     return render(request, 'core/belge_yukle.html', {'form': form, 'mevcut_belge': mevcut_belge})
@@ -315,6 +499,7 @@ def profil_sayfasi(request):
     profil, _ = KullaniciProfili.objects.get_or_create(kullanici=request.user)
     kullanici_ilanlari = Ilan.objects.filter(kullanici=request.user).order_by('-olusturulma_tarihi')
     favori_ilanlar = Favori.objects.filter(kullanici=request.user).select_related('ilan').order_by('-eklenme_tarihi')[:6]
+    engellenenler = Engelleme.objects.filter(engelleyen=request.user).select_related('engellenen')
 
     if request.method == 'POST':
         form = ProfilGuncellemeFormu(request.POST, request.FILES, instance=profil)
@@ -334,23 +519,22 @@ def profil_sayfasi(request):
         'profil': profil,
         'ilanlar': kullanici_ilanlari,
         'favori_ilanlar': favori_ilanlar,
+        'engellenenler': engellenenler,
     })
 
 
 def _gecerli_gorsel_mi(dosya):
-    if not dosya:
-        return False
-    icerik_tipi = getattr(dosya, 'content_type', '') or ''
-    return icerik_tipi.startswith('image/') and dosya.size <= 6 * 1024 * 1024
+    ok, _ = gorsel_magic_dogrula(dosya, maks_mb=6)
+    return ok
 
 
-# --- İLAN YÖNETİMİ (ÇOKLU FOTOĞRAF & HARİTA KONUMLU) ---
+# --- İLAN YÖNETİMİ (YÖNETİCİ ONAY KAPISI, 30 GÜN SÜRE, MÜKERRER & RİSK ANALİZİ) ---
 @login_required(login_url='/giris/')
 def ilan_ekle(request):
     try:
         if not request.user.sicilbelgesi.onay_durumu:
             messages.error(request, "⚠️ Adli Sicil Belgeniz henüz yönetici onayında! Onaylandığında e-posta ile bilgilendirileceksiniz.")
-            return redirect('profil')
+            return redirect('basvuru_durumu')
     except Exception:
         messages.error(request, "⚠️ İlan verebilmek için önce Adli Sicil Belgesi yüklemelisiniz!")
         return redirect('belge_yukle')
@@ -360,22 +544,55 @@ def ilan_ekle(request):
         if form.is_valid():
             ilan = form.save(commit=False)
             ilan.kullanici = request.user
+            ilan.son_yayin_tarihi = timezone.now() + timedelta(days=30)
+            # Yönetici onayından geçmeyen öğrenci ilanları doğrudan yayına alınmaz
+            ilan.yayin_durumu = 'Yayında' if request.user.is_staff else 'Onay Bekliyor'
+
             if ilan.enlem is None or ilan.boylam is None:
                 ilan.enlem, ilan.boylam = ILCE_KOORDINATLARI.get(ilan.ilce, (41.3315, 36.2650))
+
+            foto_hashler = []
             if ilan.ilan_turu == 'Oda Arayan':
                 ilan.ilan_resmi = None
+            elif request.FILES.get('ilan_resmi'):
+                kapak_hash = dosya_sha256_hesapla(request.FILES['ilan_resmi'])
+                ilan.foto_hash = kapak_hash
+                foto_hashler.append(kapak_hash)
+
             ilan.save()
 
             if ilan.ilan_turu != 'Oda Arayan':
                 for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
                     if _gecerli_gorsel_mi(ek_foto):
-                        IlanFotograf.objects.create(ilan=ilan, resim=ek_foto)
+                        ek_hash = dosya_sha256_hesapla(ek_foto)
+                        foto_hashler.append(ek_hash)
+                        IlanFotograf.objects.create(ilan=ilan, resim=ek_foto, foto_hash=ek_hash)
 
-            messages.success(request, "🎉 İlanınız başarıyla yayınlandı!")
+            ilan_risk_analizi_yap(ilan, foto_hash_listesi=foto_hashler)
+            ilan.save(update_fields=['risk_skoru', 'mukerrer_uyari', 'risk_notlari'])
+
+            if ilan.yayin_durumu == 'Yayında':
+                messages.success(request, "🎉 İlanınız başarıyla yayınlandı!")
+            else:
+                messages.info(request, "📋 İlanınız kaydedildi ve güvenlik taramasından geçti. Yönetici onayından sonra otomatik olarak yayına alınacaktır.")
             return redirect('ilan_detay', id=ilan.id)
     else:
         form = IlanForm()
     return render(request, 'core/ilan_ekle.html', {'form': form})
+
+
+@require_POST
+@login_required(login_url='/giris/')
+def ilan_yenile(request, id):
+    """İlan süresini 30 gün uzatır."""
+    ilan = get_object_or_404(Ilan, id=id, kullanici=request.user)
+    ilan.son_yayin_tarihi = timezone.now() + timedelta(days=30)
+    if ilan.yayin_durumu == 'Süresi Doldu':
+        ilan.yayin_durumu = 'Yayında'
+    ilan.is_active = True
+    ilan.save(update_fields=['son_yayin_tarihi', 'yayin_durumu', 'is_active'])
+    messages.success(request, "🔄 İlanınızın yayın süresi 30 gün daha uzatıldı!")
+    return redirect('profil')
 
 
 def ilan_detay(request, id):
@@ -384,8 +601,9 @@ def ilan_detay(request, id):
         .prefetch_related('ek_fotograflar'),
         id=id,
     )
-    if not ilan.is_active and not (request.user.is_authenticated and (request.user == ilan.kullanici or request.user.is_staff)):
-        raise Http404("Bu ilan artık aktif değil.")
+    sahip_veya_admin = request.user.is_authenticated and (request.user == ilan.kullanici or request.user.is_staff)
+    if (not ilan.is_active or ilan.yayin_durumu != 'Yayında') and not sahip_veya_admin:
+        raise Http404("Bu ilan henüz yayında değil veya pasife alınmış.")
 
     sorular = ilan.sorular.select_related('soran').all().order_by('-olusturulma_tarihi')
     ilan_sahibi_profili = _profil_getir(ilan.kullanici)
@@ -397,7 +615,7 @@ def ilan_detay(request, id):
         favori_mi = Favori.objects.filter(kullanici=request.user, ilan=ilan).exists()
         if request.user != ilan.kullanici:
             kullanici_profili = _profil_getir(request.user)
-            eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili)
+            eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili, ilan=ilan)
 
     soru_form = IlanSoruForm()
     if request.method == 'POST' and request.user.is_authenticated:
@@ -431,7 +649,7 @@ def ilan_detay(request, id):
         lat, lng = ILCE_KOORDINATLARI.get(ilan.ilce, (41.3315, 36.2650))
 
     benzer_ilanlar = (
-        Ilan.objects.filter(is_active=True, ilce=ilan.ilce)
+        _yayindaki_ilanlar_qs().filter(ilce=ilan.ilce)
         .exclude(id=ilan.id)
         .select_related('kullanici')
         .order_by('-olusturulma_tarihi')[:3]
@@ -459,22 +677,33 @@ def ilan_detay(request, id):
 @login_required(login_url='/giris/')
 def ilan_duzenle(request, id):
     ilan = get_object_or_404(Ilan, id=id)
-    if ilan.kullanici != request.user:
+    if ilan.kullanici != request.user and not request.user.is_staff:
         return redirect('profil')
 
     if request.method == 'POST':
         form = IlanForm(request.POST, request.FILES, instance=ilan)
         if form.is_valid():
             guncel_ilan = form.save(commit=False)
+            foto_hashler = []
             if guncel_ilan.ilan_turu == 'Oda Arayan':
                 guncel_ilan.ilan_resmi = None
+                guncel_ilan.foto_hash = ''
                 guncel_ilan.save()
                 guncel_ilan.ek_fotograflar.all().delete()
             else:
+                if request.FILES.get('ilan_resmi'):
+                    h = dosya_sha256_hesapla(request.FILES['ilan_resmi'])
+                    guncel_ilan.foto_hash = h
+                    foto_hashler.append(h)
                 guncel_ilan.save()
                 for ek_foto in request.FILES.getlist('ek_fotograflar')[:6]:
                     if _gecerli_gorsel_mi(ek_foto):
-                        IlanFotograf.objects.create(ilan=guncel_ilan, resim=ek_foto)
+                        eh = dosya_sha256_hesapla(ek_foto)
+                        foto_hashler.append(eh)
+                        IlanFotograf.objects.create(ilan=guncel_ilan, resim=ek_foto, foto_hash=eh)
+
+            ilan_risk_analizi_yap(guncel_ilan, foto_hash_listesi=foto_hashler)
+            guncel_ilan.save(update_fields=['risk_skoru', 'mukerrer_uyari', 'risk_notlari'])
             messages.success(request, "✅ İlanınız güncellendi.")
             return redirect('ilan_detay', id=guncel_ilan.id)
     else:
@@ -500,7 +729,7 @@ def ilan_durum_degistir(request, id):
 @login_required(login_url='/giris/')
 def ilan_sil(request, id):
     ilan = get_object_or_404(Ilan, id=id)
-    if ilan.kullanici != request.user:
+    if ilan.kullanici != request.user and not request.user.is_staff:
         return redirect('profil')
 
     if request.method == 'POST':
@@ -538,7 +767,7 @@ def favori_toggle(request, ilan_id):
 @login_required(login_url='/giris/')
 def favorilerim(request):
     favoriler = (
-        Favori.objects.filter(kullanici=request.user, ilan__is_active=True)
+        Favori.objects.filter(kullanici=request.user, ilan__is_active=True, ilan__yayin_durumu='Yayında')
         .select_related('ilan', 'ilan__kullanici')
         .order_by('-eklenme_tarihi')
     )
@@ -548,7 +777,7 @@ def favorilerim(request):
         ilan = fav.ilan
         sahip_profili, _ = KullaniciProfili.objects.get_or_create(kullanici=ilan.kullanici)
         ilan.sahip_profili = sahip_profili
-        ilan.eslesme_puani = 100 if ilan.kullanici == request.user else kullanici_profili.eslesme_puani_hesapla(sahip_profili)
+        ilan.eslesme_puani = 100 if ilan.kullanici == request.user else kullanici_profili.eslesme_puani_hesapla(sahip_profili, ilan=ilan)
         ilanlar.append(ilan)
 
     return render(request, 'core/favorilerim.html', {'ilanlar': ilanlar})
@@ -585,6 +814,22 @@ def sikayet_et(request):
     return redirect(request.META.get('HTTP_REFERER') or reverse('ilanlar'))
 
 
+# --- KULLANICI ENGELLEME / ENGEL KALDIRMA ---
+@require_POST
+@login_required(login_url='/giris/')
+def kullanici_engelle(request, kullanici_id):
+    hedef = get_object_or_404(Kullanici, id=kullanici_id)
+    if hedef == request.user:
+        return redirect('mesajlar_kutusu')
+    kayit, olusturuldu = Engelleme.objects.get_or_create(engelleyen=request.user, engellenen=hedef)
+    if not olusturuldu:
+        kayit.delete()
+        messages.info(request, f"🔓 @{hedef.username} üzerindeki engel kaldırıldı.")
+    else:
+        messages.warning(request, f"🚫 @{hedef.username} engellendi. Artık size mesaj gönderemez.")
+    return redirect(request.META.get('HTTP_REFERER') or reverse('mesajlar_kutusu'))
+
+
 # --- ÖZEL MESAJLAŞMA (DM) ---
 @login_required(login_url='/giris/')
 def mesajlar_kutusu(request):
@@ -612,7 +857,7 @@ def mesajlar_kutusu(request):
     })
 
 
-# --- CANLI MESAJLAŞMA VE E-POSTA BİLDİRİMLİ SOHBET FONKSİYONU ---
+# --- CANLI MESAJLAŞMA (ENGELLEME, SPAM & KAPORA GÜVENLİK UYARILI) ---
 @login_required(login_url='/giris/')
 def sohbet_detay(request, kullanici_id):
     karsi_taraf = get_object_or_404(Kullanici, id=kullanici_id)
@@ -627,12 +872,24 @@ def sohbet_detay(request, kullanici_id):
         except (ValueError, TypeError):
             ilgili_ilan = None
 
+    ben_engelledim = Engelleme.objects.filter(engelleyen=request.user, engellenen=karsi_taraf).exists()
+    beni_engelledi = Engelleme.objects.filter(engelleyen=karsi_taraf, engellenen=request.user).exists()
+
     if request.method == 'POST':
         form = MesajForm(request.POST)
         if form.is_valid():
+            icerik = form.cleaned_data['icerik']
+            izin, engel_msg, supheli_odeme = mesaj_guvenlik_kontrolu(request.user, karsi_taraf, icerik)
+            if not izin:
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                    return JsonResponse({'status': 'error', 'message': engel_msg}, status=403)
+                messages.error(request, engel_msg)
+                return redirect('sohbet_detay', kullanici_id=karsi_taraf.id)
+
             yeni_mesaj = form.save(commit=False)
             yeni_mesaj.gonderen = request.user
             yeni_mesaj.alici = karsi_taraf
+            yeni_mesaj.supheli_odeme_uyarisi = supheli_odeme
             if ilgili_ilan:
                 yeni_mesaj.ilan = ilgili_ilan
             yeni_mesaj.save()
@@ -640,8 +897,12 @@ def sohbet_detay(request, kullanici_id):
             yeni_mesaj_maili_gonder(request, yeni_mesaj)
 
             if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                if supheli_odeme:
+                    return JsonResponse({'status': 'ok', 'supheli_odeme': True})
                 return JsonResponse({'status': 'ok'})
 
+            if supheli_odeme:
+                messages.warning(request, "🚨 Güvenlik Uyarısı: Mesajda kapora/IBAN/ödeme ifadesi tespit edildi. Evi bizzat görmeden kesinlikle ön ödeme yapmayın!")
             return redirect('sohbet_detay', kullanici_id=karsi_taraf.id)
 
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
@@ -653,6 +914,7 @@ def sohbet_detay(request, kullanici_id):
     ).order_by('tarih')
 
     mesajlar.filter(alici=request.user, okundu=False).update(okundu=True)
+    odeme_uyarisi_var = mesajlar.filter(supheli_odeme_uyarisi=True).exists()
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest' and request.method == 'GET':
         mesaj_listesi = []
@@ -660,6 +922,7 @@ def sohbet_detay(request, kullanici_id):
             mesaj_listesi.append({
                 'icerik': m.icerik,
                 'benim_mesajim': m.gonderen == request.user,
+                'supheli_odeme': m.supheli_odeme_uyarisi,
                 'tarih': timezone.localtime(m.tarih).strftime('%d %b %H:%M')
             })
         return JsonResponse({'mesajlar': mesaj_listesi})
@@ -678,6 +941,9 @@ def sohbet_detay(request, kullanici_id):
         'sikayet_form': SikayetForm(),
         'eslesme_puani': eslesme_puani,
         'ilgili_ilan': ilgili_ilan,
+        'ben_engelledim': ben_engelledim,
+        'beni_engelledi': beni_engelledi,
+        'odeme_uyarisi_var': odeme_uyarisi_var,
     })
 
 
@@ -737,7 +1003,7 @@ def pwa_manifest(request):
     manifest = {
         "name": "KampüsEvim — Güvenli Öğrenci Ev Arkadaşı",
         "short_name": "KampüsEvim",
-        "description": "Samsun üniversite öğrencileri için .edu.tr ve adli sicil doğrulamalı güvenli ev arkadaşı platformu.",
+        "description": "Samsun'daki üniversite öğrencileri için .edu.tr ve adli sicil doğrulamalı güvenli ev arkadaşı platformu.",
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
@@ -746,18 +1012,8 @@ def pwa_manifest(request):
         "theme_color": "#0f2557",
         "lang": "tr",
         "icons": [
-            {
-                "src": "/media/pwa/icon-192.png",
-                "sizes": "192x192",
-                "type": "image/png",
-                "purpose": "any maskable"
-            },
-            {
-                "src": "/media/pwa/icon-512.png",
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "any maskable"
-            }
+            {"src": "/media/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/media/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
         ]
     }
     return HttpResponse(
@@ -768,19 +1024,12 @@ def pwa_manifest(request):
 
 def pwa_service_worker(request):
     sw_js = """
-const CACHE_NAME = 'kampusevim-pwa-v1';
-self.addEventListener('install', (event) => {
-    self.skipWaiting();
-});
-self.addEventListener('activate', (event) => {
-    event.waitUntil(self.clients.claim());
-});
+const CACHE_NAME = 'kampusevim-pwa-v2';
+self.addEventListener('install', (event) => { self.skipWaiting(); });
+self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', (event) => {
-    // Her zaman güncel veriyi sunucudan çek (CSRF ve canlı sohbet koruması)
     if (event.request.method !== 'GET') return;
-    event.respondWith(
-        fetch(event.request).catch(() => caches.match(event.request))
-    );
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
 });
 """.strip()
     resp = HttpResponse(sw_js, content_type="application/javascript; charset=utf-8")

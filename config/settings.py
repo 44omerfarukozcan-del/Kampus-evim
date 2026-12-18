@@ -13,15 +13,25 @@ if _env_dosyasi.exists():
             _k, _v = _satir.split('=', 1)
             os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
-# GÜVENLİK ANAHTARI
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-kampusevim-gizli-anahtar-12345')
+# GÜVENLİK ANAHTARI (.env'den okunur)
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-kampusevim-yerel-gelistirme-anahtari')
 
-# 10. HAFTA CANLIYA ALMA AYARLARI (GÜVENLİK İÇİN DEBUG KAPATILDI, TÜM HOSTLARA İZİN VERİLDİ)
-DEBUG = False
-ALLOWED_HOSTS = ['*']
+# CANLIYA ALMA & GÜVENLİK AYARLARI
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', 'omerozcnn.pythonanywhere.com,localhost,127.0.0.1,testserver').split(',') if h.strip()]
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SECURE_CONTENT_TYPE_NOSNIFF = True
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
 X_FRAME_OPTIONS = 'DENY'
+# HTTPS zorunluluğu canlı ortamda ortam değişkeni (FORCE_HTTPS=1) ile aktifleştirilir
+if os.environ.get('FORCE_HTTPS', '0').lower() in ('1', 'true', 'yes'):
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # UYGULAMALAR
 INSTALLED_APPS = [
@@ -98,21 +108,24 @@ STATIC_URL = 'static/'
 # 10. HAFTA: CANLI SUNUCUNUN (PYTHONANYWHERE) STATİK DOSYALARI BULABİLMESİ İÇİN EKLENDİ
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-# MEDYA DOSYALARI (Kullanıcıların yüklediği Profil Resimleri ve Adli Sicil Belgeleri)
+# MEDYA DOSYALARI (Herkese açık ilan/profil görselleri)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# HASSAS BELGELER (Adli sicil ve öğrenci belgeleri herkese açık /media/ dışında saklanır)
+PRIVATE_UPLOAD_ROOT = os.path.join(BASE_DIR, 'private_uploads')
 
 # VARSAYILAN KİMLİK ALANI TİPİ
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# --- E-POSTA (SMTP) AYARLARI ---
+# --- E-POSTA (SMTP) AYARLARI (Gizli şifre .env / ortam değişkeninden okunur) ---
 EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = True
 EMAIL_TIMEOUT = 3
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'kampusevim55@gmail.com')
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'bohoviclwfsqhqhk')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'KampüsEvim <kampusevim55@gmail.com>')
 SITE_URL = os.environ.get('SITE_URL', 'https://omerozcnn.pythonanywhere.com')
 
@@ -122,3 +135,9 @@ GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 
 # --- GOOGLE ANALYTICS 4 (GA4) ---
 GA_MEASUREMENT_ID = os.environ.get('GA_MEASUREMENT_ID', 'G-4SKMCYRPY3')
+
+# --- WHATSAPP CLOUD API & DOĞRULAMA HATTI (.env) ---
+WHATSAPP_SENDER_NUMBER = os.environ.get('WHATSAPP_SENDER_NUMBER', '905015795083')
+WHATSAPP_API_TOKEN = os.environ.get('WHATSAPP_API_TOKEN', '')
+WHATSAPP_PHONE_ID = os.environ.get('WHATSAPP_PHONE_ID', '')
+ADMIN_2FA_REQUIRED = os.environ.get('ADMIN_2FA_REQUIRED', '1').lower() in ('1', 'true', 'yes')

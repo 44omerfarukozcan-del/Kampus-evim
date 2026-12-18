@@ -13,11 +13,22 @@
                 {% endif %}
             </div>
             <div class="d-flex gap-2">
-                <button type="button" class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#kullaniciSikayetModal" title="Kullanıcıyı Bildir">
+                <form method="POST" action="{% url 'kullanici_engelle' karsi_taraf.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm {% if ben_engelledim %}btn-warning text-dark{% else %}btn-outline-light{% endif %}" title="{% if ben_engelledim %}Engeli Kaldır{% else %}Kullanıcıyı Engelle{% endif %}">
+                        <i class="bi bi-slash-circle-fill me-1"></i>{% if ben_engelledim %}Engeli Kaldır{% else %}Engelle{% endif %}
+                    </button>
+                </form>
+                <button type="button" class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#kullaniciSikayetModal" title="Kullanıcıyı / Mesajı Bildir">
                     <i class="bi bi-flag-fill"></i>
                 </button>
                 <a href="{% url 'mesajlar_kutusu' %}" class="btn btn-sm btn-light fw-bold">← Mesaj Kutusu</a>
             </div>
+        </div>
+
+        <div id="keKaporaUyari" class="alert alert-danger rounded-0 mb-0 py-2 px-3 small {% if not odeme_uyarisi_var %}d-none{% endif %}">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            <strong>Güvenlik Uyarısı:</strong> Bu sohbette kapora / IBAN / ön ödeme ifadesi algılandı. Evi yüz yüze görmeden ve sözleşme imzalamadan kesinlikle ödeme göndermeyin!
         </div>
 
         {% if ilgili_ilan %}
@@ -43,6 +54,11 @@
         </div>
 
         <div class="bg-white p-3 border-top">
+            {% if ben_engelledim or beni_engelledi %}
+                <div class="alert alert-secondary small mb-0 text-center">
+                    🚫 Engelleme nedeniyle bu sohbette mesaj gönderimi kapalıdır.
+                </div>
+            {% else %}
             <form method="POST">
                 {% csrf_token %}
                 {% if ilgili_ilan %}
@@ -53,6 +69,7 @@
                     <i class="bi bi-send-fill me-1"></i>Mesajı Gönder
                 </button>
             </form>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -136,6 +153,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    if (!mesajFormu) return;
+
     mesajFormu.addEventListener('submit', function(e) {
         e.preventDefault();
         const formData = new FormData(mesajFormu);
@@ -151,7 +170,13 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(data => {
             if (data.status === 'ok') {
                 mesajFormu.reset();
+                if (data.supheli_odeme) {
+                    const uyari = document.getElementById('keKaporaUyari');
+                    if (uyari) uyari.classList.remove('d-none');
+                }
                 mesajlariGuncelle();
+            } else if (data.message) {
+                alert(data.message);
             }
         });
     });

@@ -43,6 +43,12 @@
                             {{ form.email.errors }}
                         </div>
                         <div class="col-12">
+                            <label class="form-label fw-bold small text-secondary">{{ form.telefon_numarasi.label }}</label>
+                            {{ form.telefon_numarasi }}
+                            <span class="helptext">WhatsApp 6 haneli doğrulama kodu için kullanılır; numaranız diğer üyelere varsayılan olarak gizlidir.</span>
+                            {{ form.telefon_numarasi.errors }}
+                        </div>
+                        <div class="col-12">
                             <label class="form-label fw-bold small text-secondary">{{ form.password1.label }}</label>
                             {{ form.password1 }}
                             {% if form.password1.help_text %}<span class="helptext">{{ form.password1.help_text|safe }}</span>{% endif %}

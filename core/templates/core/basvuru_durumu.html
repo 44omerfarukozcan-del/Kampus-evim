@@ -1,0 +1,155 @@
+{% extends 'core/base.html' %}
+{% block title %}Başvuru ve Doğrulama Durumum - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 960px;">
+    <!-- ÜST DURUM KARTI -->
+    <div class="p-4 p-md-5 rounded-4 text-white shadow-sm mb-4" style="background: linear-gradient(135deg, #0b1c44 0%, #163780 60%, #1d4ed8 100%);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill mb-2">🛡️ Hesap Doğrulama Merkezi</span>
+                <h2 class="fw-bold mb-1">Başvuru Durumunuz: <span style="color:#fbbf24;">{{ user.hesap_durumu }}</span></h2>
+                <p class="mb-0 small" style="color: rgba(255,255,255,0.85);">
+                    Tüm adımlar tamamlandığında hesabınız otomatik olarak aktif olur; belirsiz belgeler yönetici incelemesine aktarılır.
+                </p>
+                {% if user.durum_notu %}
+                    <div class="mt-2 p-2 px-3 rounded-3 small" style="background: rgba(255,255,255,0.14);">
+                        <strong>Yönetici Notu:</strong> {{ user.durum_notu }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="text-md-end">
+                <a href="{% url 'profil' %}" class="btn btn-outline-light rounded-3 fw-semibold">
+                    <i class="bi bi-person-circle me-1"></i>Profilime Dön
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 ADIMLI DOĞRULAMA ÇİZELGESİ -->
+    <div class="row g-3 mb-4">
+        {% for adim in adimlar %}
+            <div class="col-md-6">
+                <div class="ke-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge {% if adim.tamam %}bg-success{% else %}bg-warning text-dark{% endif %} rounded-pill px-3 py-2">
+                                Adım {{ adim.no }} • {{ adim.durum }}
+                            </span>
+                            {% if adim.tamam %}
+                                <i class="bi bi-patch-check-fill text-success fs-4"></i>
+                            {% else %}
+                                <i class="bi bi-hourglass-split text-warning fs-4"></i>
+                            {% endif %}
+                        </div>
+                        <h5 class="fw-bold mb-2">{{ adim.baslik }}</h5>
+                    </div>
+                    {% if adim.url %}
+                        <a href="{{ adim.url }}" class="btn {% if adim.tamam %}btn-outline-primary{% else %}btn-primary{% endif %} btn-sm fw-bold rounded-3 mt-2 align-self-start">
+                            {{ adim.buton }} <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- BELGE İNCELEME ÖZETLERİ -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="ke-card p-4 h-100">
+                <h6 class="fw-bold text-primary mb-2"><i class="bi bi-mortarboard-fill me-1"></i>Öğrenci Belgesi Özeti</h6>
+                {% if ogrenci_belgesi %}
+                    <p class="small mb-2"><strong>Durum:</strong> <span class="badge bg-info text-dark">{{ ogrenci_belgesi.durum }}</span></p>
+                    {% if ogrenci_belgesi.universite %}<p class="small mb-1"><strong>Üniversite:</strong> {{ ogrenci_belgesi.universite }}</p>{% endif %}
+                    {% if ogrenci_belgesi.barkod_no %}<p class="small mb-1"><strong>Barkod:</strong> <code>{{ ogrenci_belgesi.barkod_no }}</code></p>{% endif %}
+                    {% if ogrenci_belgesi.ai_ozet %}
+                        <pre class="small bg-light p-2 rounded-3 text-secondary mb-2" style="white-space: pre-wrap;">{{ ogrenci_belgesi.ai_ozet }}</pre>
+                    {% endif %}
+                    {% if ogrenci_belgesi.yonetici_notu %}
+                        <div class="alert alert-warning py-2 small mb-2"><strong>Yönetici:</strong> {{ ogrenci_belgesi.yonetici_notu }}</div>
+                    {% endif %}
+                    {% if ogrenci_belgesi.dosya and not ogrenci_belgesi.icerik_temizlendi %}
+                        <a href="{% url 'korumali_belge_goruntule' 'ogrenci' ogrenci_belgesi.id %}" target="_blank" class="btn btn-outline-secondary btn-sm rounded-3">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>Yüklediğim PDF'i Gör
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <p class="small text-muted mb-3">Henüz e-Devlet öğrenci belgesi yüklenmedi.</p>
+                    <a href="{% url 'ogrenci_belgesi_yukle' %}" class="btn btn-primary btn-sm fw-bold rounded-3">Öğrenci Belgesi Yükle</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ke-card p-4 h-100">
+                <h6 class="fw-bold text-primary mb-2"><i class="bi bi-shield-lock-fill me-1"></i>Adli Sicil & Arşiv Özeti</h6>
+                {% if sicil_belgesi %}
+                    <p class="small mb-2"><strong>Durum:</strong> <span class="badge bg-info text-dark">{{ sicil_belgesi.durum }}</span></p>
+                    {% if sicil_belgesi.barkod_no %}<p class="small mb-1"><strong>Barkod:</strong> <code>{{ sicil_belgesi.barkod_no }}</code></p>{% endif %}
+                    {% if sicil_belgesi.ai_ozet %}
+                        <pre class="small bg-light p-2 rounded-3 text-secondary mb-2" style="white-space: pre-wrap;">{{ sicil_belgesi.ai_ozet }}</pre>
+                    {% endif %}
+                    {% if sicil_belgesi.yonetici_notu %}
+                        <div class="alert alert-warning py-2 small mb-2"><strong>Yönetici:</strong> {{ sicil_belgesi.yonetici_notu }}</div>
+                    {% endif %}
+                    {% if sicil_belgesi.aktif_dosya_var %}
+                        <a href="{% url 'korumali_belge_goruntule' 'sicil' sicil_belgesi.id %}" target="_blank" class="btn btn-outline-secondary btn-sm rounded-3">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>Yüklediğim PDF'i Gör
+                        </a>
+                    {% elif sicil_belgesi.icerik_temizlendi %}
+                        <span class="badge bg-light text-muted border">KVKK gereği ham PDF silindi, doğrulama sonucu korunuyor</span>
+                    {% endif %}
+                {% else %}
+                    <p class="small text-muted mb-3">Henüz e-Devlet adli sicil belgesi yüklenmedi.</p>
+                    <a href="{% url 'belge_yukle' %}" class="btn btn-primary btn-sm fw-bold rounded-3">Adli Sicil Belgesi Yükle</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- İNSAN İNCELEMESİ VE İTİRAZ HAKKI -->
+    <div class="ke-card p-4">
+        <h5 class="fw-bold mb-1"><i class="bi bi-chat-square-text-fill text-primary me-1"></i>İnsan İncelemesi & İtiraz Talebi</h5>
+        <p class="small text-muted mb-3">
+            Belgenizde veya hesap durumunuzda bir hata olduğunu düşünüyorsanız itiraz edebilirsiniz; otomatik ret yerine yöneticimiz bizzat inceleme yapar.
+        </p>
+        <form method="POST" class="row g-3 mb-4">
+            {% csrf_token %}
+            <input type="hidden" name="itiraz_gonder" value="1">
+            <div class="col-md-5">
+                <label class="form-label small fw-bold">{{ itiraz_form.konu.label }}</label>
+                {{ itiraz_form.konu }}
+            </div>
+            <div class="col-md-7">
+                <label class="form-label small fw-bold">{{ itiraz_form.aciklama.label }}</label>
+                {{ itiraz_form.aciklama }}
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary fw-bold px-4 rounded-3">
+                    <i class="bi bi-send-fill me-1"></i>İtiraz Gönder
+                </button>
+            </div>
+        </form>
+
+        {% if itirazlar %}
+            <h6 class="fw-bold text-muted mb-2">Geçmiş İtirazlarınız</h6>
+            <div class="list-group">
+                {% for it in itirazlar %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ it.konu }}</strong>
+                            <span class="badge {% if it.durum == 'Kabul Edildi' %}bg-success{% elif it.durum == 'Reddedildi' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                {{ it.durum }}
+                            </span>
+                        </div>
+                        <p class="small text-secondary mb-1 mt-1">{{ it.aciklama }}</p>
+                        {% if it.yonetici_yaniti %}
+                            <div class="small text-primary"><strong>Yönetici Yanıtı:</strong> {{ it.yonetici_yaniti }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

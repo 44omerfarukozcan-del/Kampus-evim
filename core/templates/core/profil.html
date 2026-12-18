@@ -39,8 +39,19 @@
                 </div>
             </div>
 
-            <!-- ADLİ SİCİL DURUMU -->
+            <!-- HESAP & DOĞRULAMA DURUMU -->
             <div class="d-grid gap-2">
+                <a href="{% url 'basvuru_durumu' %}" class="btn btn-primary btn-sm fw-bold rounded-3">
+                    <i class="bi bi-patch-check-fill me-1"></i>Başvuru Durumu: {{ request.user.hesap_durumu }}
+                </a>
+                {% if not request.user.telefon_dogrulandi %}
+                    <a href="{% url 'telefon_dogrula' %}" class="btn btn-outline-success btn-sm fw-bold rounded-3">
+                        <i class="bi bi-whatsapp me-1"></i>WhatsApp Telefon Doğrula
+                    </a>
+                {% endif %}
+                <a href="{% url 'ogrenci_belgesi_yukle' %}" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
+                    <i class="bi bi-mortarboard-fill me-1"></i>Öğrenci Belgesi Yükle / Güncelle
+                </a>
                 {% if request.user.sicilbelgesi %}
                     {% if request.user.sicilbelgesi.onay_durumu %}
                         <span class="badge bg-success py-2 fs-6">✅ Adli Sicil Belgesi Onaylı</span>
@@ -49,13 +60,25 @@
                     {% endif %}
                 {% else %}
                     <a href="{% url 'belge_yukle' %}" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
-                        <i class="bi bi-file-earmark-arrow-up me-1"></i>Adli Sicil Belgesi Yükle (+40 Puan)
+                        <i class="bi bi-file-earmark-arrow-up me-1"></i>Adli Sicil Belgesi Yükle
                     </a>
                 {% endif %}
                 <a href="{% url 'favorilerim' %}" class="btn btn-outline-danger btn-sm fw-bold rounded-3">
                     <i class="bi bi-heart-fill me-1"></i>Favori İlanlarım ({{ request.user.favori_sayisi }})
                 </a>
             </div>
+            {% if engellenenler %}
+                <div class="mt-3 pt-3 border-top text-start">
+                    <small class="fw-bold text-muted d-block mb-2">🚫 Engellediğiniz Kullanıcılar</small>
+                    {% for eng in engellenenler %}
+                        <form method="POST" action="{% url 'kullanici_engelle' eng.engellenen.id %}" class="d-flex justify-content-between align-items-center mb-1 small">
+                            {% csrf_token %}
+                            <span>@{{ eng.engellenen.username }}</span>
+                            <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">Engeli Kaldır</button>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% endif %}
         </div>
     </div>
 
@@ -104,11 +127,17 @@
                                 <span class="badge bg-primary bg-opacity-10 text-primary">{{ ilan.ilce }}</span>
                                 <span class="badge bg-light text-dark border">{{ ilan.oda_sayisi }}</span>
                                 <span class="fw-bold text-success ms-1">{{ ilan.fiyat|tl_format }} ₺/Ay</span>
+                                <span class="badge {% if ilan.yayin_durumu == 'Yayında' %}bg-success{% elif ilan.yayin_durumu == 'Onay Bekliyor' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ ilan.yayin_durumu }}</span>
+                                <span class="badge bg-light text-muted border">⏳ {{ ilan.kalan_gun }} gün</span>
                                 {% if not ilan.is_active %}<span class="badge bg-danger">Pasif</span>{% endif %}
                             </div>
                         </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
+                        <form method="POST" action="{% url 'ilan_yenile' ilan.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-info text-dark rounded-3">🔄 +30 Gün Yenile</button>
+                        </form>
                         <form method="POST" action="{% url 'ilan_durum_degistir' ilan.id %}" class="d-inline">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm {% if ilan.is_active %}btn-outline-warning text-dark{% else %}btn-outline-success{% endif %} rounded-3">

@@ -63,14 +63,30 @@
                     {{ form.ilce }}
                 </div>
                 <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.mahalle.label }}</label>
+                    {{ form.mahalle }}
+                </div>
+                <div class="col-md-6">
                     <label class="form-label fw-bold">{{ form.kampus_yakinligi.label }}</label>
                     {{ form.kampus_yakinligi }}
                 </div>
                 <div class="col-md-6">
+                    <label class="form-label fw-bold">{{ form.evde_yasayan_kisi.label }}</label>
+                    {{ form.evde_yasayan_kisi }}
+                </div>
+                <div class="col-md-4">
                     <label class="form-label fw-bold">{{ form.fiyat.label }}</label>
                     {{ form.fiyat }}
                 </div>
-                <div class="col-md-6 d-flex align-items-end gap-4 pb-2">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">{{ form.depozito.label }}</label>
+                    {{ form.depozito }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">{{ form.aidat.label }}</label>
+                    {{ form.aidat }}
+                </div>
+                <div class="col-12 d-flex flex-wrap align-items-center gap-4 pb-2">
                     <div class="form-check">
                         {{ form.esya_durumu }}
                         <label class="form-check-label fw-semibold" for="{{ form.esya_durumu.id_for_label }}">🛋️ Eşyalı</label>

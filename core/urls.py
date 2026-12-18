@@ -1,6 +1,6 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from . import views
+from . import views, admin_views
 
 urlpatterns = [
     path('gizlilik-politikasi/', views.gizlilik_politikasi, name='gizlilik_politikasi'),
@@ -9,11 +9,24 @@ urlpatterns = [
     path('giris/', views.giris_yap, name='giris_yap'),
     path('kayit/', views.kayit_ol, name='kayit_ol'),
     path('eposta-dogrula/', views.eposta_dogrula, name='eposta_dogrula'),
+    path('telefon-dogrula/', views.telefon_dogrula, name='telefon_dogrula'),
     path('cikis/', views.cikis_yap, name='cikis_yap'),
 
-    # ---- PROFİL VE BELGE YÜKLEME ----
+    # ---- PROFİL, BAŞVURU DURUMU & KORUMALI BELGELER ----
     path('profil/', views.profil_sayfasi, name='profil'),
+    path('basvuru-durumu/', views.basvuru_durumu, name='basvuru_durumu'),
+    path('ogrenci-belgesi-yukle/', views.ogrenci_belgesi_yukle, name='ogrenci_belgesi_yukle'),
     path('belge-yukle/', views.belge_yukle, name='belge_yukle'),
+    path('belge-indir/<str:tur>/<int:pk>/', admin_views.korumali_belge_goruntule, name='korumali_belge_goruntule'),
+
+    # ---- ÖZEL YÖNETİCİ PANELİ & 2FA ----
+    path('yonetim/', admin_views.yonetim_dashboard, name='yonetim_dashboard'),
+    path('yonetim/2fa/', admin_views.yonetim_2fa, name='yonetim_2fa'),
+    path('yonetim/belge/<str:tur>/<int:pk>/', admin_views.yonetim_belge_karar, name='yonetim_belge_karar'),
+    path('yonetim/kullanici/<int:pk>/', admin_views.yonetim_kullanici_islem, name='yonetim_kullanici_islem'),
+    path('yonetim/ilan/<int:pk>/', admin_views.yonetim_ilan_islem, name='yonetim_ilan_islem'),
+    path('yonetim/itiraz/<int:pk>/', admin_views.yonetim_itiraz_karar, name='yonetim_itiraz_karar'),
+    path('yonetim/sikayet/<int:pk>/', admin_views.yonetim_sikayet_coz, name='yonetim_sikayet_coz'),
 
     # ---- İLAN İŞLEMLERİ SAYFALARI ----
     path('ilanlar/', views.ilanlar_listesi, name='ilanlar'),
@@ -21,12 +34,14 @@ urlpatterns = [
     path('ilan-detay/<int:id>/', views.ilan_detay, name='ilan_detay'),
     path('ilan-duzenle/<int:id>/', views.ilan_duzenle, name='ilan_duzenle'),
     path('ilan-durum/<int:id>/', views.ilan_durum_degistir, name='ilan_durum_degistir'),
+    path('ilan-yenile/<int:id>/', views.ilan_yenile, name='ilan_yenile'),
     path('ilan-sil/<int:id>/', views.ilan_sil, name='ilan_sil'),
 
-    # ---- FAVORİLER VE ŞİKAYET/MODERASYON ----
+    # ---- FAVORİLER, ŞİKAYET & ENGELLEME ----
     path('favorilerim/', views.favorilerim, name='favorilerim'),
     path('favori-toggle/<int:ilan_id>/', views.favori_toggle, name='favori_toggle'),
     path('sikayet-et/', views.sikayet_et, name='sikayet_et'),
+    path('engelle/<int:kullanici_id>/', views.kullanici_engelle, name='kullanici_engelle'),
 
     # ---- PWA (iPHONE & ANDROID UYGULAMA KURULUMU) ----
     path('manifest.json', views.pwa_manifest, name='pwa_manifest'),
@@ -42,15 +57,12 @@ urlpatterns = [
 
     # ---- ŞİFRE SIFIRLAMA SAYFALARI ----
     path('sifre-sifirla/', views.GuvenliPasswordResetView.as_view(), name='password_reset'),
-
     path('sifre-sifirla/basarili/', auth_views.PasswordResetDoneView.as_view(
         template_name='core/sifre_sifirla_basarili.html'
     ), name='password_reset_done'),
-
     path('sifre-sifirla-onay/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(
         template_name='core/sifre_sifirla_onay.html'
     ), name='password_reset_confirm'),
-
     path('sifre-sifirla-tamamlandi/', auth_views.PasswordResetCompleteView.as_view(
         template_name='core/sifre_sifirla_tamam.html'
     ), name='password_reset_complete'),

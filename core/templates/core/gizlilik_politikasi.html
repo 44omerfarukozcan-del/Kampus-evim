@@ -73,9 +73,16 @@
         </ul>
 
         <h5 class="fw-bold text-primary mt-4">5. KVKK Madde 11 Kapsamındaki Haklarınız</h5>
-        <p class="text-secondary mb-4" style="line-height: 1.75;">
-            6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini isteme, açık rızanızı geri çekme ve hesabınızla birlikte tüm belgelerinizin silinmesini talep etme haklarına sahipsiniz. Taleplerinizi <code>kampusevim55@gmail.com</code> adresine kayıtlı <code>.edu.tr</code> e-postanızdan iletebilirsiniz.
+        <p class="text-secondary mb-3" style="line-height: 1.75;">
+            6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini isteme, açık rızanızı geri çekme, otomatik kararlara itiraz etme (insan incelemesi talep etme) ve hesabınızla birlikte tüm belgelerinizin silinmesini talep etme haklarına sahipsiniz. Taleplerinizi <code>kampusevim55@gmail.com</code> adresine kayıtlı <code>.edu.tr</code> e-postanızdan iletebilirsiniz.
         </p>
+
+        <h5 class="fw-bold text-primary mt-4">6. Belge Güvenliği ve Veri İhlali Müdahale Planı</h5>
+        <ul class="text-secondary small mb-4" style="line-height: 1.8;">
+            <li><strong>Korumalı Belge Saklama:</strong> Yüklenen öğrenci ve adli sicil PDF belgeleri herkese açık <code>/media/</code> klasöründe tutulmaz; yalnızca belge sahibi ve 2FA doğrulamalı yetkili yöneticilerin erişebildiği korumalı alanda saklanır. Onay sonrası ham PDF içeriği silinerek yalnızca doğrulama sonucu tutulabilir.</li>
+            <li><strong>Güvenlik Tedbirleri:</strong> Parola hashleme (PBKDF2), brute-force giriş kilidi, dosya içerik (magic-bytes) doğrulaması, CSRF/XSS/SQLi koruması, yönetici 2FA ve tüm yönetici işlemlerinin denetim günlüğü (audit log) kayıtları aktiftir.</li>
+            <li><strong>Veri İhlali Müdahale Planı:</strong> Olası bir yetkisiz erişim veya veri ihlali tespit edildiğinde; (1) etkilenen oturumlar ve anahtarlar derhal iptal edilir, (2) denetim kayıtlarıyla kapsam belirlenir, (3) 6698 sayılı KVKK Madde 12/5 uyarınca <strong>en geç 72 saat</strong> içinde Kişisel Verileri Koruma Kurumu'na ve etkilenen üyelere e-posta ile resmi bildirim yapılır.</li>
+        </ul>
 
         <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'ana_sayfa' %}" class="btn btn-primary fw-bold px-4 rounded-3">Ana Sayfaya Dön</a>

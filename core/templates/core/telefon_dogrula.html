@@ -1,0 +1,81 @@
+{% extends 'core/base.html' %}
+{% block title %}WhatsApp Telefon Doğrulama - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 540px;">
+    <div class="ke-card p-4 p-md-5">
+        <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-4 text-white mb-3"
+                 style="width: 60px; height: 60px; background: linear-gradient(135deg, #16a34a, #15803d); font-size: 1.8rem;">
+                <i class="bi bi-whatsapp"></i>
+            </div>
+            <h3 class="fw-bold mb-1">WhatsApp Telefon Doğrulama</h3>
+            <p class="small text-muted mb-0">
+                Hesap güvenliğiniz için 6 haneli tek kullanımlık kod gönderilir (5 dakika geçerli).
+                Numaranız varsayılan olarak diğer kullanıcılardan gizli tutulur.
+            </p>
+        </div>
+
+        {% if test_kodu %}
+            <div class="alert alert-warning small">
+                <strong>🧪 Geliştirme / Yedek Mod:</strong> WhatsApp Cloud API anahtarı henüz girilmediği için 6 haneli doğrulama kodunuz burada ve <code>.edu.tr</code> e-postanızda gösterilmektedir:
+                <span class="badge bg-dark fs-6 ms-1">{{ test_kodu }}</span>
+            </div>
+        {% endif %}
+
+        <!-- 1. KOD GÖNDERME FORMU -->
+        <form method="POST" class="mb-4 pb-4 border-bottom">
+            {% csrf_token %}
+            <input type="hidden" name="kod_gonder" value="1">
+            <label class="form-label fw-bold small">Cep Telefonu Numaranız</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-phone"></i></span>
+                <input type="text" name="telefon" class="form-control" value="{{ telefon }}" placeholder="05XX XXX XX XX" required>
+                <button type="submit" class="btn btn-success fw-bold px-3">
+                    <i class="bi bi-send me-1"></i>Kod Gönder
+                </button>
+            </div>
+            <div class="form-text small">Tekrar kod istemek için 60 sn bekleme ve saatte en fazla 5 gönderim sınırı uygulanır.</div>
+        </form>
+
+        <!-- 2. 6 HANELİ KODU DOĞRULAMA FORMU -->
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="kodu_dogrula" value="1">
+            <label class="form-label fw-bold small">6 Haneli Doğrulama Kodu</label>
+            <input type="text" name="kod" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                   class="form-control form-control-lg text-center fw-bold mb-3"
+                   style="letter-spacing: 0.45rem;" placeholder="000000" required>
+            {% if kalan_sn > 0 %}
+                <p class="small text-center text-muted mb-3">
+                    ⏳ Kodun kalan geçerlilik süresi: <strong id="keOtpSayac">{{ kalan_sn }}</strong> saniye
+                </p>
+            {% endif %}
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary fw-bold py-2 rounded-3">
+                    <i class="bi bi-check-circle-fill me-1"></i>Kodu Doğrula ve Devam Et
+                </button>
+                <a href="https://wa.me/905015795083?text=Merhaba%20Kamp%C3%BCsEvim%2C%20telefon%20do%C4%9Frulama%20i%C3%A7in%20yaz%C4%B1yorum."
+                   target="_blank" rel="noopener" class="btn btn-outline-success btn-sm fw-semibold rounded-3">
+                    <i class="bi bi-whatsapp me-1"></i>Resmî WhatsApp Hattımız: 0501 579 50 83
+                </a>
+                <a href="{% url 'basvuru_durumu' %}" class="btn btn-outline-secondary btn-sm rounded-3">Başvuru Durumuna Dön</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if kalan_sn > 0 %}
+<script>
+(function() {
+    var el = document.getElementById('keOtpSayac');
+    var sn = parseInt(el.textContent, 10) || 0;
+    var t = setInterval(function() {
+        sn--;
+        if (sn <= 0) { clearInterval(t); el.textContent = '0 (Süre doldu)'; return; }
+        el.textContent = sn;
+    }, 1000);
+})();
+</script>
+{% endif %}
+{% endblock %}

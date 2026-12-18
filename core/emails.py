@@ -151,3 +151,20 @@ def dogrulama_kodu_maili_gonder(request, kullanici, kod):
     }
     konu = "KampüsEvim | E-Posta Doğrulama Kodunuz"
     return _html_mail_gonder(konu, 'core/emails/dogrulama_kodu_mail.html', baglam, kullanici.email)
+
+
+def basvuru_durumu_maili_gonder(request, kullanici, baslik, aciklama):
+    """Başvuru durumu, belge inceleme, itiraz sonucu veya yönetici 2FA kodu için bildirim maili gönderir."""
+    if not kullanici or not kullanici.email:
+        return False
+    durum_url = _site_url_olustur(request, reverse('basvuru_durumu'))
+    site_url = _site_url_olustur(request, reverse('ana_sayfa'))
+    baglam = {
+        'kullanici': kullanici,
+        'baslik': baslik,
+        'aciklama': aciklama,
+        'durum_url': durum_url,
+        'site_url': site_url,
+    }
+    konu = f"KampüsEvim | {baslik}"
+    return _html_mail_gonder(konu, 'core/emails/basvuru_durum_mail.html', baglam, kullanici.email)

@@ -322,3 +322,169 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         son = ZiyaretGunlugu.objects.first()
         self.assertEqual(son.kullanici, self.ogrenci)
         self.assertEqual(son.cihaz, 'iPhone / iOS')
+
+    def test_whatsapp_otp_gonderme_dogrulama_ve_deneme_siniri(self):
+        from .verification import whatsapp_otp_gonder, whatsapp_otp_dogrula
+        ok, _, _, kod = whatsapp_otp_gonder(self.ogrenci, '05551234567')
+        self.assertTrue(ok)
+        self.assertIsNotNone(kod)
+
+        # Hatalı kod deneme sayacını artırır
+        ok_yanlis, _ = whatsapp_otp_dogrula(self.ogrenci, '000000')
+        self.assertFalse(ok_yanlis)
+        self.ogrenci.refresh_from_db()
+        self.assertEqual(self.ogrenci.whatsapp_deneme_sayisi, 1)
+
+        # Doğru kod telefonu onaylar
+        ok_dogru, _ = whatsapp_otp_dogrula(self.ogrenci, kod)
+        self.assertTrue(ok_dogru)
+        self.ogrenci.refresh_from_db()
+        self.assertTrue(self.ogrenci.telefon_dogrulandi)
+
+    def test_ogrenci_ve_adli_sicil_magic_bytes_ayri_degerlendirme_ve_yetkili_erisim(self):
+        from .models import OgrenciBelgesi, Itiraz
+        self.client.force_login(self.ogrenci)
+
+        # Sahte PDF içeriği reddedilir (magic bytes kontrolü)
+        sahte_pdf = SimpleUploadedFile('sahte.pdf', b'NOT_A_PDF_FILE', content_type='application/pdf')
+        r_bad = self.client.post(reverse('ogrenci_belgesi_yukle'), {'dosya': sahte_pdf, 'kvkk_belge_onay': 'on'})
+        self.assertEqual(r_bad.status_code, 200)
+        self.assertEqual(OgrenciBelgesi.objects.filter(kullanici=self.ogrenci).count(), 0)
+
+        # Geçerli aktif öğrenci PDF yüklenir -> AI otomatik onaylar ve dosya korunur
+        gercek_pdf = SimpleUploadedFile(
+            'ogrenci.pdf',
+            b'%PDF-1.4\n(Ayse Demir Samsun Universitesi Aktif Ogrenci BARKOD12345678 15.12.2026)',
+            content_type='application/pdf',
+        )
+        r_ok = self.client.post(reverse('ogrenci_belgesi_yukle'), {'dosya': gercek_pdf, 'kvkk_belge_onay': 'on'})
+        self.assertRedirects(r_ok, reverse('basvuru_durumu'))
+        ob = OgrenciBelgesi.objects.get(kullanici=self.ogrenci)
+        self.assertEqual(ob.durum, 'Otomatik Onaylandı')
+        self.assertTrue(ob.onay_durumu)
+
+        # Başka bir öğrenci bu belgeyi indiremez (403 Forbidden)
+        self.client.force_login(self.sahip)
+        r_forbid = self.client.get(reverse('korumali_belge_goruntule', args=['ogrenci', ob.id]))
+        self.assertEqual(r_forbid.status_code, 403)
+
+        # Temiz 'Adli Sicil Kaydı Yoktur' belgesi AI tarafından otomatik onaylanır
+        self.client.force_login(self.ogrenci)
+        sicil_pdf = SimpleUploadedFile(
+            'sicil.pdf',
+            b'%PDF-1.4\n(Ayse Demir ADLI SICIL KAYDI YOKTUR ADLI SICIL ARSIV KAYDI YOKTUR SICIL99887766)',
+            content_type='application/pdf',
+        )
+        r_sicil = self.client.post(reverse('belge_yukle'), {'dosya': sicil_pdf, 'kvkk_belge_onay': 'on'})
+        self.assertRedirects(r_sicil, reverse('basvuru_durumu'))
+        sb = SicilBelgesi.objects.get(kullanici=self.ogrenci)
+        self.assertTrue(sb.adli_sicil_temiz)
+        self.assertTrue(sb.arsiv_kaydi_temiz)
+        self.assertEqual(sb.durum, 'Otomatik Onaylandı')
+        self.assertTrue(sb.onay_durumu)
+
+        # Belirsiz belge otomatik reddedilmez -> Yönetici incelemesine düşer + itiraz edilebilir
+        belirsiz_pdf = SimpleUploadedFile('belirsiz.pdf', b'%PDF-1.4\n(Okunamayan icerik)', content_type='application/pdf')
+        self.client.post(reverse('belge_yukle'), {'dosya': belirsiz_pdf, 'kvkk_belge_onay': 'on'})
+        sb.refresh_from_db()
+        self.assertEqual(sb.durum, 'İncelemede')
+        self.assertFalse(sb.onay_durumu)
+
+        r_itiraz = self.client.post(reverse('basvuru_durumu'), {
+            'itiraz_gonder': '1', 'konu': 'Belge inceleme talebi', 'aciklama': 'Lütfen kontrol eder misiniz?'
+        })
+        self.assertRedirects(r_itiraz, reverse('basvuru_durumu'))
+        self.assertEqual(Itiraz.objects.filter(kullanici=self.ogrenci).count(), 1)
+
+    def test_giris_brute_force_hiz_siniri(self):
+        from django.core.cache import cache
+        cache.clear()
+        for _ in range(5):
+            self.client.post(reverse('giris_yap'), {'username': 'ilan_sahibi', 'password': 'YanlisPassword!'})
+        r_locked = self.client.post(reverse('giris_yap'), {'username': 'ilan_sahibi', 'password': 'TestPassword123!'})
+        self.assertEqual(r_locked.status_code, 200)
+        self.assertIn('Çok fazla hatalı giriş denemesi', r_locked.content.decode('utf-8'))
+        cache.clear()
+
+    def test_yonetim_2fa_kritik_islem_ve_audit_log(self):
+        from .models import YoneticiIslemKaydi
+        admin_user = Kullanici.objects.create_user(
+            username='yonetici_test', email='admin@samsun.edu.tr', password='AdminPassword123!',
+            is_staff=True, is_superuser=True, yonetici_rolu='SUPER', eposta_dogrulandi=True,
+        )
+        self.client.force_login(admin_user)
+        # 2FA tamamlanmadan /yonetim/ -> /yonetim/2fa/ yönlendirir
+        r_dash = self.client.get(reverse('yonetim_dashboard'))
+        self.assertRedirects(r_dash, reverse('yonetim_2fa'))
+
+        # 2FA kodunu doğrula
+        self.client.get(reverse('yonetim_2fa'))
+        admin_user.refresh_from_db()
+        r_2fa = self.client.post(reverse('yonetim_2fa'), {'kod': admin_user.yonetici_2fa_kod})
+        self.assertRedirects(r_2fa, reverse('yonetim_dashboard'))
+
+        # Kritik işlem (askıya alma) yanlış şifre ile reddedilir
+        self.client.post(reverse('yonetim_kullanici_islem', args=[self.ogrenci.id]), {
+            'aksiyon': 'askiya_al', 'yonetici_sifresi': 'yanlis',
+        })
+        self.ogrenci.refresh_from_db()
+        self.assertTrue(self.ogrenci.is_active)
+
+        # Doğru yönetici şifresiyle askıya alınır ve Audit Log'a yazılır
+        self.client.post(reverse('yonetim_kullanici_islem', args=[self.ogrenci.id]), {
+            'aksiyon': 'askiya_al', 'yonetici_sifresi': 'AdminPassword123!', 'not': 'Test askıya alma',
+        })
+        self.ogrenci.refresh_from_db()
+        self.assertFalse(self.ogrenci.is_active)
+        self.assertEqual(self.ogrenci.hesap_durumu, 'Askıya alındı')
+        self.assertTrue(YoneticiIslemKaydi.objects.filter(yonetici=admin_user, hedef_tipi='Kullanici').exists())
+
+    def test_ilan_onay_kapisi_risk_analizi_ve_yenileme(self):
+        SicilBelgesi.objects.create(kullanici=self.ogrenci, onay_durumu=True, durum='Onaylandı')
+        self.client.force_login(self.ogrenci)
+        r = self.client.post(reverse('ilan_ekle'), {
+            'baslik': 'Acil Ucuz Oda Kapora Gerekli',
+            'ilan_turu': 'Oda Arayan',
+            'ilce': 'Atakum',
+            'mahalle': 'Mimarsinan',
+            'kampus_yakinligi': 'OMÜ Kurupelit Kampüsü',
+            'oda_sayisi': '1+1',
+            'evde_yasayan_kisi': 2,
+            'fiyat': 5500,
+            'depozito': 5500,
+            'aidat': 300,
+            'aciklama': 'Evi görmeden IBAN ile kapora gönderin lütfen.',
+        })
+        self.assertEqual(r.status_code, 302)
+        yeni = Ilan.objects.filter(kullanici=self.ogrenci).first()
+        self.assertIsNotNone(yeni)
+        self.assertEqual(yeni.yayin_durumu, 'Onay Bekliyor')
+        self.assertGreaterEqual(yeni.risk_skoru, 20)
+
+        # Onay bekleyen ilan genel listede görünmez
+        r_pub = self.client.get(reverse('ilanlar'))
+        self.assertNotIn(yeni.baslik, r_pub.content.decode('utf-8'))
+
+        # Yenileme butonu süreyi 30 gün uzatır
+        r_ren = self.client.post(reverse('ilan_yenile', args=[yeni.id]))
+        self.assertRedirects(r_ren, reverse('profil'))
+
+    def test_engelleme_ve_kapora_uyarisi_calisir(self):
+        self.client.force_login(self.ogrenci)
+        r_kapora = self.client.post(
+            reverse('sohbet_detay', args=[self.sahip.id]),
+            {'icerik': 'Merhaba IBAN atar mısınız kapora göndereyim?'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(r_kapora.status_code, 200)
+        self.assertTrue(r_kapora.json().get('supheli_odeme'))
+        self.assertTrue(Mesaj.objects.filter(gonderen=self.ogrenci, supheli_odeme_uyarisi=True).exists())
+
+        # Kullanıcıyı engelle -> mesaj gönderimi 403 ile engellenir
+        self.client.post(reverse('kullanici_engelle', args=[self.sahip.id]))
+        r_blk = self.client.post(
+            reverse('sohbet_detay', args=[self.sahip.id]),
+            {'icerik': 'Engelli mesaj'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(r_blk.status_code, 403)

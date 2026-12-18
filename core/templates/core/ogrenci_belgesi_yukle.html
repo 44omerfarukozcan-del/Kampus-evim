@@ -1,0 +1,58 @@
+{% extends 'core/base.html' %}
+{% block title %}Öğrenci Belgesi Doğrulama - KampüsEvim{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 680px;">
+    <div class="ke-card p-4 p-md-5">
+        <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white flex-shrink-0"
+                 style="width: 56px; height: 56px; background: linear-gradient(135deg, #0f2557, #2563eb); font-size: 1.6rem;">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            <div>
+                <h3 class="fw-bold mb-1">e-Devlet Öğrenci Belgesi Yükle</h3>
+                <small class="text-muted">Belgeniz herkese açık olmayan korumalı alanda saklanır; yalnızca yetkili yöneticiler erişebilir.</small>
+            </div>
+        </div>
+
+        <div class="alert alert-info small mb-4">
+            <strong>📋 Kontrol Edilen Kriterler:</strong>
+            <ul class="mb-0 mt-1 ps-3">
+                <li>e-Devlet barkodlu/QR kodlu güncel PDF belgesi (son 90 gün içinde alınmış).</li>
+                <li>Belgedeki <strong>Ad-Soyad</strong> bilgisinin hesap adınızla (<strong>{{ user.get_full_name|default:user.username }}</strong>) eşleşmesi.</li>
+                <li>Üniversite ve <strong>Aktif Öğrencilik</strong> durumu kontrolü.</li>
+                <li>Belirsiz veya doğrulanamayan belgeler otomatik reddedilmez, yönetici incelemesine aktarılır.</li>
+            </ul>
+        </div>
+
+        {% if mevcut_belge %}
+            <div class="p-3 rounded-3 bg-light border mb-4 small">
+                <strong>Mevcut Durum:</strong> <span class="badge bg-primary">{{ mevcut_belge.durum }}</span>
+                {% if mevcut_belge.ai_ozet %}
+                    <pre class="mt-2 mb-0 text-secondary" style="white-space: pre-wrap;">{{ mevcut_belge.ai_ozet }}</pre>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-bold">{{ form.dosya.label }}</label>
+                {{ form.dosya }}
+            </div>
+            <div class="form-check mb-4">
+                {{ form.kvkk_belge_onay }}
+                <label class="form-check-label small text-secondary" for="{{ form.kvkk_belge_onay.id_for_label }}">
+                    {{ form.kvkk_belge_onay.label }}
+                </label>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary fw-bold px-4 py-2 rounded-3">
+                    <i class="bi bi-cloud-arrow-up-fill me-1"></i>Belgeyi Yükle ve Doğrula
+                </button>
+                <a href="{% url 'basvuru_durumu' %}" class="btn btn-outline-secondary px-3 py-2 rounded-3">Başvuru Durumu</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

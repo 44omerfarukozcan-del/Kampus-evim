@@ -118,11 +118,18 @@
                     <div class="d-flex flex-wrap gap-1 mb-2">
                         <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-warning text-dark{% endif %} px-3 py-2">{{ ilan.ilan_turu }}</span>
                         <span class="badge bg-secondary bg-opacity-10 text-dark px-3 py-2">{{ ilan.oda_sayisi }}</span>
-                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ ilan.ilce }}</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ ilan.ilce }}{% if ilan.mahalle %} / {{ ilan.mahalle }}{% endif %}</span>
+                        {% if ilan.yayin_durumu != 'Yayında' %}
+                            <span class="badge bg-warning text-dark px-3 py-2">⏳ {{ ilan.yayin_durumu }}</span>
+                        {% endif %}
                     </div>
                     <h2 class="fw-bold mb-1">{{ ilan.baslik }}</h2>
                     <small class="text-muted">
                         <i class="bi bi-calendar3 me-1"></i>Yayınlanma: {{ ilan.olusturulma_tarihi|date:"d M Y H:i" }}
+                        {% if ilan.son_yayin_tarihi %} • Son Yayın: {{ ilan.son_yayin_tarihi|date:"d M Y" }}{% endif %}
+                        • Evde Kişi: {{ ilan.evde_yasayan_kisi }}
+                        {% if ilan.depozito %} • Depozito: {{ ilan.depozito|tl_format }} ₺{% endif %}
+                        {% if ilan.aidat %} • Aidat: {{ ilan.aidat|tl_format }} ₺{% endif %}
                     </small>
                 </div>
                 <div class="text-md-end bg-success bg-opacity-10 px-3 py-2 rounded-3 border border-success border-opacity-25">

@@ -4,37 +4,48 @@ from django.db.models import Count
 from django.utils import timezone
 from django.utils.html import format_html
 from .models import (
-    Kullanici, SicilBelgesi, KullaniciProfili,
-    Ilan, IlanFotograf, IlanSoru, Mesaj, Favori, Sikayet, ZiyaretGunlugu
+    Kullanici, OgrenciBelgesi, SicilBelgesi, KullaniciProfili,
+    Ilan, IlanFotograf, IlanSoru, Mesaj, Engelleme, Favori,
+    Sikayet, Itiraz, YoneticiIslemKaydi, ZiyaretGunlugu
 )
 from .emails import sicil_onay_maili_gonder
 
 
 @admin.register(Kullanici)
 class KullaniciAdmin(admin.ModelAdmin):
-    list_display = ['username', 'email', 'first_name', 'last_name', 'eposta_dogrulandi', 'is_active', 'last_login', 'date_joined']
-    list_filter = ['eposta_dogrulandi', 'is_active', 'is_staff']
-    search_fields = ['username', 'email', 'first_name', 'last_name']
+    list_display = ['username', 'email', 'hesap_durumu', 'eposta_dogrulandi', 'telefon_dogrulandi', 'yonetici_rolu', 'is_active', 'last_login', 'date_joined']
+    list_filter = ['hesap_durumu', 'eposta_dogrulandi', 'telefon_dogrulandi', 'yonetici_rolu', 'is_active', 'is_staff']
+    search_fields = ['username', 'email', 'first_name', 'last_name', 'telefon_numarasi_dogrulama']
 
 
 @admin.register(KullaniciProfili)
 class KullaniciProfiliAdmin(admin.ModelAdmin):
-    list_display = ['kullanici', 'bolum', 'telefon_numarasi', 'sigara_kullanimi', 'uyku_duzeni']
+    list_display = ['kullanici', 'bolum', 'telefon_numarasi', 'telefon_gizli', 'sigara_kullanimi', 'uyku_duzeni', 'misafir_tercihi']
     search_fields = ['kullanici__username', 'bolum', 'telefon_numarasi']
+
+
+@admin.register(OgrenciBelgesi)
+class OgrenciBelgesiAdmin(admin.ModelAdmin):
+    list_display = ['kullanici', 'universite', 'ogrencilik_durumu', 'barkod_no', 'ad_eslesti', 'durum', 'onay_durumu', 'yuklenme_tarihi']
+    list_editable = ['onay_durumu']
+    list_filter = ['durum', 'onay_durumu', 'ad_eslesti', 'resmi_dogrulandi']
+    search_fields = ['kullanici__username', 'kullanici__email', 'barkod_no', 'universite']
 
 
 @admin.register(SicilBelgesi)
 class SicilBelgesiAdmin(admin.ModelAdmin):
-    list_display = ['kullanici', 'yuklenme_tarihi', 'onay_durumu']
+    list_display = ['kullanici', 'barkod_no', 'adli_sicil_temiz', 'arsiv_kaydi_temiz', 'durum', 'yuklenme_tarihi', 'onay_durumu']
     list_editable = ['onay_durumu']
-    list_filter = ['onay_durumu']
-    search_fields = ['kullanici__username', 'kullanici__email']
+    list_filter = ['onay_durumu', 'durum', 'adli_sicil_temiz', 'arsiv_kaydi_temiz']
+    search_fields = ['kullanici__username', 'kullanici__email', 'barkod_no']
 
     def save_model(self, request, obj, form, change):
         onceki_onay = False
         if change and obj.pk:
             onceki = SicilBelgesi.objects.filter(pk=obj.pk).values_list('onay_durumu', flat=True).first()
             onceki_onay = bool(onceki)
+        if obj.onay_durumu and obj.durum in ('Beklemede', 'İncelemede'):
+            obj.durum = 'Onaylandı'
         super().save_model(request, obj, form, change)
         if obj.onay_durumu and not onceki_onay:
             sicil_onay_maili_gonder(request, obj)
@@ -47,10 +58,10 @@ class IlanFotografInline(admin.TabularInline):
 
 @admin.register(Ilan)
 class IlanAdmin(admin.ModelAdmin):
-    list_display = ['baslik', 'kullanici', 'ilce', 'ilan_turu', 'fiyat', 'is_active', 'olusturulma_tarihi']
-    list_editable = ['is_active']
-    list_filter = ['ilan_turu', 'ilce', 'kampus_yakinligi', 'is_active']
-    search_fields = ['baslik', 'aciklama', 'kullanici__username']
+    list_display = ['baslik', 'kullanici', 'ilce', 'ilan_turu', 'fiyat', 'yayin_durumu', 'risk_skoru', 'mukerrer_uyari', 'is_active', 'son_yayin_tarihi']
+    list_editable = ['yayin_durumu', 'is_active']
+    list_filter = ['yayin_durumu', 'mukerrer_uyari', 'ilan_turu', 'ilce', 'kampus_yakinligi', 'is_active']
+    search_fields = ['baslik', 'aciklama', 'kullanici__username', 'mahalle']
     inlines = [IlanFotografInline]
 
 
@@ -63,9 +74,15 @@ class IlanSoruAdmin(admin.ModelAdmin):
 
 @admin.register(Mesaj)
 class MesajAdmin(admin.ModelAdmin):
-    list_display = ['gonderen', 'alici', 'ilan', 'okundu', 'tarih']
-    list_filter = ['okundu', 'tarih']
+    list_display = ['gonderen', 'alici', 'ilan', 'okundu', 'supheli_odeme_uyarisi', 'tarih']
+    list_filter = ['okundu', 'supheli_odeme_uyarisi', 'tarih']
     search_fields = ['gonderen__username', 'alici__username', 'icerik']
+
+
+@admin.register(Engelleme)
+class EngellemeAdmin(admin.ModelAdmin):
+    list_display = ['engelleyen', 'engellenen', 'tarih']
+    search_fields = ['engelleyen__username', 'engellenen__username']
 
 
 @admin.register(Favori)
@@ -79,7 +96,8 @@ def ilani_pasife_al_ve_coz(modeladmin, request, queryset):
     for s in queryset.select_related('ilan'):
         if s.ilan:
             s.ilan.is_active = False
-            s.ilan.save(update_fields=['is_active'])
+            s.ilan.yayin_durumu = 'Reddedildi'
+            s.ilan.save(update_fields=['is_active', 'yayin_durumu'])
     queryset.update(durum='Çözüldü')
 
 
@@ -90,6 +108,25 @@ class SikayetAdmin(admin.ModelAdmin):
     list_filter = ['durum', 'neden', 'tarih']
     search_fields = ['bildiren__username', 'ilan__baslik', 'aciklama']
     actions = [ilani_pasife_al_ve_coz]
+
+
+@admin.register(Itiraz)
+class ItirazAdmin(admin.ModelAdmin):
+    list_display = ['kullanici', 'konu', 'durum', 'tarih', 'sonuc_tarihi']
+    list_editable = ['durum']
+    list_filter = ['durum', 'tarih']
+    search_fields = ['kullanici__username', 'konu', 'aciklama']
+
+
+@admin.register(YoneticiIslemKaydi)
+class YoneticiIslemKaydiAdmin(admin.ModelAdmin):
+    list_display = ['tarih', 'yonetici', 'islem', 'hedef_tipi', 'hedef_id', 'ip_adresi']
+    list_filter = ['hedef_tipi', 'tarih']
+    search_fields = ['yonetici__username', 'islem', 'detay', 'ip_adresi']
+    readonly_fields = ['yonetici', 'islem', 'hedef_tipi', 'hedef_id', 'detay', 'ip_adresi', 'tarih']
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(ZiyaretGunlugu)
