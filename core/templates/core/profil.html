@@ -44,11 +44,9 @@
                 <a href="{% url 'basvuru_durumu' %}" class="btn btn-primary btn-sm fw-bold rounded-3">
                     <i class="bi bi-patch-check-fill me-1"></i>Başvuru Durumu: {{ request.user.hesap_durumu }}
                 </a>
-                {% if not request.user.telefon_dogrulandi %}
-                    <a href="{% url 'telefon_dogrula' %}" class="btn btn-outline-success btn-sm fw-bold rounded-3">
-                        <i class="bi bi-whatsapp me-1"></i>WhatsApp Telefon Doğrula
-                    </a>
-                {% endif %}
+                <span class="badge bg-light text-secondary border py-2">
+                    <i class="bi bi-phone me-1"></i>Telefon Doğrulama • Yakında Aktif
+                </span>
                 <a href="{% url 'ogrenci_belgesi_yukle' %}" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
                     <i class="bi bi-mortarboard-fill me-1"></i>Öğrenci Belgesi Yükle / Güncelle
                 </a>

@@ -2,6 +2,7 @@ import json
 import random
 from datetime import timedelta
 
+from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
@@ -244,10 +245,10 @@ def kayit_ol(request):
                 return redirect('eposta_dogrula')
             else:
                 kullanici.eposta_dogrulandi = True
-                kullanici.hesap_durumu = 'Telefon bekleniyor'
+                kullanici.hesap_durumu = 'Belge bekleniyor'
                 kullanici.save(update_fields=['eposta_dogrulandi', 'hesap_durumu'])
                 login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
-                messages.success(request, "🎉 Hesabınız oluşturuldu! Şimdi WhatsApp telefon ve belge doğrulamasını tamamlayabilirsiniz.")
+                messages.success(request, "🎉 Hesabınız oluşturuldu! Şimdi öğrenci ve adli sicil belgelerinizi yükleyebilirsiniz.")
                 return redirect('basvuru_durumu')
         else:
             for field, errors in form.errors.items():
@@ -285,19 +286,20 @@ def eposta_dogrula(request):
             hesap_durumu_guncelle(kullanici, request=request, bildirim_gonder=False)
             request.session.pop('dogrulanacak_kullanici_id', None)
             login(request, kullanici, backend='django.contrib.auth.backends.ModelBackend')
-            messages.success(request, "🎉 E-postanız doğrulandı! Sıradaki adım: WhatsApp telefon doğrulaması.")
-            return redirect('telefon_dogrula')
+            messages.success(request, "🎉 E-postanız doğrulandı! Sıradaki adım: Öğrenci belgesi ve adli sicil doğrulaması.")
+            return redirect('basvuru_durumu')
         else:
             messages.error(request, "⚠️ Hatalı kod girdiniz! Lütfen tekrar deneyin.")
 
     return render(request, 'core/eposta_dogrula.html', {'email': kullanici.email})
 
 
-# --- WHATSAPP 6 HANELİ OTP DOĞRULAMA ---
+# --- WHATSAPP 6 HANELİ OTP DOĞRULAMA (YAKINDA AKTİF) ---
 @login_required(login_url='/giris/')
 def telefon_dogrula(request):
+    aktif = getattr(settings, 'WHATSAPP_OTP_ACTIVE', False)
     test_kodu = None
-    if request.method == 'POST':
+    if aktif and request.method == 'POST':
         if 'kod_gonder' in request.POST:
             tel = request.POST.get('telefon', '').strip() or request.user.telefon_numarasi_dogrulama
             ok, msg, kanal, kod = whatsapp_otp_gonder(request.user, tel, request=request)
@@ -315,10 +317,11 @@ def telefon_dogrula(request):
             messages.error(request, msg)
 
     kalan_sn = 0
-    if request.user.whatsapp_kod_son_tarih and request.user.whatsapp_kod:
+    if aktif and request.user.whatsapp_kod_son_tarih and request.user.whatsapp_kod:
         kalan_sn = max(0, int((request.user.whatsapp_kod_son_tarih - timezone.now()).total_seconds()))
 
     return render(request, 'core/telefon_dogrula.html', {
+        'aktif': aktif,
         'telefon': request.user.telefon_numarasi_dogrulama or _profil_getir(request.user).telefon_numarasi or '',
         'kalan_sn': kalan_sn,
         'test_kodu': test_kodu,
@@ -375,34 +378,40 @@ def basvuru_durumu(request):
     sicil_belgesi = SicilBelgesi.objects.filter(kullanici=request.user).first()
     itirazlar = Itiraz.objects.filter(kullanici=request.user).order_by('-tarih')[:10]
 
+    whatsapp_aktif = getattr(settings, 'WHATSAPP_OTP_ACTIVE', False)
     adimlar = [
         {
             'no': 1, 'baslik': '.edu.tr E-Posta Doğrulaması',
             'tamam': request.user.eposta_dogrulandi,
+            'yakinda': False,
             'durum': 'Doğrulandı' if request.user.eposta_dogrulandi else 'Bekleniyor',
             'url': reverse('eposta_dogrula') if not request.user.eposta_dogrulandi else '',
             'buton': 'E-postayı Doğrula',
         },
         {
-            'no': 2, 'baslik': 'WhatsApp 6 Haneli Telefon Doğrulaması',
-            'tamam': request.user.telefon_dogrulandi,
-            'durum': 'Doğrulandı' if request.user.telefon_dogrulandi else 'Bekleniyor',
-            'url': reverse('telefon_dogrula'),
-            'buton': 'Telefonu Doğrula' if not request.user.telefon_dogrulandi else 'Güncelle',
-        },
-        {
-            'no': 3, 'baslik': 'Güncel e-Devlet Öğrenci Belgesi (PDF)',
+            'no': 2, 'baslik': 'Güncel e-Devlet Öğrenci Belgesi (PDF)',
             'tamam': bool(ogrenci_belgesi and ogrenci_belgesi.onay_durumu),
+            'yakinda': False,
             'durum': ogrenci_belgesi.durum if ogrenci_belgesi else 'Yüklenmedi',
             'url': reverse('ogrenci_belgesi_yukle'),
             'buton': 'Belge Yükle / Güncelle',
         },
         {
-            'no': 4, 'baslik': 'Adli Sicil & Arşiv Kaydı Belgesi (PDF)',
+            'no': 3, 'baslik': 'Adli Sicil & Arşiv Kaydı Belgesi (PDF)',
             'tamam': bool(sicil_belgesi and sicil_belgesi.onay_durumu),
+            'yakinda': False,
             'durum': sicil_belgesi.durum if sicil_belgesi else 'Yüklenmedi',
             'url': reverse('belge_yukle'),
             'buton': 'Sicil Yükle / Güncelle',
+        },
+        {
+            'no': 4, 'baslik': 'WhatsApp / SMS Telefon Doğrulaması',
+            'tamam': request.user.telefon_dogrulandi if whatsapp_aktif else False,
+            'yakinda': not whatsapp_aktif,
+            'durum': ('Doğrulandı' if request.user.telefon_dogrulandi else 'Bekleniyor') if whatsapp_aktif else 'Yakında Aktif Olacak',
+            'url': reverse('telefon_dogrula') if whatsapp_aktif else '',
+            'buton': 'Telefonu Doğrula' if not request.user.telefon_dogrulandi else 'Güncelle',
+            'aciklama': '' if whatsapp_aktif else 'Kurumsal hat entegrasyonu sonrası ilerleyen sürümde aktif edilecektir. Şu an hesap onayı için zorunlu değildir.',
         },
     ]
 

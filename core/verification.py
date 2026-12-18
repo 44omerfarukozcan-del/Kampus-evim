@@ -463,7 +463,7 @@ def hesap_durumu_guncelle(kullanici, request=None, bildirim_gonder=True):
 
     if not kullanici.eposta_dogrulandi:
         yeni_durum = 'E-posta bekleniyor'
-    elif not kullanici.telefon_dogrulandi:
+    elif getattr(settings, 'WHATSAPP_OTP_ACTIVE', False) and not kullanici.telefon_dogrulandi:
         yeni_durum = 'Telefon bekleniyor'
     elif ogrenci_belge is None:
         yeni_durum = 'Belge bekleniyor'

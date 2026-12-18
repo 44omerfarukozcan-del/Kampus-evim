@@ -137,6 +137,7 @@ GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 GA_MEASUREMENT_ID = os.environ.get('GA_MEASUREMENT_ID', 'G-4SKMCYRPY3')
 
 # --- WHATSAPP CLOUD API & DOĞRULAMA HATTI (.env) ---
+WHATSAPP_OTP_ACTIVE = os.environ.get('WHATSAPP_OTP_ACTIVE', '0').lower() in ('1', 'true', 'yes')
 WHATSAPP_SENDER_NUMBER = os.environ.get('WHATSAPP_SENDER_NUMBER', '905015795083')
 WHATSAPP_API_TOKEN = os.environ.get('WHATSAPP_API_TOKEN', '')
 WHATSAPP_PHONE_ID = os.environ.get('WHATSAPP_PHONE_ID', '')

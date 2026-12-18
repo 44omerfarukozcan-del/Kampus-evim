@@ -27,7 +27,7 @@ class KullaniciKayitFormu(UserCreationForm):
     telefon_numarasi = forms.CharField(
         required=False,
         max_length=20,
-        label="WhatsApp Cep Telefonu",
+        label="Cep Telefonu (İsteğe Bağlı)",
         widget=forms.TextInput(attrs={'placeholder': '05XX XXX XX XX', 'class': 'form-control'})
     )
     kvkk_onay = forms.BooleanField(

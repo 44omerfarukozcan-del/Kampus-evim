@@ -341,6 +341,12 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.ogrenci.refresh_from_db()
         self.assertTrue(self.ogrenci.telefon_dogrulandi)
 
+        # Varsayılan modda (WHATSAPP_OTP_ACTIVE=False) /telefon-dogrula/ 'Yakında' bilgisini gösterir
+        self.client.force_login(self.ogrenci)
+        r_tel = self.client.get(reverse('telefon_dogrula'))
+        self.assertEqual(r_tel.status_code, 200)
+        self.assertIn('Yakında Aktif Olacak', r_tel.content.decode('utf-8'))
+
     def test_ogrenci_ve_adli_sicil_magic_bytes_ayri_degerlendirme_ve_yetkili_erisim(self):
         from .models import OgrenciBelgesi, Itiraz
         self.client.force_login(self.ogrenci)

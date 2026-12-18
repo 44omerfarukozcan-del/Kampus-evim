@@ -16,6 +16,22 @@
             </p>
         </div>
 
+        {% if not aktif %}
+            <div class="alert alert-info border-0 rounded-4 p-4 text-center mb-4">
+                <div class="fs-2 mb-2">🚀</div>
+                <h5 class="fw-bold mb-2">Yakında Aktif Olacak</h5>
+                <p class="small text-secondary mb-0">
+                    WhatsApp / SMS ile 6 haneli telefon doğrulama özelliği, kurumsal hat entegrasyonu tamamlandıktan sonraki sürümde aktif edilecektir.
+                    Şu an hesabınızı <strong>.edu.tr e-posta</strong>, <strong>öğrenci belgesi</strong> ve <strong>adli sicil belgesi</strong> ile eksiksiz doğrulayabilirsiniz.
+                </p>
+            </div>
+            <div class="d-grid gap-2">
+                <a href="{% url 'basvuru_durumu' %}" class="btn btn-primary fw-bold py-2 rounded-3">
+                    <i class="bi bi-patch-check-fill me-1"></i>Başvuru Durumuna Dön
+                </a>
+                <a href="{% url 'profil' %}" class="btn btn-outline-secondary btn-sm rounded-3">Profilime Dön</a>
+            </div>
+        {% else %}
         {% if test_kodu %}
             <div class="alert alert-warning small">
                 <strong>🧪 Geliştirme / Yedek Mod:</strong> WhatsApp Cloud API anahtarı henüz girilmediği için 6 haneli doğrulama kodunuz burada ve <code>.edu.tr</code> e-postanızda gösterilmektedir:
@@ -62,6 +78,7 @@
                 <a href="{% url 'basvuru_durumu' %}" class="btn btn-outline-secondary btn-sm rounded-3">Başvuru Durumuna Dön</a>
             </div>
         </form>
+        {% endif %}
     </div>
 </div>
 
