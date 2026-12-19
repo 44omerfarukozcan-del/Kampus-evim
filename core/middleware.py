@@ -10,8 +10,11 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
+from django.db import connections
 
 from .models import ZiyaretGunlugu
+
+_GEO_SEMAPHORE = threading.BoundedSemaphore(2)
 
 HARIC_ONEKLER = (
     '/admin',
@@ -120,7 +123,9 @@ def _ip_konum_sorgula(ip):
 
 
 def _arka_planda_konum_guncelle(kayit_id, ham_ip):
-    """Sayfa hızını 0 ms etkilemeden ziyaret kaydına ülke/şehir bilgisini yazar."""
+    """Sayfa hızını 0 ms etkilemeden ziyaret kaydına ülke/şehir bilgisini yazar ve DB bağlantısını temizce kapatır."""
+    if not _GEO_SEMAPHORE.acquire(blocking=False):
+        return
     try:
         ulke, sehir, kod = _ip_konum_sorgula(ham_ip)
         ZiyaretGunlugu.objects.filter(id=kayit_id).update(
@@ -130,6 +135,12 @@ def _arka_planda_konum_guncelle(kayit_id, ham_ip):
         )
     except Exception:
         pass
+    finally:
+        try:
+            connections.close_all()
+        except Exception:
+            pass
+        _GEO_SEMAPHORE.release()
 
 
 def tek_cihaz_oturum_kaydet(sender, request, user, **kwargs):
@@ -268,18 +279,6 @@ class ZiyaretTakipMiddleware:
             if cihaz is None:
                 return response
 
-            # Aynı oturumda aynı sayfa için 60 saniye tekrar engeli
-            simdi = int(time.time())
-            son_kayitlar = request.session.get('_ke_son_ziyaretler', {})
-            son_zaman = son_kayitlar.get(path, 0)
-            if simdi - son_zaman < 60:
-                return response
-
-            son_kayitlar[path] = simdi
-            if len(son_kayitlar) > 25:
-                son_kayitlar = dict(list(son_kayitlar.items())[-25:])
-            request.session['_ke_son_ziyaretler'] = son_kayitlar
-
             ham_ip = _istemci_ip_al(request)
             ip_ozet = _ip_maskele(ham_ip)
 
@@ -288,6 +287,12 @@ class ZiyaretTakipMiddleware:
                 oturum_kodu = hashlib.sha256(f"{ham_ip}|{ua[:80]}".encode('utf-8')).hexdigest()[:16]
             else:
                 oturum_kodu = oturum_kodu[:16]
+
+            # Aynı ziyaretçi/oturum için aynı sayfada 60 sn tekrar engeli (cache üzerinden -> oturum DB yazma kilidi YOK!)
+            ziyaret_cache_key = f"ke_vis_{hashlib.md5(f'{oturum_kodu}:{path}'.encode('utf-8')).hexdigest()[:16]}"
+            if cache.get(ziyaret_cache_key):
+                return response
+            cache.set(ziyaret_cache_key, 1, 60)
 
             referer = request.META.get('HTTP_REFERER', '')
             yonlendiren = ''

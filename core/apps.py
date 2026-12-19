@@ -2,15 +2,14 @@ from django.apps import AppConfig
 
 
 def _sqlite_wal_aktif_et(sender, connection, **kwargs):
-    """SQLite için WAL modu ve bellek önbelleği açar (4 worker eşzamanlı hız + sıfır kilitlenme)."""
+    """SQLite için kilitsiz bağlantı ayarlarını uygular (journal_mode=WAL diskte kalıcıdır, her bağlantıda tekrar yazılmaz)."""
     if connection.vendor == 'sqlite':
         try:
             with connection.cursor() as cursor:
-                cursor.execute('PRAGMA journal_mode=WAL;')
+                cursor.execute('PRAGMA busy_timeout=15000;')
                 cursor.execute('PRAGMA synchronous=NORMAL;')
                 cursor.execute('PRAGMA temp_store=MEMORY;')
-                cursor.execute('PRAGMA cache_size=-16000;')
-                cursor.execute('PRAGMA busy_timeout=15000;')
+                cursor.execute('PRAGMA cache_size=-8000;')
         except Exception:
             pass
 

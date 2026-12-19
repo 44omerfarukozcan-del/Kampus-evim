@@ -94,12 +94,11 @@ for alt in ("ilan_resimleri", "ilanlar", "ilan_galeri", "profil_resimleri", "tan
 print(f"   ✅ {islenen} görsel optimize edildi ({toplam_once/1024/1024:.2f} MB -> {toplam_sonra/1024/1024:.2f} MB)")
 PYEOF
 
-echo "⚙️ 4/5 — Gunicorn (--preload + keep-alive) ve önbellek yenileniyor..."
+echo "⚙️ 4/5 — Gunicorn (SQLite kilitlenmez 3 worker + otomatik yenileme) ve önbellek yenileniyor..."
 SVC_FILE="/etc/systemd/system/kampusevim.service"
 if [ -f "$SVC_FILE" ]; then
-    if ! grep -q -- '--preload' "$SVC_FILE"; then
-        sudo sed -i 's|gunicorn |gunicorn --preload |' "$SVC_FILE"
-    fi
+    sudo sed -i 's|--preload ||g' "$SVC_FILE"
+    sudo sed -i 's|--workers 4 --threads 2 --timeout 60|--workers 3 --threads 1 --timeout 30 --max-requests 500 --max-requests-jitter 50|g' "$SVC_FILE"
 fi
 
 mkdir -p "$APP_DIR/.ke_cache"

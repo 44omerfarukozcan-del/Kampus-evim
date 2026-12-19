@@ -1,20 +1,36 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# KampüsEvim — AWS Lightsail (Ubuntu 24.04) Tek Komutla Otomatik Kurulum Scripti
+# KampüsEvim — Ubuntu (22.04 / 24.04) Evrensel Tek Komutla Kurulum Scripti
+# (Güzel Hosting, Cenuta, Veridyen, Hetzner, DigitalOcean, AWS Lightsail uyumlu)
 # Alan Adı: kampüsevim.com (Punycode: xn--kampsevim-t9a.com)
 # ==============================================================================
 set -euo pipefail
 
-APP_DIR="/home/ubuntu/Kampus-evim"
+SUDO=""
+if [ "$(id -u)" -ne 0 ]; then
+    SUDO="sudo"
+fi
+
+RUN_USER="${SUDO_USER:-$(whoami)}"
+if [ "$RUN_USER" = "root" ]; then
+    APP_DIR="/var/www/kampusevim"
+    SVC_USER="www-data"
+else
+    APP_DIR="/home/${RUN_USER}/Kampus-evim"
+    SVC_USER="${RUN_USER}"
+fi
+
 DOMAIN="xn--kampsevim-t9a.com"
 REPO_URL="https://github.com/44omerfarukozcan-del/Kampus-evim.git"
+SERVER_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
 
 echo "🚀 1/6 — Sistem güncelleniyor ve Python / Nginx / Certbot kuruluyor..."
-sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-    git python3-venv python3-pip nginx certbot python3-certbot-nginx
+$SUDO apt-get update -qq
+$SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+    git curl python3-venv python3-pip nginx certbot python3-certbot-nginx
 
-echo "📦 2/6 — KampüsEvim GitHub deposu çekiliyor..."
+echo "📦 2/6 — KampüsEvim GitHub deposu çekiliyor ($APP_DIR)..."
+$SUDO mkdir -p "$(dirname "$APP_DIR")"
 if [ -d "$APP_DIR/.git" ]; then
     cd "$APP_DIR"
     git pull origin main
@@ -33,12 +49,18 @@ fi
 echo "🔐 4/6 — .env ortam yapılandırması hazırlanıyor..."
 if [ ! -f "$APP_DIR/.env" ]; then
     RAND_KEY=$("$APP_DIR/venv/bin/python" -c "import secrets; print(secrets.token_urlsafe(50))")
+    EXTRA_HOST=""
+    EXTRA_CSRF=""
+    if [ -n "$SERVER_IP" ]; then
+        EXTRA_HOST=",${SERVER_IP}"
+        EXTRA_CSRF=",http://${SERVER_IP}"
+    fi
     cat > "$APP_DIR/.env" <<EOF
 DJANGO_DEBUG=False
 DJANGO_SECRET_KEY=${RAND_KEY}
 SITE_URL=https://${DOMAIN}
-ALLOWED_HOSTS=${DOMAIN},www.${DOMAIN},localhost,127.0.0.1
-CSRF_TRUSTED_ORIGINS=https://${DOMAIN},https://www.${DOMAIN},http://${DOMAIN},http://www.${DOMAIN}
+ALLOWED_HOSTS=${DOMAIN},www.${DOMAIN},localhost,127.0.0.1${EXTRA_HOST}
+CSRF_TRUSTED_ORIGINS=https://${DOMAIN},https://www.${DOMAIN},http://${DOMAIN},http://www.${DOMAIN}${EXTRA_CSRF}
 FORCE_HTTPS=0
 EMAIL_HOST_USER=kampusevim55@gmail.com
 EMAIL_HOST_PASSWORD=${EMAIL_PASS:-}
@@ -51,7 +73,7 @@ EOF
 fi
 
 echo "🗄️ 5/6 — Veritabanı göçleri (migrate) ve statik dosyalar hazırlanıyor..."
-mkdir -p "$APP_DIR/private_uploads" "$APP_DIR/backups"
+mkdir -p "$APP_DIR/private_uploads" "$APP_DIR/backups" "$APP_DIR/media"
 chmod 700 "$APP_DIR/private_uploads"
 "$APP_DIR/venv/bin/python" manage.py migrate --noinput
 "$APP_DIR/venv/bin/python" manage.py collectstatic --noinput
@@ -66,21 +88,25 @@ if [ -f "$APP_DIR/demo_verileri_yukle.py" ]; then
 fi
 
 echo "⚙️ 6/6 — Gunicorn (systemd) ve Nginx ters vekil yapılandırılıyor..."
-sudo usermod -aG ubuntu www-data
-chmod 750 /home/ubuntu
+if [ "$RUN_USER" != "root" ]; then
+    $SUDO usermod -aG "$RUN_USER" www-data || true
+    chmod 750 "/home/${RUN_USER}" || true
+else
+    chown -R www-data:www-data "$APP_DIR"
+fi
 chmod -R a+rX "$APP_DIR/staticfiles" "$APP_DIR/media"
 
-sudo tee /etc/systemd/system/kampusevim.service > /dev/null <<EOF
+$SUDO tee /etc/systemd/system/kampusevim.service > /dev/null <<EOF
 [Unit]
 Description=KampusEvim Django Gunicorn Sunucusu
 After=network.target
 
 [Service]
-User=ubuntu
+User=${SVC_USER}
 Group=www-data
 UMask=007
 WorkingDirectory=${APP_DIR}
-ExecStart=${APP_DIR}/venv/bin/gunicorn --access-logfile - --workers 3 --timeout 60 --bind unix:${APP_DIR}/kampusevim.sock config.wsgi:application
+ExecStart=${APP_DIR}/venv/bin/gunicorn --access-logfile - --workers 3 --threads 1 --timeout 30 --max-requests 500 --max-requests-jitter 50 --bind unix:${APP_DIR}/kampusevim.sock config.wsgi:application
 Restart=always
 RestartSec=3
 
@@ -88,11 +114,11 @@ RestartSec=3
 WantedBy=multi-user.target
 EOF
 
-sudo systemctl daemon-reload
-sudo systemctl enable kampusevim
-sudo systemctl restart kampusevim
+$SUDO systemctl daemon-reload
+$SUDO systemctl enable kampusevim
+$SUDO systemctl restart kampusevim
 
-sudo tee /etc/nginx/sites-available/kampusevim > /dev/null <<EOF
+$SUDO tee /etc/nginx/sites-available/kampusevim > /dev/null <<EOF
 server {
     listen 80;
     server_name ${DOMAIN} www.${DOMAIN} _;
@@ -126,10 +152,14 @@ server {
 }
 EOF
 
-sudo ln -sf /etc/nginx/sites-available/kampusevim /etc/nginx/sites-enabled/kampusevim
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t
-sudo systemctl restart nginx
+$SUDO ln -sf /etc/nginx/sites-available/kampusevim /etc/nginx/sites-enabled/kampusevim
+$SUDO rm -f /etc/nginx/sites-enabled/default
+$SUDO nginx -t
+$SUDO systemctl restart nginx
+
+if command -v ufw >/dev/null 2>&1; then
+    $SUDO ufw allow 'Nginx Full' >/dev/null 2>&1 || true
+fi
 
 echo ""
 echo "✅ KURULUM BAŞARIYLA TAMAMLANDI!"
@@ -137,6 +167,7 @@ echo "🔎 Sağlık testi:"
 curl -s http://127.0.0.1/api/v1/health/ || true
 echo ""
 echo ""
-echo "🔒 GoDaddy DNS ayarlarını yaptıktan ~5 dk sonra ÜCRETSİZ HTTPS (SSL) açmak için şu komutu çalıştırın:"
-echo "   sudo certbot --nginx -d ${DOMAIN} -d www.${DOMAIN} --non-interactive --agree-tos -m kampusevim55@gmail.com --redirect"
-echo "   sed -i 's/^FORCE_HTTPS=0/FORCE_HTTPS=1/' ${APP_DIR}/.env && sudo systemctl restart kampusevim"
+echo "🌐 Geçici IP erişimi: http://${SERVER_IP:-SUNUCU_IP}/"
+echo "🔒 GoDaddy DNS ayarlarını yaptıktan ~5 dk sonra ÜCRETSİZ HTTPS (SSL) açmak için şu iki komutu çalıştırın:"
+echo "   certbot --nginx -d ${DOMAIN} -d www.${DOMAIN} --non-interactive --agree-tos -m kampusevim55@gmail.com --redirect"
+echo "   sed -i 's/^FORCE_HTTPS=0/FORCE_HTTPS=1/' ${APP_DIR}/.env && systemctl restart kampusevim"
