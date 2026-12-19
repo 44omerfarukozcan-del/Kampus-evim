@@ -25,8 +25,9 @@ REPO_URL="https://github.com/44omerfarukozcan-del/Kampus-evim.git"
 SERVER_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
 
 echo "🚀 1/6 — Sistem güncelleniyor ve Python / Nginx / Certbot kuruluyor..."
+export DEBIAN_FRONTEND=noninteractive
 $SUDO apt-get update -qq
-$SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+$SUDO apt-get install -y -qq \
     git curl python3-venv python3-pip nginx certbot python3-certbot-nginx
 
 echo "📦 2/6 — KampüsEvim GitHub deposu çekiliyor ($APP_DIR)..."
