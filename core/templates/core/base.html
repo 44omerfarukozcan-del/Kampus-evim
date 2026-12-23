@@ -423,18 +423,108 @@
             transform: translateY(-1px);
             color: inherit;
         }
-        @media (max-width: 576px) {
+        /* Mobil Alt Uygulama Navigasyon Çubuğu (Yalnızca Mobil / Android TWA) */
+        .ke-bottom-nav {
+            display: none;
+        }
+        .ke-mobile-toggler {
+            border: none !important;
+            padding: 6px 8px;
+            color: #fbbf24 !important;
+            font-size: 1.65rem;
+            line-height: 1;
+            background: transparent;
+        }
+        .ke-mobile-toggler:focus {
+            box-shadow: none !important;
+        }
+        @media (max-width: 767.98px) {
+            body {
+                padding-bottom: calc(68px + env(safe-area-inset-bottom));
+            }
             body.ke-ai-open {
                 overflow: hidden;
             }
-            main {
-                padding-bottom: 3.5rem;
+            .ke-navbar {
+                background: linear-gradient(180deg, #091738 0%, #0f2454 100%);
+                padding-top: 0.55rem;
+                padding-bottom: 0.55rem;
+                box-shadow: 0 2px 12px rgba(7, 17, 39, 0.25);
+            }
+            .ke-brand {
+                font-size: 1.2rem;
+            }
+            .ke-brand-icon {
+                width: 32px;
+                height: 32px;
+                border-radius: 9px;
+                font-size: 1rem;
+            }
+            main.container {
+                margin-top: 1rem !important;
+                margin-bottom: 1.25rem !important;
+            }
+            .ke-bottom-nav {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 1045;
+                background: rgba(255, 255, 255, 0.96);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                border-top: 1px solid rgba(15, 37, 87, 0.1);
+                box-shadow: 0 -6px 24px rgba(11, 28, 68, 0.1);
+                padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+            }
+            .ke-bottom-nav a {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 2px;
+                text-decoration: none;
+                color: #475569;
+                font-size: 0.67rem;
+                font-weight: 600;
+                padding: 3px 2px;
+                position: relative;
+                transition: color 0.15s ease;
+            }
+            .ke-bottom-nav a i {
+                font-size: 1.25rem;
+                line-height: 1.1;
+            }
+            .ke-bottom-nav a.aktif {
+                color: #d97706;
+                font-weight: 700;
+            }
+            .ke-bottom-nav a.aktif i {
+                color: #f59e0b;
+            }
+            .ke-bottom-nav .ke-bnav-badge {
+                position: absolute;
+                top: 0;
+                right: calc(50% - 18px);
+                background: #ef4444;
+                color: #fff;
+                font-size: 0.6rem;
+                font-weight: 800;
+                min-width: 16px;
+                height: 16px;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 4px;
             }
             .ke-ai-fab {
                 right: 14px;
-                bottom: calc(14px + env(safe-area-inset-bottom));
-                width: 52px;
-                height: 52px;
+                bottom: calc(78px + env(safe-area-inset-bottom));
+                width: 50px;
+                height: 50px;
                 padding: 0;
                 justify-content: center;
                 border-radius: 50%;
@@ -444,9 +534,9 @@
                 right: 12px;
                 width: auto;
                 max-width: none;
-                height: 62dvh;
+                height: 60dvh;
                 max-height: 430px;
-                bottom: calc(74px + env(safe-area-inset-bottom));
+                bottom: calc(136px + env(safe-area-inset-bottom));
                 border-radius: 18px;
             }
             .ke-ai-header {
@@ -454,6 +544,11 @@
             }
             #keAiInput {
                 font-size: 16px !important;
+            }
+            #keCookieBanner {
+                bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+                margin: 0 12px !important;
+                max-width: calc(100vw - 84px) !important;
             }
         }
     </style>
@@ -467,8 +562,8 @@
                 <span class="ke-brand-icon"><i class="bi bi-house-heart-fill"></i></span>
                 <span>Kampüs<span style="color:#fbbf24;">Evim</span></span>
             </a>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="Menüyü aç veya kapat">
-                <span class="navbar-toggler-icon"></span>
+            <button class="navbar-toggler ke-mobile-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="Menüyü aç veya kapat">
+                <i class="bi bi-list"></i>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-1 mt-2 mt-lg-0">
@@ -717,6 +812,33 @@
         </div>
     </div>
 
+    <!-- MOBİL UYGULAMA ALT NAVİGASYON ÇUBUĞU (Ana Sayfa • Ara • İlan Ver • Mesajlar • Profil) -->
+    <nav class="ke-bottom-nav" aria-label="Mobil Uygulama Menüsü">
+        <a href="{% url 'ana_sayfa' %}" class="{% if request.path == '/' %}aktif{% endif %}">
+            <i class="bi {% if request.path == '/' %}bi-house-door-fill{% else %}bi-house-door{% endif %}"></i>
+            <span>Ana Sayfa</span>
+        </a>
+        <a href="{% url 'ilanlar' %}" class="{% if '/ilanlar' in request.path or '/ilan-detay' in request.path %}aktif{% endif %}">
+            <i class="bi bi-search"></i>
+            <span>Ara</span>
+        </a>
+        <a href="{% url 'ilan_ekle' %}" class="{% if '/ilan-ekle' in request.path %}aktif{% endif %}">
+            <i class="bi bi-plus-lg"></i>
+            <span>İlan Ver</span>
+        </a>
+        <a href="{% url 'mesajlar_kutusu' %}" class="{% if '/mesajlar' in request.path %}aktif{% endif %}">
+            <i class="bi {% if '/mesajlar' in request.path %}bi-chat-dots-fill{% else %}bi-chat-dots{% endif %}"></i>
+            {% if user.is_authenticated and user.okunmamis_mesaj_sayisi > 0 %}
+                <span class="ke-bnav-badge">{{ user.okunmamis_mesaj_sayisi }}</span>
+            {% endif %}
+            <span>Mesajlar</span>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'profil' %}{% else %}{% url 'giris_yap' %}{% endif %}" class="{% if '/profil' in request.path or '/giris' in request.path or '/kayit' in request.path %}aktif{% endif %}">
+            <i class="bi {% if '/profil' in request.path or '/giris' in request.path %}bi-person-fill{% else %}bi-person{% endif %}"></i>
+            <span>{% if user.is_authenticated %}Profil{% else %}Giriş{% endif %}</span>
+        </a>
+    </nav>
+
     <!-- YÜZEN KAMPÜSAİ YAPAY ZEKA ASİSTANI -->
     <button type="button" id="keAiFab" class="ke-ai-fab" aria-label="KampüsAI Asistanı Aç" title="KampüsAI Asistan">
         <i class="bi bi-stars text-warning fs-5"></i>
@@ -744,17 +866,17 @@
                 Merhaba! 👋 Ben <strong>KampüsAI</strong>. Samsun'daki güncel öğrenci ilanlarını bütçene, kampüsüne ve yaşam tarzına göre anında analiz edebilirim. Bana ne aradığını yazabilirsin!
             </div>
             <div id="keAiChips" class="d-flex flex-wrap gap-1 mt-1">
-                <button type="button" class="ke-ai-chip" data-q="Canik Kampüsü yakını ilanlar">🎓 Canik Kampüsü yakını</button>
-                <button type="button" class="ke-ai-chip" data-q="6500 TL altı en uygun evler">💰 6.500 ₺ altı evler</button>
-                <button type="button" class="ke-ai-chip" data-q="Faturalar dahil ilanlar">💡 Faturalar dahil</button>
-                <button type="button" class="ke-ai-chip" data-q="Evcil hayvan dostu ilanlar">🐾 Hayvan dostu</button>
-                <button type="button" class="ke-ai-chip" data-q="Öğrenci belgesi, adli sicil ve kayıt güvenlik şartları neler?">🛡️ Güvenlik & Belgeler</button>
+                <button type="button" class="ke-ai-chip" data-q="10.000 TL altı ilanlar">💰 10.000 ₺ altı ilanlar</button>
+                <button type="button" class="ke-ai-chip" data-q="Atakum eşyalı 2+1 ilanlar">📍 Atakum eşyalı 2+1</button>
+                <button type="button" class="ke-ai-chip" data-q="Canik Kampüsü yakını ilanlar">🎓 Canik Kampüsü</button>
+                <button type="button" class="ke-ai-chip" data-q="Faturalar dahil en ucuz ilanlar">💡 Faturalar dahil</button>
+                <button type="button" class="ke-ai-chip" data-q="Belge doğrulama, şifreleme ve KVKK nasıl işliyor?">🛡️ Güvenlik & KVKK</button>
             </div>
         </div>
 
         <form id="keAiForm" class="p-2 bg-white border-top d-flex gap-2 align-items-center">
             {% csrf_token %}
-            <input type="text" id="keAiInput" class="form-control form-control-sm" placeholder="Örn: Atakum'da 7000 TL altı sigarasız ev..." autocomplete="off">
+            <input type="text" id="keAiInput" class="form-control form-control-sm" placeholder="Örn: 10.000 TL altı ilanlar, Atakum 2+1..." autocomplete="off">
             <button type="submit" id="keAiSend" class="btn btn-primary btn-sm px-3 py-2 fw-bold rounded-3">
                 <i class="bi bi-send-fill"></i>
             </button>
@@ -800,7 +922,7 @@
                 return div;
             }
 
-            function renderIlanlar(ilanlar) {
+            function renderIlanlar(ilanlar, toplamEslesen, filtreUrl) {
                 if (!ilanlar || !ilanlar.length) return;
                 const wrap = document.createElement('div');
                 wrap.className = 'd-flex flex-column gap-2';
@@ -822,6 +944,14 @@
                     `;
                     wrap.appendChild(a);
                 });
+                if (filtreUrl && toplamEslesen > 0) {
+                    const more = document.createElement('a');
+                    more.href = filtreUrl;
+                    more.className = 'btn btn-sm btn-outline-primary fw-bold rounded-3 mt-1';
+                    more.style.fontSize = '0.78rem';
+                    more.innerHTML = `Tüm ${Number(toplamEslesen)} eşleşen ilanı filtreli aç <i class="bi bi-arrow-right ms-1"></i>`;
+                    wrap.appendChild(more);
+                }
                 box.appendChild(wrap);
                 box.scrollTop = box.scrollHeight;
             }
@@ -849,7 +979,7 @@
                         ? '<div class="mt-1"><span style="font-size:0.66rem;background:#eff6ff;color:#1d4ed8;padding:2px 6px;border-radius:6px;font-weight:700;">✨ Gemini AI</span></div>'
                         : '';
                     loading.innerHTML = formatBotText(data.yanit || 'Yanıt oluşturulamadı.') + motorRozet;
-                    renderIlanlar(data.ilanlar);
+                    renderIlanlar(data.ilanlar, data.toplam_eslesen, data.filtre_url);
                     box.scrollTop = box.scrollHeight;
                 })
                 .catch(() => {

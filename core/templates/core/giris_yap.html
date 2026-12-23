@@ -43,3 +43,14 @@
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}
+<script>
+    // Mobil tarayıcı geri-ileri önbelleğinden (bfcache) dönüldüğünde eski CSRF belirtecini anında yenile
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted) {
+            window.location.reload();
+        }
+    });
+</script>
+{% endblock %}

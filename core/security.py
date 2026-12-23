@@ -6,14 +6,34 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
+
+from .encryption import bayt_sifrele
 
 logger = logging.getLogger(__name__)
 
-# Hassas belgeler (Adli Sicil & Öğrenci Belgesi) herkese açık /media/ dışındaki özel klasörde saklanır
+
+class EncryptedPrivateDocStorage(FileSystemStorage):
+    """
+    Hassas e-Devlet belgelerini (Öğrenci Belgesi & Adli Sicil PDF) herkese açık /media/
+    dışındaki özel klasöre diske yazmadan önce AES/Fernet ile şifreleyerek kaydeder.
+    """
+
+    def _save(self, name, content):
+        try:
+            content.seek(0)
+        except Exception:
+            pass
+        ham_bayt = content.read()
+        sifreli_icerik = ContentFile(bayt_sifrele(ham_bayt))
+        return super()._save(name, sifreli_icerik)
+
+
+# Hassas belgeler (Adli Sicil & Öğrenci Belgesi) herkese açık /media/ dışındaki özel klasörde ŞİFRELİ saklanır
 PRIVATE_UPLOAD_ROOT = getattr(settings, 'PRIVATE_UPLOAD_ROOT', Path(settings.BASE_DIR) / 'private_uploads')
 os.makedirs(PRIVATE_UPLOAD_ROOT, exist_ok=True)
-private_doc_storage = FileSystemStorage(location=str(PRIVATE_UPLOAD_ROOT))
+private_doc_storage = EncryptedPrivateDocStorage(location=str(PRIVATE_UPLOAD_ROOT))
 
 # İzin verilen görsel sihirli baytları (magic bytes)
 IMAGE_MAGIC_SIGNATURES = (

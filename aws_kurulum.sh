@@ -45,7 +45,7 @@ if [ ! -d "$APP_DIR/venv" ]; then
     python3 -m venv "$APP_DIR/venv"
 fi
 "$APP_DIR/venv/bin/pip" install -q --upgrade pip
-"$APP_DIR/venv/bin/pip" install -q django gunicorn pillow pypdf
+"$APP_DIR/venv/bin/pip" install -q django gunicorn pillow pypdf cryptography
 
 echo "🔐 4/6 — .env ortam yapılandırması hazırlanıyor..."
 if [ ! -f "$APP_DIR/.env" ]; then

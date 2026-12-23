@@ -10,7 +10,9 @@ from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
+from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q, Count
@@ -41,7 +43,7 @@ from .verification import (
     whatsapp_otp_gonder, whatsapp_otp_dogrula,
     ogrenci_belgesi_analiz_et, sicil_belgesi_analiz_et,
     hesap_durumu_guncelle, ilan_risk_analizi_yap, mesaj_guvenlik_kontrolu,
-    telefon_normalize
+    dis_iletisim_ihlali_tespit_et, telefon_normalize
 )
 
 # --- YARDIMCI: İLÇE VARSAYILAN HARİTA KOORDİNATLARI (SAMSUN) ---
@@ -237,6 +239,7 @@ def ilanlar_listesi(request):
 
 # --- KAYIT VE ZORUNLU BELGE + E-POSTA DOĞRULAMA ---
 @never_cache
+@ensure_csrf_cookie
 def kayit_ol(request):
     if request.method == 'POST':
         form = KullaniciKayitFormu(request.POST, request.FILES)
@@ -483,6 +486,7 @@ def basvuru_durumu(request):
 
 # --- GİRİŞ VE ÇIKIŞ (BRUTE-FORCE KORUMALI & DOĞRULAMA KONTROLLÜ) ---
 @never_cache
+@ensure_csrf_cookie
 def giris_yap(request):
     if request.method == 'POST':
         girilen_bilgi = request.POST.get('username', '').strip()
@@ -699,6 +703,11 @@ def ilan_detay(request, id):
         if 'soru_gonder' in request.POST and request.user != ilan.kullanici:
             soru_form = IlanSoruForm(request.POST)
             if soru_form.is_valid():
+                soru_metni = soru_form.cleaned_data.get('soru_metni', '')
+                ihlal_var, engel_msj = dis_iletisim_ihlali_tespit_et(soru_metni)
+                if ihlal_var:
+                    messages.error(request, engel_msj)
+                    return redirect('ilan_detay', id=ilan.id)
                 yeni_soru = soru_form.save(commit=False)
                 yeni_soru.ilan = ilan
                 yeni_soru.soran = request.user
@@ -711,6 +720,10 @@ def ilan_detay(request, id):
             soru_id = request.POST.get('soru_id')
             cevap_metni = (request.POST.get('cevap_metni') or '').strip()
             if cevap_metni:
+                ihlal_var, engel_msj = dis_iletisim_ihlali_tespit_et(cevap_metni)
+                if ihlal_var:
+                    messages.error(request, engel_msj)
+                    return redirect('ilan_detay', id=ilan.id)
                 soru_obj = get_object_or_404(IlanSoru, id=soru_id, ilan=ilan)
                 soru_obj.cevap_metni = cevap_metni
                 soru_obj.save()
@@ -1174,7 +1187,7 @@ def hesap_sil(request):
             return redirect('hesap_sil')
 
         kullanici = request.user
-        # KVKK: Hassas PDF belgelerini diskten kalıcı olarak temizle
+        # KVKK: Hassas PDF belgelerini, ilan/galeri görsellerini ve profil fotoğrafını diskten kalıcı temizle
         try:
             ogr = getattr(kullanici, 'ogrenci_belgesi', None)
             if ogr and ogr.dosya:
@@ -1190,18 +1203,39 @@ def hesap_sil(request):
                     sicil.dosya.delete(save=False)
         except Exception:
             pass
+        try:
+            profil = getattr(kullanici, 'profil', None)
+            if profil and profil.profil_resmi and 'default.png' not in profil.profil_resmi.name:
+                profil.profil_resmi.delete(save=False)
+        except Exception:
+            pass
+        try:
+            for ilan in Ilan.objects.filter(kullanici=kullanici).prefetch_related('ek_fotograflar'):
+                for ek in ilan.ek_fotograflar.all():
+                    if ek.resim:
+                        ek.resim.delete(save=False)
+                if ilan.ilan_resmi:
+                    ilan.ilan_resmi.delete(save=False)
+        except Exception:
+            pass
+        try:
+            from .models import ZiyaretGunlugu
+            ZiyaretGunlugu.objects.filter(kullanici=kullanici).delete()
+        except Exception:
+            pass
 
         logout(request)
         kullanici.delete()
         cache.delete('ke_ana_sayfa_istatistik')
-        messages.success(request, "✅ Hesabınız ve tüm kişisel verileriniz (belgeler, ilanlar, profil) kalıcı olarak silindi.")
+        messages.success(request, "✅ Hesabınız ve tüm kişisel verileriniz (şifreli belgeler, ilanlar, fotoğraflar, profil ve kayıtlar) kalıcı olarak silindi.")
         return redirect('ana_sayfa')
 
     return render(request, 'core/hesap_sil.html')
 
 
 def csrf_hatasi_gorunumu(request, reason=""):
-    """Sarı teknik Django CSRF 403 ekranı yerine kullanıcı dostu Türkçe yenileme ekranı gösterir."""
+    """Sarı teknik Django CSRF 403 ekranı yerine taze belirteç üreten kullanıcı dostu Türkçe ekran gösterir."""
+    get_token(request)
     return render(request, 'core/csrf_hata.html', {'reason': reason}, status=403)
 
 

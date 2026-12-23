@@ -737,3 +737,106 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         })
         self.assertEqual(r_del.status_code, 302)
         self.assertFalse(Kullanici.objects.filter(username='silinecek_ogr').exists())
+
+    def test_sohbet_ve_soru_dis_iletisim_engeli(self):
+        from .verification import dis_iletisim_ihlali_tespit_et
+        engellenenler = [
+            "Beni 0532 123 45 67 numarasından ara",
+            "sıfır beş üç iki bir iki üç dört",
+            "WhatsApp'tan yaz konuşalım",
+            "wp gel knk",
+            "instadan ekle @omer_test",
+            "Numaranı ver oradan konuşalım",
+            "mailim test@gmail.com yaz",
+            "TR33 0006 1005 1978 6457 8413 26 hesaba at",
+        ]
+        for ornek in engellenenler:
+            ihlal, msj = dis_iletisim_ihlali_tespit_et(ornek)
+            self.assertTrue(ihlal, f"Engellenmesi gerekirdi: {ornek}")
+            self.assertTrue(len(msj) > 10)
+
+        # Normal öğrenci mesajları engellenmemeli (kira/oda/tarih gibi sayılar serbest)
+        serbestler = [
+            "Merhaba, Atakum 2+1 ev için kira 7500 TL mi?",
+            "Saat 14:30 gibi evi görmeye gelebilir miyim?",
+            "Faturalar aylık ortalama 1200 TL civarı tutuyor.",
+        ]
+        for ornek in serbestler:
+            ihlal, _ = dis_iletisim_ihlali_tespit_et(ornek)
+            self.assertFalse(ihlal, f"Normal mesaj engellenmemeliydi: {ornek}")
+
+    def test_kisisel_veri_ve_pdf_sifreleme_at_rest(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.db import connection
+        from .encryption import DOSYA_ONEK, METIN_ONEK
+        from .models import OgrenciBelgesi
+
+        # 1) Veritabanında telefon numarası ham SQL'de şifreli (enc:v1:), ORM'de düz metin olmalı
+        profil = KullaniciProfili.objects.get_or_create(kullanici=self.ogrenci)[0]
+        profil.telefon_numarasi = '05321112233'
+        profil.save()
+        with connection.cursor() as cur:
+            cur.execute("SELECT telefon_numarasi FROM core_kullaniciprofili WHERE id = %s", [profil.id])
+            ham_db = cur.fetchone()[0]
+        self.assertTrue(ham_db.startswith(METIN_ONEK))
+        self.assertNotIn('05321112233', ham_db)
+        profil.refresh_from_db()
+        self.assertEqual(profil.telefon_numarasi, '05321112233')
+
+        # 2) Yüklenen PDF diskte AES/Fernet ile şifreli (KE_ENC_V1:) saklanmalı, yetkili indirmede %PDF- dönmeli
+        sahte_pdf = SimpleUploadedFile("ogrenci.pdf", b"%PDF-1.4\nSamsun Universitesi Aktif Ogrenci", content_type="application/pdf")
+        ob = OgrenciBelgesi.objects.create(kullanici=self.ogrenci, dosya=sahte_pdf)
+        with open(ob.dosya.path, 'rb') as f:
+            disk_bayt = f.read()
+        self.assertTrue(disk_bayt.startswith(DOSYA_ONEK))
+        self.assertNotIn(b'%PDF-1.4', disk_bayt)
+
+        self.client.force_login(self.ogrenci)
+        r_pdf = self.client.get(reverse('korumali_belge_goruntule', args=['ogrenci', ob.id]))
+        self.assertEqual(r_pdf.status_code, 200)
+        self.assertTrue(r_pdf.content.startswith(b'%PDF-1.4'))
+        ob.dosya.delete(save=False)
+
+    def test_kampus_ai_onbin_tl_alti_dinamik_listeleme(self):
+        from unittest.mock import patch
+        Ilan.objects.create(
+            kullanici=self.ogrenci, baslik="Atakum Ekonomik Oda", aciklama="Temiz ev",
+            fiyat=6500, ilce="Atakum", mahalle="Türkiş", oda_sayisi="2+1",
+            kampus_yakinligi="OMÜ Kurupelit Kampüsü", is_active=True, yayin_durumu='Yayında',
+        )
+        Ilan.objects.create(
+            kullanici=self.ogrenci, baslik="Canik Uygun 1+1", aciklama="Kampüse yakın",
+            fiyat=8500, ilce="Canik", mahalle="Kuzey Yıldızı", oda_sayisi="1+1",
+            kampus_yakinligi="Samsun Üni. Canik Kampüsü", is_active=True, yayin_durumu='Yayında',
+        )
+        Ilan.objects.create(
+            kullanici=self.ogrenci, baslik="Lüks Pahalı Daire", aciklama="Deniz manzaralı",
+            fiyat=14500, ilce="Atakum", mahalle="Sahil", oda_sayisi="3+1",
+            kampus_yakinligi="Tramvay Hattı / Merkez", is_active=True, yayin_durumu='Yayında',
+        )
+        with patch('core.ai_engine._gemini_cagir', return_value=None):
+            r = self.client.post(
+                reverse('ai_sohbet_api'),
+                data='{"mesaj": "10.000 TL altı ilanlar"}',
+                content_type='application/json',
+            )
+        self.assertEqual(r.status_code, 200)
+        veri = r.json()
+        fiyatlar = [i['fiyat'] for i in veri['ilanlar']]
+        self.assertTrue(len(fiyatlar) >= 2)
+        self.assertTrue(all(f <= 10000 for f in fiyatlar))
+        self.assertNotIn(14500, fiyatlar)
+        self.assertIn('max_fiyat=10000', veri.get('filtre_url', ''))
+
+    def test_mobil_uygulama_gorunumu_ve_csrf_cerez(self):
+        r_home = self.client.get(reverse('ana_sayfa'))
+        self.assertEqual(r_home.status_code, 200)
+        html = r_home.content.decode('utf-8')
+        self.assertIn('ke-bottom-nav', html)
+        self.assertIn('ke-mobile-search', html)
+        self.assertIn('ke-mobile-stat-grid', html)
+        self.assertIn('Öne Çıkan İlanlar', html)
+
+        r_login = self.client.get(reverse('giris_yap'))
+        self.assertEqual(r_login.status_code, 200)
+        self.assertIn('csrftoken', r_login.cookies)

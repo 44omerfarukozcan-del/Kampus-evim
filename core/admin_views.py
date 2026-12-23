@@ -8,13 +8,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .emails import basvuru_durumu_maili_gonder, sicil_onay_maili_gonder
+from .encryption import bayt_coz
 from .models import (
     Ilan, Itiraz, Kullanici, OgrenciBelgesi, SicilBelgesi,
     Sikayet, YoneticiIslemKaydi, ZiyaretGunlugu
@@ -466,6 +467,10 @@ def korumali_belge_goruntule(request, tur, pk):
     if request.user != belge.kullanici:
         yonetici_islem_logla(request.user, f"Hassas {tur} belgesi görüntülendi", tur, pk, f"Sahibi: @{belge.kullanici.username}", request)
 
-    resp = FileResponse(open(dosya.path, 'rb'), content_type='application/pdf')
+    with open(dosya.path, 'rb') as f:
+        cozulmus_pdf = bayt_coz(f.read())
+
+    resp = HttpResponse(cozulmus_pdf, content_type='application/pdf')
     resp['Content-Disposition'] = f'inline; filename="{tur}_{pk}.pdf"'
+    resp['Cache-Control'] = 'no-store, private, max-age=0'
     return resp

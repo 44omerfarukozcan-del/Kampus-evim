@@ -66,28 +66,29 @@
 
         <h5 class="fw-bold text-primary mt-4">4. Kullanılan Altyapı ve Hizmet Sağlayıcılar</h5>
         <ul class="text-secondary small" style="line-height: 1.8;">
-            <li><strong>Sunucu Barındırma:</strong> PythonAnywhere (HTTPS/TLS şifreli bağlantı ile güvenli erişim).</li>
-            <li><strong>E-Posta Bildirimleri:</strong> SMTP protokolü üzerinden yalnızca doğrulama kodu, şifre sıfırlama, yeni mesaj/soru ve sicil onay bildirimleri gönderilir.</li>
-            <li><strong>Harita Servisi:</strong> Esri World Street Map / Uydu katmanları (ilanlarda tam daire adresi değil, yalnızca yaklaşık mahalle/semt konumu gösterilir).</li>
-            <li><strong>Yapay Zeka Asistanı (KampüsAI / Google Gemini):</strong> Yalnızca öğrencinin sohbet kutusuna yazdığı arama metni ve kamuya açık ilan özetleri işlenir. <strong>Adli sicil belgeleri, şifreler ve özel mesajlar kesinlikle yapay zeka servislerine gönderilmez.</strong></li>
-            <li><strong>Ziyaretçi İstatistikleri (Google Analytics 4 & Yerel Ziyaret Günlüğü):</strong> Platformun kullanım yoğunluğunu ölçmek amacıyla IP anonimleştirme açık biçimde Google Analytics 4 kullanılır. Kullanıcılar alt çubuktaki <em>"Analitiği Kapat"</em> seçeneğiyle analitik çerezlerini tek tıkla devre dışı bırakabilir.</li>
+            <li><strong>Sunucu Barındırma:</strong> Hetzner Cloud Avrupa (Almanya — Falkenstein) veri merkezi üzerinde HTTPS/TLS şifreli bağlantı ve düzenli otomatik yedekleme ile barındırılır.</li>
+            <li><strong>E-Posta Bildirimleri:</strong> SMTP/TLS protokolü üzerinden yalnızca doğrulama kodu, şifre sıfırlama, yeni mesaj/soru ve belge onay bildirimleri gönderilir.</li>
+            <li><strong>Harita Servisi:</strong> Esri / OpenStreetMap harita katmanları (üye olmayan ziyaretçilere açık sokak adresi ve tam konum pini gösterilmez).</li>
+            <li><strong>Yapay Zekâ Doğrulama &amp; KampüsAI (Google Gemini):</strong> Sohbet asistanında yalnızca öğrencinin yazdığı arama metni ve yayındaki ilan özetleri işlenir. Kayıt anında açık rıza ile yüklenen e-Devlet Öğrenci ve Adli Sicil PDF belgeleri yalnızca doğrulama amacıyla anlık olarak yapay zekâ incelemesinden geçirilir; hiçbir belge başka kullanıcılarla paylaşılmaz.</li>
+            <li><strong>Ziyaretçi İstatistikleri (Google Analytics 4 &amp; Yerel Ziyaret Günlüğü):</strong> Platformun kullanım yoğunluğunu ölçmek amacıyla IP adresleri maskelenerek (son blok gizlenerek) kaydedilir. Kullanıcılar alt çubuktaki <em>"Analitiği Kapat"</em> seçeneğiyle analitik çerezlerini tek tıkla devre dışı bırakabilir.</li>
         </ul>
 
-        <h5 class="fw-bold text-primary mt-4">5. KVKK Madde 11 Kapsamındaki Haklarınız</h5>
+        <h5 class="fw-bold text-primary mt-4">5. KVKK Madde 11 Kapsamındaki Haklarınız ve Tek Tıkla Veri Silme</h5>
         <p class="text-secondary mb-3" style="line-height: 1.75;">
-            6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini isteme, açık rızanızı geri çekme, otomatik kararlara itiraz etme (insan incelemesi talep etme) ve hesabınızla birlikte tüm belgelerinizin silinmesini talep etme haklarına sahipsiniz. Taleplerinizi <code>kampusevim55@gmail.com</code> adresine kayıtlı <code>.edu.tr</code> e-postanızdan iletebilirsiniz.
+            6698 sayılı KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini isteme, açık rızanızı geri çekme, otomatik kararlara itiraz etme (insan incelemesi talep etme) ve hesabınızla birlikte tüm belgelerinizin silinmesini talep etme haklarına sahipsiniz. Hesabınızı ve diskteki tüm belgelerinizi/fotoğraflarınızı <a href="{% url 'hesap_sil' %}" class="fw-bold text-danger">Hesap ve Veri Silme</a> sayfasından anında kalıcı olarak silebilir veya <code>kampusevim55@gmail.com</code> adresine yazabilirsiniz.
         </p>
 
-        <h5 class="fw-bold text-primary mt-4">6. Belge Güvenliği ve Veri İhlali Müdahale Planı</h5>
+        <h5 class="fw-bold text-primary mt-4">6. Belge Şifreleme, Erişim Kısıtlaması ve Veri İhlali Müdahale Planı</h5>
         <ul class="text-secondary small mb-4" style="line-height: 1.8;">
-            <li><strong>Korumalı Belge Saklama:</strong> Yüklenen öğrenci ve adli sicil PDF belgeleri herkese açık <code>/media/</code> klasöründe tutulmaz; yalnızca belge sahibi ve 2FA doğrulamalı yetkili yöneticilerin erişebildiği korumalı alanda saklanır. Onay sonrası ham PDF içeriği silinerek yalnızca doğrulama sonucu tutulabilir.</li>
-            <li><strong>Güvenlik Tedbirleri:</strong> Parola hashleme (PBKDF2), brute-force giriş kilidi, dosya içerik (magic-bytes) doğrulaması, CSRF/XSS/SQLi koruması, yönetici 2FA ve tüm yönetici işlemlerinin denetim günlüğü (audit log) kayıtları aktiftir.</li>
+            <li><strong>AES / Fernet Disk Şifreleme &amp; Ulaşılmaz Saklama:</strong> Yüklenen öğrenci ve adli sicil PDF belgeleri herkese açık <code>/media/</code> klasörüne yazılmaz; Nginx seviyesinde dış erişime tamamen kapalı (<code>403 Deny All</code>) <code>private_uploads/</code> alanında <strong>AES-128-CBC + HMAC-SHA256 (Fernet)</strong> ile şifrelenerek saklanır. Telefon numarası ve belge barkod/kimlik alanları veritabanında da şifreli (<code>enc:v1:</code>) tutulur. Yetkili belge sahibi veya 2FA doğrulamalı yönetici görüntülediğinde yalnızca bellekte (RAM) çözülür.</li>
+            <li><strong>Güvenlik Tedbirleri:</strong> Parola hashleme (PBKDF2), brute-force giriş kilidi, tek cihaz oturum kilidi, sohbet içi telefon/WhatsApp/IBAN engelleme filtresi, dosya içerik (magic-bytes) doğrulaması, CSRF/XSS/SQLi koruması, yönetici 2FA ve denetim günlüğü (audit log) aktiftir.</li>
             <li><strong>Veri İhlali Müdahale Planı:</strong> Olası bir yetkisiz erişim veya veri ihlali tespit edildiğinde; (1) etkilenen oturumlar ve anahtarlar derhal iptal edilir, (2) denetim kayıtlarıyla kapsam belirlenir, (3) 6698 sayılı KVKK Madde 12/5 uyarınca <strong>en geç 72 saat</strong> içinde Kişisel Verileri Koruma Kurumu'na ve etkilenen üyelere e-posta ile resmi bildirim yapılır.</li>
         </ul>
 
         <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'ana_sayfa' %}" class="btn btn-primary fw-bold px-4 rounded-3">Ana Sayfaya Dön</a>
             <a href="{% url 'ilanlar' %}" class="btn btn-outline-primary fw-bold px-4 rounded-3">İlanları İncele</a>
+            <a href="{% url 'hesap_sil' %}" class="btn btn-outline-danger fw-bold px-4 rounded-3"><i class="bi bi-trash3 me-1"></i>Hesap &amp; Veri Silme</a>
         </div>
     </div>
 </div>

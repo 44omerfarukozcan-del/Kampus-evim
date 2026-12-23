@@ -2,6 +2,7 @@ from datetime import timedelta
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
+from .encryption import EncryptedCharField
 from .security import private_doc_storage
 
 
@@ -38,8 +39,8 @@ class Kullanici(AbstractUser):
     durum_notu = models.TextField(blank=True, default='', verbose_name="Durum / Yönetici Notu")
     otomatik_onaylandi = models.BooleanField(default=False, verbose_name="Otomatik Onaylandı mı?")
 
-    # Yeni: WhatsApp 6 haneli OTP doğrulama alanları
-    telefon_numarasi_dogrulama = models.CharField(max_length=20, blank=True, default='', verbose_name="Doğrulama Telefonu")
+    # Yeni: WhatsApp 6 haneli OTP doğrulama alanları (Telefon veritabanında AES/Fernet şifreli saklanır)
+    telefon_numarasi_dogrulama = EncryptedCharField(max_length=255, blank=True, default='', verbose_name="Doğrulama Telefonu")
     telefon_dogrulandi = models.BooleanField(default=False, verbose_name="WhatsApp Telefon Doğrulandı mı?")
     whatsapp_kod = models.CharField(max_length=6, blank=True, null=True)
     whatsapp_kod_son_tarih = models.DateTimeField(blank=True, null=True)
@@ -125,11 +126,11 @@ class OgrenciBelgesi(models.Model):
     yuklenme_tarihi = models.DateTimeField(auto_now_add=True)
     guncellenme_tarihi = models.DateTimeField(auto_now=True)
 
-    barkod_no = models.CharField(max_length=64, blank=True, default='', verbose_name="e-Devlet Barkod/QR No")
+    barkod_no = EncryptedCharField(max_length=255, blank=True, default='', verbose_name="e-Devlet Barkod/QR No")
     universite = models.CharField(max_length=150, blank=True, default='', verbose_name="Üniversite")
     ogrencilik_durumu = models.CharField(max_length=60, blank=True, default='', verbose_name="Öğrencilik Durumu")
     belge_tarihi = models.DateField(blank=True, null=True, verbose_name="Belge Düzenlenme Tarihi")
-    cikarilan_ad_soyad = models.CharField(max_length=120, blank=True, default='', verbose_name="Belgedeki Ad Soyad")
+    cikarilan_ad_soyad = EncryptedCharField(max_length=255, blank=True, default='', verbose_name="Belgedeki Ad Soyad")
     ad_eslesti = models.BooleanField(default=False, verbose_name="Ad-Soyad Eşleşti mi?")
     resmi_dogrulandi = models.BooleanField(default=False, verbose_name="Resmî Barkod Doğrulandı mı?")
     ai_ozet = models.TextField(blank=True, default='', verbose_name="OCR / Yapay Zekâ İnceleme Özeti")
@@ -156,9 +157,9 @@ class SicilBelgesi(models.Model):
     yuklenme_tarihi = models.DateTimeField(auto_now_add=True)
     onay_durumu = models.BooleanField(default=False, verbose_name="Belge Onaylandı mı?")
 
-    barkod_no = models.CharField(max_length=64, blank=True, default='', verbose_name="e-Devlet Barkod No")
+    barkod_no = EncryptedCharField(max_length=255, blank=True, default='', verbose_name="e-Devlet Barkod No")
     belge_tarihi = models.DateField(blank=True, null=True, verbose_name="Belge Tarihi")
-    cikarilan_ad_soyad = models.CharField(max_length=120, blank=True, default='', verbose_name="Belgedeki Ad Soyad")
+    cikarilan_ad_soyad = EncryptedCharField(max_length=255, blank=True, default='', verbose_name="Belgedeki Ad Soyad")
     ad_eslesti = models.BooleanField(default=False, verbose_name="Ad-Soyad Eşleşti mi?")
     adli_sicil_temiz = models.BooleanField(blank=True, null=True, verbose_name="Adli Sicil Kaydı Temiz mi?")
     arsiv_kaydi_temiz = models.BooleanField(blank=True, null=True, verbose_name="Arşiv Kaydı Temiz mi?")
@@ -195,7 +196,7 @@ class KullaniciProfili(models.Model):
     )
 
     kullanici = models.OneToOneField(Kullanici, on_delete=models.CASCADE, related_name='profil')
-    telefon_numarasi = models.CharField(max_length=15, blank=True, null=True)
+    telefon_numarasi = EncryptedCharField(max_length=255, blank=True, null=True)
     telefon_gizli = models.BooleanField(default=True, verbose_name="Telefon Numarasını Gizli Tut")
     profil_resmi = models.ImageField(upload_to='profil_resimleri/', default='profil_resimleri/default.png', blank=True, null=True)
 

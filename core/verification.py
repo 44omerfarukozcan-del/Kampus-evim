@@ -619,7 +619,7 @@ def ilan_risk_analizi_yap(ilan, foto_hash_listesi=None):
 
 
 # ==============================================================================
-# 6. MESAJLAŞMA SPAM & KAPORA / ÖDEME GÜVENLİK KONTROLÜ
+# 6. MESAJLAŞMA & SORU-CEVAP: DIŞ İLETİŞİM / BYPASS FİLTRESİ, SPAM & KAPORA KALKANI
 # ==============================================================================
 ODEME_UYARI_DESENLERI = (
     r'\bkapora\b', r'\biban\b', r'\btr\s*\d{2}\s*\d{4}', r'\bön\s*ödeme\b',
@@ -627,12 +627,117 @@ ODEME_UYARI_DESENLERI = (
     r'\bhesap\s*no\b', r'\bpeşinat\b', r'\bpesinat\b', r'\bpara\s*gönder\b',
 )
 
+# Telefon numarası, sosyal medya, e-posta, harici link ve IBAN paylaşım/isteme desenleri
+DIS_ILETISIM_PLATFORM_DESENLERI = (
+    r'\bwhat[\s.\-_]*s[\s.\-_]*a+p+\b',
+    r'\bwat[\s.\-_]*s[\s.\-_]*a+p+\b',
+    r'\bvatsap\b',
+    r'\bwp(?:\'?den|\'?dan|\'?ten|\'?tan|den|dan)?\b',
+    r'\bw[\s.\-_]+p\b',
+    r'\binsta(?:gram)?(?:\'?dan|\'?da|dan|da|m)?\b',
+    r'\btelegram(?:dan|da)?\b',
+    r'\bsnapchat\b',
+    r'\bdiscord\b',
+    r'\bwa\.me\b',
+    r'\bt\.me\b',
+    r'https?://',
+    r'\bwww\.[a-z0-9\-]+\.[a-z]{2,}\b',
+    r'[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}',
+    r'(?:^|\s)@[a-z0-9._]{3,30}\b',
+)
+
+DIS_ILETISIM_ISTEME_DESENLERI = (
+    r'\bnumara(?:n|nı|ni|m|mı|mi|sını|sini)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|yolla)\b',
+    r'\b(?:tel|telefon|cep|gsm)(?:unu|umu|un|um|u|nu|nı|ni)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|yolla)\b',
+    r'\b(?:numara|telefon|wp|whatsapp|insta|instagram)\s*(?:paylaş|paylas|istiyorum|atsana|versene|yazsana)\b',
+    r'\b(?:dışarıdan|disaridan|site\s*dışı|site\s*disi)\s*(?:konuş|konus|yazış|yazis|görüş|gorus)\b',
+    r'\b(?:wp|whatsapp|insta|instagram|telegram)(?:\'?dan|\'?den|dan|den)?\s*(?:yaz|ekle|ulaş|ulas|konuş|konus|gel)\b',
+)
+
+RAKAM_KELIMELERI = {
+    'sıfır', 'sifir', 'bir', 'iki', 'üç', 'uc', 'dört', 'dort',
+    'beş', 'bes', 'altı', 'alti', 'yedi', 'sekiz', 'dokuz',
+}
+
+
+def dis_iletisim_ihlali_tespit_et(icerik):
+    """
+    Sohbet (DM) ve Soru-Cevap alanlarında telefon numarası, yazıyla kodlanmış numara,
+    WhatsApp/Instagram/Telegram, e-posta, harici bağlantı veya IBAN paylaşımını/istenmesini tespit eder.
+    Dönüş: (ihlal_var: bool, engel_mesaji: str)
+    """
+    temiz = (icerik or '').strip()
+    if not temiz:
+        return False, ""
+
+    norm = _normalize_tr(temiz)
+    sade = norm.translate(str.maketrans('ışğüöç', 'isguoc'))
+
+    # 1) Ham IBAN paylaşımı (TR + 24 hane)
+    iban_aday = re.sub(r'[\s\-_.]', '', sade)
+    if re.search(r'tr\d{24}', iban_aday):
+        return True, (
+            "🛡️ Güvenliğiniz için sohbet üzerinden IBAN paylaşımı engellenmiştir. "
+            "Evi bizzat görmeden ve sözleşme yapmadan kesinlikle ön ödeme/kapora göndermeyin."
+        )
+
+    # 2) Telefon numarası (05xx, +905xx, 5xx..., boşluklu/noktalı/tireli rakam dizileri)
+    rakam_bloklari = re.findall(r'(?:\+?\d[\s.\-_/()]*){7,}', temiz)
+    for blok in rakam_bloklari:
+        sadece_rakam = re.sub(r'\D', '', blok)
+        # 10-12 haneli TR cep/sabit no veya 7+ ardışık numara (fiyat/oda gibi 4-5 hane hariç)
+        if (
+            (len(sadece_rakam) >= 10 and (sadece_rakam.startswith(('05', '905', '5', '02', '03', '04', '08'))))
+            or len(sadece_rakam) >= 10
+        ):
+            return True, (
+                "🛡️ Güvenliğiniz için sohbet üzerinden telefon numarası paylaşmak engellenmiştir. "
+                "Tüm görüşmelerinizi KampüsEvim güvencesiyle platform içinden sürdürün."
+            )
+
+    # Metnin tamamında parçalara bölünmüş 10+ rakam (örn: "0 5 3 2 ... 4 5 6 7")
+    tum_rakamlar = re.sub(r'\D', '', temiz)
+    if len(tum_rakamlar) >= 10 and ('05' in tum_rakamlar or tum_rakamlar.startswith(('5', '905', '0362'))):
+        return True, (
+            "🛡️ Güvenliğiniz için telefon numarasını bölerek paylaşmak engellenmiştir. "
+            "Lütfen iletişiminizi KampüsEvim sohbet ekranından sürdürün."
+        )
+
+    # 3) Yazıyla telefon numarası gizleme ("sıfır beş üç iki...")
+    kelimeler = re.findall(r'[a-zçğıöşü]+', norm)
+    rakam_kelime_sayisi = sum(1 for k in kelimeler if k in RAKAM_KELIMELERI)
+    if rakam_kelime_sayisi >= 5:
+        return True, (
+            "🛡️ Güvenliğiniz için yazıyla telefon numarası paylaşmak engellenmiştir. "
+            "Lütfen görüşmelerinizi KampüsEvim platformu içinden devam ettirin."
+        )
+
+    # 4) WhatsApp / Instagram / Telegram / E-posta / Harici link / @handle
+    for desen in DIS_ILETISIM_PLATFORM_DESENLERI:
+        if re.search(desen, norm) or re.search(desen, sade):
+            return True, (
+                "🛡️ Güvenliğiniz ve site dışı dolandırıcılığa karşı koruma için WhatsApp, Instagram, "
+                "Telegram, e-posta veya harici bağlantı paylaşmak engellenmiştir. "
+                "Tüm görüşmelerinizi KampüsEvim sohbetinden güvenle yapabilirsiniz."
+            )
+
+    # 5) Karşı taraftan numara / dış iletişim isteme
+    for desen in DIS_ILETISIM_ISTEME_DESENLERI:
+        if re.search(desen, norm) or re.search(desen, sade):
+            return True, (
+                "🛡️ Güvenliğiniz için diğer öğrencilerden telefon numarası veya harici sosyal medya "
+                "hesabı istemek engellenmiştir. KampüsEvim üzerinden güvenle yazışabilirsiniz."
+            )
+
+    return False, ""
+
 
 def mesaj_guvenlik_kontrolu(gonderen, alici, icerik):
     """
     1) Engelleme kontrolü
     2) Spam hız/tekrar kontrolü
-    3) Kapora / IBAN / şüpheli ödeme uyarısı tespiti
+    3) Dış iletişim / telefon / sosyal medya / IBAN engelleme (Anti-Bypass)
+    4) Kapora / şüpheli ödeme uyarısı tespiti
     Dönüş: (izin_var: bool, engel_mesaji: str, supheli_odeme: bool)
     """
     from .models import Engelleme, Mesaj
@@ -652,6 +757,11 @@ def mesaj_guvenlik_kontrolu(gonderen, alici, icerik):
         son_uc = list(Mesaj.objects.filter(gonderen=gonderen, alici=alici).order_by('-tarih').values_list('icerik', flat=True)[:2])
         if len(son_uc) == 2 and all(m.strip().lower() == temiz.lower() for m in son_uc):
             return False, "⚠️ Aynı mesajı art arda tekrar gönderemezsiniz (Spam koruması).", False
+
+    # Dış iletişim / numara / sosyal medya / IBAN engeli (siteyi aradan çıkarma koruması)
+    ihlal_var, engel_msj = dis_iletisim_ihlali_tespit_et(temiz)
+    if ihlal_var:
+        return False, engel_msj, False
 
     norm = _normalize_tr(temiz)
     supheli_odeme = any(re.search(p, norm) for p in ODEME_UYARI_DESENLERI)

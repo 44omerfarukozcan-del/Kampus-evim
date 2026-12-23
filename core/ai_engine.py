@@ -226,12 +226,32 @@ def _yardim_yaniti_bul(norm):
     return None
 
 
+def _fiyat_parse(ham):
+    """'10.000', '10000', '7,5 bin', '8k' gibi Türkçe fiyat ifadelerini tam sayıya çevirir."""
+    if not ham:
+        return None
+    s = _normalize_tr(ham).replace('₺', '').replace('tl', '').strip()
+    m_bin = re.match(r'^(\d+(?:[.,]\d+)?)\s*(?:bin|k)$', s)
+    if m_bin:
+        try:
+            return int(float(m_bin.group(1).replace(',', '.')) * 1000)
+        except ValueError:
+            return None
+    temiz = re.sub(r'[.,\s]', '', s)
+    if temiz.isdigit():
+        val = int(temiz)
+        if 500 <= val <= 100000:
+            return val
+    return None
+
+
 def _kriterleri_cikar(metin):
-    """Kullanıcının doğal Türkçe cümlesinden ilan arama kriterlerini çıkarır."""
+    """Kullanıcının doğal Türkçe cümlesinden dinamik ilan arama & filtreleme kriterlerini çıkarır."""
     norm = _normalize_tr(metin)
     kriter = {
         'ilce': None,
         'kampus': None,
+        'min_fiyat': None,
         'max_fiyat': None,
         'oda_sayisi': None,
         'ilan_turu': None,
@@ -243,6 +263,8 @@ def _kriterleri_cikar(metin):
         'esyali': False,
         'faturalar_dahil': False,
         'ucuz_sirala': False,
+        'pahali_sirala': False,
+        'limit': 8,
         'ilan_arama_niyeti': False,
     }
 
@@ -268,19 +290,37 @@ def _kriterleri_cikar(metin):
     elif any(k in norm for k in ['tramvay', 'sahil']):
         kriter['kampus'] = 'Tramvay Hattı / Merkez'
 
-    # Bütçe / Fiyat
-    bin_eslesme = re.search(r'(\d+(?:[.,]\d+)?)\s*bin', norm)
-    if bin_eslesme:
-        try:
-            kriter['max_fiyat'] = int(float(bin_eslesme.group(1).replace(',', '.')) * 1000)
-        except ValueError:
-            pass
+    # Fiyat aralığı: "5.000 ile 10.000 arası" veya "5000 - 9000 tl"
+    aralik_m = re.search(
+        r'(\d+(?:[.,]\d+)?\s*(?:bin|k)?|\d{1,2}[.,]?\d{3})\s*(?:tl|₺)?\s*(?:ile|-|–)\s*(\d+(?:[.,]\d+)?\s*(?:bin|k)?|\d{1,2}[.,]?\d{3})',
+        norm,
+    )
+    if aralik_m:
+        f1 = _fiyat_parse(aralik_m.group(1))
+        f2 = _fiyat_parse(aralik_m.group(2))
+        if f1 and f2:
+            kriter['min_fiyat'], kriter['max_fiyat'] = min(f1, f2), max(f1, f2)
     else:
-        sayi_eslesme = re.search(r'\b(\d{1,2}[.,]?\d{3})\b', norm)
-        if sayi_eslesme:
-            temiz = sayi_eslesme.group(1).replace('.', '').replace(',', '')
-            if temiz.isdigit() and 1500 <= int(temiz) <= 40000:
-                kriter['max_fiyat'] = int(temiz)
+        # Tek fiyat + üstü / altı yönü ("10.000 tl altı", "7000 üstü", "8 bin altı", "10k altı")
+        fiyat_token = None
+        m_bin = re.search(r'(\d+(?:[.,]\d+)?)\s*(?:bin|k)\b', norm)
+        if m_bin:
+            fiyat_token = _fiyat_parse(m_bin.group(0))
+        else:
+            m_sayi = re.search(r'\b(\d{1,2}[.,]\d{3}|\d{4,5})\b', norm)
+            if m_sayi:
+                fiyat_token = _fiyat_parse(m_sayi.group(1))
+
+        if fiyat_token:
+            if any(w in norm for w in ['üstü', 'ustu', 'üzeri', 'uzeri', 'fazla', 'en az', 'minimum']):
+                kriter['min_fiyat'] = fiyat_token
+            else:
+                kriter['max_fiyat'] = fiyat_token
+
+    # İstenen adet ("en ucuz 5 ilan", "10 ilan göster")
+    adet_m = re.search(r'\b([1-9]|1[0-2])\s*(?:tane\s*)?(?:ilan|ev|oda|daire)\b', norm)
+    if adet_m:
+        kriter['limit'] = max(1, min(12, int(adet_m.group(1))))
 
     # Oda sayısı
     for oda in ('1+0', '1+1', '2+1', '3+1', '4+1'):
@@ -311,33 +351,68 @@ def _kriterleri_cikar(metin):
         kriter['esyali'] = True
     if any(k in norm for k in ['fatura dahil', 'faturalar dahil', 'fatıra dahil', 'fatıralar dahil', 'her şey dahil', 'her sey dahil']):
         kriter['faturalar_dahil'] = True
-    if any(k in norm for k in ['ucuz', 'ekonomik', 'uygun fiyat', 'en uygun', 'bütçe dostu', 'butce dostu']):
+    if any(k in norm for k in ['ucuz', 'ekonomik', 'uygun fiyat', 'en uygun', 'bütçe dostu', 'butce dostu', 'artan']):
         kriter['ucuz_sirala'] = True
+    if any(k in norm for k in ['pahalı', 'pahali', 'en yüksek', 'en yuksek', 'lüks', 'luks']):
+        kriter['pahali_sirala'] = True
 
-    # Gerçekten ilan arama niyeti var mı?
+    # Gerçekten ilan arama/listeleme niyeti var mı?
     arama_tetikleyicileri = [
         'ev öner', 'ev oner', 'ilan öner', 'ilan oner', 'oda öner', 'oda oner',
         'ev bul', 'oda bul', 'ilan bul', 'ev arıyorum', 'ev ariyorum', 'oda arıyorum', 'oda ariyorum',
-        'kiralık', 'kiralik', 'daire', 'kira', 'bütçe', 'butce', 'evler', 'ilanlar', 'yakını', 'yakini',
+        'kiralık', 'kiralik', 'daire', 'kira', 'bütçe', 'butce', 'evler', 'ilanlar', 'ilanları', 'ilanlari',
+        'listele', 'göster', 'goster', 'yakını', 'yakini', 'tüm ilan', 'tum ilan', 'bütün ilan', 'butun ilan',
     ]
     kriter['ilan_arama_niyeti'] = bool(
-        kriter['ilce'] or kriter['kampus'] or kriter['max_fiyat'] or kriter['oda_sayisi'] or
+        kriter['ilce'] or kriter['kampus'] or kriter['max_fiyat'] or kriter['min_fiyat'] or kriter['oda_sayisi'] or
         kriter['ilan_turu'] or kriter['sigarasiz'] or kriter['evcil_dostu'] or
-        kriter['esyali'] or kriter['faturalar_dahil'] or kriter['ucuz_sirala'] or
+        kriter['esyali'] or kriter['faturalar_dahil'] or kriter['ucuz_sirala'] or kriter['pahali_sirala'] or
         any(t in norm for t in arama_tetikleyicileri)
     )
     return kriter
 
 
 def _ilanlari_puanla(kriter, user=None):
-    """Canlı veritabanındaki aktif ilanları kullanıcının sorusuna ve profiline göre puanlar."""
-    ilanlar = list(
-        Ilan.objects.filter(is_active=True)
+    """
+    Canlı veritabanındaki yayındaki ilanları kullanıcının doğal dil kriterlerine göre
+    GERÇEK olarak filtreler (ör. '10.000 TL altı' -> yalnızca <= 10000 TL ilanlar) ve puanlar.
+    Dönüş: (eslesen_liste, toplam_eslesen, gevsetildi_mi)
+    """
+    qs = (
+        Ilan.objects.filter(is_active=True, yayin_durumu='Yayında')
         .select_related('kullanici', 'kullanici__profil')
-        .order_by('-olusturulma_tarihi')
+        .order_by('fiyat', '-olusturulma_tarihi')
     )
+
+    # Kesin filtreleri doğrudan SQL düzeyinde uygula
+    filtreli = qs
+    if kriter['max_fiyat']:
+        filtreli = filtreli.filter(fiyat__lte=kriter['max_fiyat'])
+    if kriter['min_fiyat']:
+        filtreli = filtreli.filter(fiyat__gte=kriter['min_fiyat'])
+    if kriter['ilce']:
+        filtreli = filtreli.filter(ilce=kriter['ilce'])
+    if kriter['oda_sayisi']:
+        filtreli = filtreli.filter(oda_sayisi__icontains=kriter['oda_sayisi'])
+    if kriter['ilan_turu']:
+        filtreli = filtreli.filter(ilan_turu=kriter['ilan_turu'])
+    if kriter['esyali']:
+        filtreli = filtreli.filter(esya_durumu=True)
+    if kriter['faturalar_dahil']:
+        filtreli = filtreli.filter(faturalar_dahil=True)
+    if kriter['sigarasiz']:
+        filtreli = filtreli.filter(kullanici__profil__sigara_kullanimi='Hayır')
+    if kriter['evcil_dostu']:
+        filtreli = filtreli.filter(kullanici__profil__evcil_hayvan='Var / Severim')
+
+    ilanlar = list(filtreli)
+    gevsetildi = False
     if not ilanlar:
-        return []
+        # Kesin filtrede sonuç yoksa kullanıcının eli boş dönmemesi için en yakın alternatifleri öner
+        gevsetildi = True
+        ilanlar = list(qs[:12])
+        if not ilanlar:
+            return [], 0, False
 
     kullanici_profili = None
     if user and user.is_authenticated:
@@ -348,114 +423,125 @@ def _ilanlari_puanla(kriter, user=None):
 
     sonuclar = []
     for ilan in ilanlar:
-        skor = 10
-        nedenler = []
+        skor = 20
+        nedenler = [f"📍 {ilan.ilce}"]
         try:
             profil = ilan.kullanici.profil
         except KullaniciProfili.DoesNotExist:
             profil = None
 
-        if kriter['ilce']:
-            if ilan.ilce == kriter['ilce']:
-                skor += 35
-                nedenler.append(f"📍 {ilan.ilce}")
-            else:
-                skor -= 15
-
         if kriter['kampus']:
             if ilan.kampus_yakinligi == kriter['kampus']:
-                skor += 35
+                skor += 40
                 nedenler.append(f"🎓 {ilan.kampus_yakinligi}")
-            elif kriter['kampus'].split()[0].lower() in ilan.aciklama.lower():
-                skor += 15
+            elif kriter['kampus'].split()[0].lower() in (ilan.aciklama or '').lower():
+                skor += 18
 
-        if kriter['max_fiyat']:
-            if int(ilan.fiyat) <= kriter['max_fiyat']:
-                skor += 30
-                nedenler.append(f"💰 Bütçenize uygun ({int(ilan.fiyat):,} ₺)".replace(',', '.'))
-            else:
-                skor -= 25
-
-        if kriter['oda_sayisi']:
-            if kriter['oda_sayisi'] in ilan.oda_sayisi:
-                skor += 20
-                nedenler.append(f"🏠 {ilan.oda_sayisi}")
-            else:
-                skor -= 10
-
-        if kriter['ilan_turu']:
-            if ilan.ilan_turu == kriter['ilan_turu']:
-                skor += 15
-
-        if kriter['esyali'] and ilan.esya_durumu:
-            skor += 12
+        if kriter['max_fiyat'] and int(ilan.fiyat) <= kriter['max_fiyat']:
+            skor += 25
+        if kriter['min_fiyat'] and int(ilan.fiyat) >= kriter['min_fiyat']:
+            skor += 20
+        if ilan.esya_durumu:
             nedenler.append("🛋️ Eşyalı")
-
-        if kriter['faturalar_dahil']:
-            if ilan.faturalar_dahil:
-                skor += 28
-                nedenler.append("💡 Faturalar dahil")
-            else:
-                skor -= 12
+        if ilan.faturalar_dahil:
+            nedenler.append("💡 Faturalar dahil")
 
         if profil:
-            if kriter['sigarasiz']:
-                if profil.sigara_kullanimi == 'Hayır':
-                    skor += 25
-                    nedenler.append("🚭 Sigara içmiyor")
-                else:
-                    skor -= 15
-            if kriter['evcil_dostu']:
-                if profil.evcil_hayvan == 'Var / Severim':
-                    skor += 28
-                    nedenler.append("🐾 Evcil hayvan dostu")
-                elif profil.evcil_hayvan == 'İstemiyorum':
-                    skor -= 20
+            if kriter['sigarasiz'] and profil.sigara_kullanimi == 'Hayır':
+                skor += 20
+                nedenler.append("🚭 Sigara içmiyor")
+            if kriter['evcil_dostu'] and profil.evcil_hayvan == 'Var / Severim':
+                skor += 20
+                nedenler.append("🐾 Evcil hayvan dostu")
             if kriter['erken_yatan'] and profil.uyku_duzeni == 'Erken Yatarım':
                 skor += 18
-                nedenler.append("🌙 Erken uyku düzeni")
+                nedenler.append("🌙 Erken uyku")
             if kriter['gece_kusu'] and profil.uyku_duzeni == 'Gece Kuşuyum':
                 skor += 18
-                nedenler.append("🌙 Gece kuşu uyumu")
+                nedenler.append("🌙 Gece kuşu")
             if kriter['titiz'] and profil.temizlik_aliskanligi == 'Çok Titizim':
                 skor += 18
                 nedenler.append("✨ Çok titiz")
-
             if kullanici_profili and ilan.kullanici != user:
-                uyum = kullanici_profili.eslesme_puani_hesapla(profil)
+                uyum = kullanici_profili.eslesme_puani_hesapla(profil, ilan=ilan)
                 skor += int(uyum * 0.25)
-                if uyum >= 75:
-                    nedenler.append(f"🤝 %{uyum} profil uyumu")
-
-        if kriter['ucuz_sirala']:
-            skor += max(0, int((10000 - float(ilan.fiyat)) / 120))
+                if uyum >= 70:
+                    nedenler.append(f"🤝 %{uyum} uyum")
 
         sonuclar.append((skor, float(ilan.fiyat), ilan, nedenler))
 
-    if kriter['ucuz_sirala'] and not any([kriter['ilce'], kriter['kampus'], kriter['evcil_dostu'], kriter['faturalar_dahil']]):
-        sonuclar.sort(key=lambda x: x[1])
+    if kriter['pahali_sirala']:
+        sonuclar.sort(key=lambda x: -x[1])
+    elif kriter['ucuz_sirala'] or kriter['max_fiyat'] or kriter['min_fiyat']:
+        sonuclar.sort(key=lambda x: (x[1], -x[0]))
     else:
         sonuclar.sort(key=lambda x: (-x[0], x[1]))
 
-    return sonuclar[:3]
+    toplam_eslesen = 0 if gevsetildi else len(sonuclar)
+    limit = kriter.get('limit', 8)
+    return sonuclar[:limit], toplam_eslesen, gevsetildi
+
+
+def _canli_platform_ozeti():
+    """Gemini'nin genel sorularda da gerçek canlı istatistiklerle yanıt vermesini sağlar."""
+    aktif = Ilan.objects.filter(is_active=True, yayin_durumu='Yayında')
+    toplam = aktif.count()
+    ort = aktif.aggregate(o=Avg('fiyat'))['o']
+    ilceler = []
+    for ilce_ad, _ in Ilan.ILCE_SECENEKLERI:
+        sub = aktif.filter(ilce=ilce_ad)
+        c = sub.count()
+        if c:
+            o = sub.aggregate(avg=Avg('fiyat'))['avg'] or 0
+            ilceler.append(f"{ilce_ad}: {c} ilan (ort. {int(o):,} TL)".replace(',', '.'))
+    return (
+        f"Canlı Platform Verisi: Toplam {toplam} aktif öğrenci ilanı"
+        + (f", genel ortalama kira {int(ort):,} TL".replace(',', '.') if ort else "")
+        + (". İlçe dağılımı: " + "; ".join(ilceler) if ilceler else ".")
+    )
+
+
+def _filtre_url_olustur(kriter):
+    from urllib.parse import urlencode
+    params = {}
+    if kriter.get('ilce'):
+        params['ilce'] = kriter['ilce']
+    if kriter.get('kampus'):
+        params['kampus'] = kriter['kampus']
+    if kriter.get('max_fiyat'):
+        params['max_fiyat'] = str(kriter['max_fiyat'])
+    if kriter.get('ilan_turu'):
+        params['ilan_turu'] = kriter['ilan_turu']
+    if kriter.get('esyali'):
+        params['esyali'] = '1'
+    if kriter.get('sigarasiz'):
+        params['sigara'] = 'Hayır'
+    if kriter.get('evcil_dostu'):
+        params['evcil_hayvan'] = 'Var / Severim'
+    if kriter.get('ucuz_sirala') or kriter.get('max_fiyat'):
+        params['siralama'] = 'fiyat_artan'
+    base = reverse('ilanlar')
+    return f"{base}?{urlencode(params)}" if params else base
 
 
 def ai_sohbet_yanitla(mesaj, user=None):
-    """KampüsAI asistanı: hibrit Gemini + akıllı Türkçe site rehberi ve ilan eşleştirme motoru."""
+    """KampüsAI asistanı: canlı veritabanı sorgulayan + Google Gemini destekli gerçek akıllı asistan."""
     metin = (mesaj or '').strip()
     norm = _normalize_tr(metin)
 
     varsayilan_oneriler = [
+        "10.000 TL altı ilanlar",
+        "Atakum'da 2+1 eşyalı evler",
         "Canik Kampüsü yakını ilanlar",
-        "6.500 TL altı en uygun evler",
-        "Evcil hayvan dostu ilanlar",
-        "Adli sicil ve güvenlik nasıl işliyor?",
+        "Faturalar dahil en uygun evler",
     ]
 
     if not metin:
         return {
-            'yanit': "Merhaba! Ben KampüsAI 🤖 Samsun'da bütçene, kampüsüne ve yaşam alışkanlıklarına en uygun ev arkadaşını bulmana ya da site kullanımında yardımcı olabilirim. Ne sormak istersin?",
+            'yanit': "Merhaba! Ben KampüsAI 🤖 Bana istediğin gibi sorabilirsin — örneğin **'10.000 TL altı ilanlar'**, **'Atakum eşyalı 2+1'** veya **'Canik Kampüsü yakını evler'** yaz, canlı ilanları anında listeleyeyim!",
             'ilanlar': [],
+            'toplam_eslesen': 0,
+            'filtre_url': '',
             'kaynak': 'kampus_ai',
             'oneriler': varsayilan_oneriler,
         }
@@ -464,22 +550,30 @@ def ai_sohbet_yanitla(mesaj, user=None):
     if norm in ('merhaba', 'selam', 'slm', 'hey', 'naber', 'iyi günler', 'iyi gunler', 'selamlar'):
         ad = f" {user.first_name}" if (user and user.is_authenticated and user.first_name) else ""
         return {
-            'yanit': f"Merhaba{ad}! 👋 Ben **KampüsAI**, KampüsEvim'in akıllı öğrenci asistanıyım. İstersen sana uygun ev arkadaşı önerebilir (*'Atakum'da 7000 TL altı sigara içmeyen ev'*), istersen profil, belge yükleme veya güvenlik hakkında sorularını yanıtlayabilirim!",
+            'yanit': f"Merhaba{ad}! 👋 Ben **KampüsAI**. Canlı ilanları bütçene ve semtine göre anında filtreleyip listeleyebilirim (*ör. '10.000 TL altı ilanlar'* veya *'Atakum'da eşyalı evler'*). Ne arıyorsun?",
             'ilanlar': [],
+            'toplam_eslesen': 0,
+            'filtre_url': '',
             'kaynak': 'kampus_ai',
             'oneriler': varsayilan_oneriler,
         }
 
     kriter = _kriterleri_cikar(metin)
 
-    # 2. Site kullanımı / Profil / Güvenlik / Nasıl yapılır soruları (ilan araması DEĞİLSE)
+    # 2. Genel soru / Site kullanımı / Ortalama kira / Sohbet (ilan listeleme DEĞİLSE)
     if not kriter['ilan_arama_niyeti']:
         yerel_yardim = _yardim_yaniti_bul(norm)
-        gemini_yanit = _gemini_cagir(SITE_REHBERI, metin)
+        zengin_sistem = (
+            SITE_REHBERI + "\n" + _canli_platform_ozeti() + "\n"
+            "Kalıp/hazır yanıt gibi konuşma; kullanıcının sorusuna doğal, canlı verilere dayalı ve net Türkçe cevap ver."
+        )
+        gemini_yanit = _gemini_cagir(zengin_sistem, metin)
         if gemini_yanit:
             return {
                 'yanit': gemini_yanit,
                 'ilanlar': [],
+                'toplam_eslesen': 0,
+                'filtre_url': '',
                 'kaynak': 'gemini',
                 'oneriler': varsayilan_oneriler,
             }
@@ -487,31 +581,31 @@ def ai_sohbet_yanitla(mesaj, user=None):
             return {
                 'yanit': yerel_yardim,
                 'ilanlar': [],
+                'toplam_eslesen': 0,
+                'filtre_url': '',
                 'kaynak': 'kampus_ai',
                 'oneriler': varsayilan_oneriler,
             }
         return {
             'yanit': (
-                "Sana şu konularda anında yardımcı olabilirim 🤖:\n"
-                "• **İlan Önerisi:** *'Atakum'da 7000 TL altı eşyalı ev'*, *'Canik Kampüsü yakını'*, *'Evcil hayvan dostu'*\n"
-                "• **Profil & Fotoğraf:** Profil resmi, telefon ve yaşam kriteri güncelleme\n"
-                "• **Güvenlik & Sicil:** e-Devlet adli sicil yükleme, KVKK ve şikayet sistemi\n"
-                "• **İlan Verme & Mesajlaşma:** Çoklu fotoğraf, harita ve e-posta bildirimleri"
+                "Sana canlı veritabanından anında yardımcı olabilirim 🤖:\n"
+                "• **Fiyatla Listeleme:** *'10.000 TL altı ilanlar'*, *'5.000 ile 8.000 arası evler'*\n"
+                "• **Semt & Kriter:** *'Atakum eşyalı 2+1'*, *'Canik Kampüsü yakını'*, *'Faturalar dahil'*\n"
+                "• **Güvenlik & KVKK:** e-Devlet belge doğrulama, şifreleme ve hesap silme"
             ),
             'ilanlar': [],
+            'toplam_eslesen': 0,
+            'filtre_url': '',
             'kaynak': 'kampus_ai',
             'oneriler': varsayilan_oneriler,
         }
 
-    # 3. Canlı ilan eşleştirme
-    eslesenler = _ilanlari_puanla(kriter, user=user)
+    # 3. Gerçek Canlı Veritabanı Filtreleme & Listeleme
+    eslesenler, toplam_eslesen, gevsetildi = _ilanlari_puanla(kriter, user=user)
+    filtre_url = _filtre_url_olustur(kriter)
     ilan_kartlari = []
     ozet_satirlar = []
     for skor, fiyat, ilan, nedenler in eslesenler:
-        if not nedenler:
-            nedenler = [f"📍 {ilan.ilce}", f"🏠 {ilan.oda_sayisi}"]
-            if ilan.esya_durumu:
-                nedenler.append("🛋️ Eşyalı")
         ilan_kartlari.append({
             'id': ilan.id,
             'baslik': ilan.baslik,
@@ -524,17 +618,23 @@ def ai_sohbet_yanitla(mesaj, user=None):
             'nedenler': nedenler[:3],
         })
         ozet_satirlar.append(
-            f"- {ilan.baslik} ({ilan.ilce}, {ilan.kampus_yakinligi}, {ilan.oda_sayisi}, {int(ilan.fiyat)} TL, Eşyalı: {ilan.esya_durumu}, Faturalar dahil: {ilan.faturalar_dahil})"
+            f"- [{ilan.id}] {ilan.baslik} | {ilan.ilce} | {ilan.kampus_yakinligi} | {ilan.oda_sayisi} | {int(ilan.fiyat):,} TL | Eşyalı: {'Evet' if ilan.esya_durumu else 'Hayır'} | Faturalar dahil: {'Evet' if ilan.faturalar_dahil else 'Hayır'}".replace(',', '.')
         )
 
     gemini_yanit = None
     if ilan_kartlari:
+        durum_notu = (
+            f"Kullanıcının tam filtrelerine uyan {toplam_eslesen} canlı ilan bulundu (aşağıda en uygun {len(ilan_kartlari)} tanesi listeleniyor)."
+            if not gevsetildi
+            else "Kullanıcının tam filtrelerine uyan ilan bulunamadı; bunun yerine en yakın alternatif ilanlar gösteriliyor. Bunu kibarca belirt."
+        )
         sistem = (
             SITE_REHBERI + "\n"
-            "Öğrenciye aşağıdaki GERÇEK platform ilanlarına göre en fazla 3-4 cümlelik samimi, net Türkçe öneri sun. "
-            "Listede olmayan sahte ilan uydurma. Kartlar zaten altta gösterilecek."
+            + durum_notu + "\n"
+            "Öğrencinin sorusuna DOĞAL, hazır şablon hissi vermeyen, en fazla 3-4 cümlelik akıcı bir Türkçe özet yaz. "
+            "Gerçek ilan sayılarını ve fiyat aralığını doğru aktar, sahte ilan uydurma. İlan kartları zaten yanıtının hemen altında tıklanabilir olarak listelenecek."
         )
-        prompt = f"Öğrencinin sorusu: {metin}\n\nVeritabanından eşleşen en iyi ilanlar:\n" + "\n".join(ozet_satirlar)
+        prompt = f"Öğrencinin sorusu: {metin}\n\nVeritabanından gelen gerçek ilanlar:\n" + "\n".join(ozet_satirlar)
         gemini_yanit = _gemini_cagir(sistem, prompt)
 
     if gemini_yanit:
@@ -546,8 +646,16 @@ def ai_sohbet_yanitla(mesaj, user=None):
             filtre_etiketleri.append(f"**{kriter['ilce']}**")
         if kriter['kampus']:
             filtre_etiketleri.append(f"**{kriter['kampus']}**")
-        if kriter['max_fiyat']:
+        if kriter['min_fiyat'] and kriter['max_fiyat']:
+            filtre_etiketleri.append(f"**{kriter['min_fiyat']:,} – {kriter['max_fiyat']:,} ₺ arası**".replace(',', '.'))
+        elif kriter['max_fiyat']:
             filtre_etiketleri.append(f"**{kriter['max_fiyat']:,} ₺ altı**".replace(',', '.'))
+        elif kriter['min_fiyat']:
+            filtre_etiketleri.append(f"**{kriter['min_fiyat']:,} ₺ üstü**".replace(',', '.'))
+        if kriter['oda_sayisi']:
+            filtre_etiketleri.append(f"**{kriter['oda_sayisi']}**")
+        if kriter['esyali']:
+            filtre_etiketleri.append("**eşyalı**")
         if kriter['sigarasiz']:
             filtre_etiketleri.append("**sigara içmeyen**")
         if kriter['evcil_dostu']:
@@ -555,27 +663,32 @@ def ai_sohbet_yanitla(mesaj, user=None):
         if kriter['faturalar_dahil']:
             filtre_etiketleri.append("**faturalar dahil**")
 
-        if filtre_etiketleri:
-            giris = f"Aradığınız {', '.join(filtre_etiketleri)} kriterlerine göre canlı ilanları analiz ettim. "
+        kriter_metin = ", ".join(filtre_etiketleri) if filtre_etiketleri else "güncel"
+        if gevsetildi:
+            yanit = (
+                f"Aradığın {kriter_metin} kriterlerine birebir uyan ilan şu an bulunamadı; "
+                f"ancak bütçene ve bölgenize en yakın **{len(ilan_kartlari)} alternatifi** aşağıda listeledim 👇"
+            )
         else:
-            giris = "Samsun'daki güncel ve onaylı öğrenci ilanlarını senin için analiz ettim. "
-
-        en_iyi = ilan_kartlari[0]
-        yanit = (
-            f"{giris}En güçlü eşleşme **{en_iyi['ilce']}** bölgesindeki "
-            f"**{en_iyi['fiyat']:,} ₺/Ay** fiyatlı ilan görünüyor. ".replace(',', '.') +
-            "Aşağıdaki kartlara tıklayarak fotoğrafları, harita konumunu ve uyum skorunu hemen inceleyebilirsin 👇"
-        )
+            min_f = min(i['fiyat'] for i in ilan_kartlari)
+            max_f = max(i['fiyat'] for i in ilan_kartlari)
+            yanit = (
+                f"Aradığın {kriter_metin} kriterine uyan toplam **{toplam_eslesen} canlı ilan** buldum "
+                f"(**{min_f:,} ₺ – {max_f:,} ₺** aralığında). ".replace(',', '.') +
+                "En uygunlarını aşağıda tıklanabilir kartlar hâlinde listeledim 👇"
+            )
         kaynak = 'kampus_ai'
     else:
-        yanit = "Şu anda aktif ilan bulunamadı, istersen ilk ilanı sen yayınlayabilirsin!"
+        yanit = "Şu anda yayında aktif ilan bulunamadı, istersen ilk ilanı sen yayınlayabilirsin!"
         kaynak = 'kampus_ai'
 
     return {
         'yanit': yanit,
         'ilanlar': ilan_kartlari,
+        'toplam_eslesen': toplam_eslesen,
+        'filtre_url': filtre_url if toplam_eslesen > 0 else '',
         'kaynak': kaynak,
-        'oneriler': ["Atakum tramvay yakını evler", "Faturalar dahil ilanlar", "Ballıca Kampüsü çevresi", "Profil fotoğrafı nasıl eklenir?"],
+        'oneriler': ["10.000 TL altı ilanlar", "Atakum eşyalı 2+1", "Faturalar dahil ilanlar", "En ucuz 5 ilan"],
     }
 
 
