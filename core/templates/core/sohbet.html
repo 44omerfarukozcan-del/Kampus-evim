@@ -170,13 +170,24 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(data => {
             if (data.status === 'ok') {
                 mesajFormu.reset();
+                const engelBox = document.getElementById('keSohbetEngelUyari');
+                if (engelBox) engelBox.classList.add('d-none');
                 if (data.supheli_odeme) {
                     const uyari = document.getElementById('keKaporaUyari');
                     if (uyari) uyari.classList.remove('d-none');
                 }
                 mesajlariGuncelle();
             } else if (data.message) {
-                alert(data.message);
+                let engelBox = document.getElementById('keSohbetEngelUyari');
+                if (!engelBox) {
+                    engelBox = document.createElement('div');
+                    engelBox.id = 'keSohbetEngelUyari';
+                    engelBox.className = 'alert alert-danger border-0 rounded-3 small fw-semibold mb-2 shadow-sm';
+                    mesajFormu.parentNode.insertBefore(engelBox, mesajFormu);
+                }
+                engelBox.textContent = data.message;
+                engelBox.classList.remove('d-none');
+                engelBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         });
     });

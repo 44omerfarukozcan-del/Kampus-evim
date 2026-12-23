@@ -671,12 +671,16 @@ DIS_ILETISIM_PLATFORM_DESENLERI = (
 )
 
 DIS_ILETISIM_ISTEME_DESENLERI = (
-    r'\bnumara(?:n|nı|ni|m|mı|mi|sını|sini)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|yolla|kaç|kac|ne|nedir)\b',
-    r'\b(?:tel|telefon|cep|gsm)(?:unu|umu|un|um|u|nu|nı|ni)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|yolla|kaç|kac|ne|nedir|no)\b',
+    # "numaranı versene", "bana numaranı verir misin", "numaranı bana atsana", "numaranı alabilir miyim", "numara kaç"
+    r'\bnumara[a-zçğıöşü]*\b(?:\s+[a-zçğıöşü]+){0,3}\s+(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|alayım|alayim|yolla|söyle|soyle|kaç|kac|ne|nedir|iste)[a-zçğıöşü]*',
+    r'\b(?:ver|at|yaz|paylaş|paylas|gönder|gonder|yolla|söyle|soyle)[a-zçğıöşü]*\s+(?:bana\s+)?numara[a-zçğıöşü]*\b',
+    # "telini versene", "telefonunu atsana", "telefon numaran kaç", "tel no"
+    r'\b(?:tel|telefon|cep|gsm)[a-zçğıöşü]*\b(?:\s+[a-zçğıöşü]+){0,3}\s+(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|alayım|alayim|yolla|söyle|soyle|kaç|kac|ne|nedir|no|numara)[a-zçğıöşü]*',
     r'\btel\s*no\b',
-    r'\b(?:numara|telefon|wp|whatsapp|insta|instagram|sosyal\s*medya)\s*(?:paylaş|paylas|istiyorum|atsana|versene|yazsana|var\s*mı|var\s*mi|alabilir\s*miyim)\b',
-    r'\b(?:dışarıdan|disaridan|site\s*dışı|site\s*disi)\s*(?:konuş|konus|yazış|yazis|görüş|gorus)\b',
-    r'\b(?:wp|whatsapp|insta|instagram|telegram)(?:\'?dan|\'?den|dan|den)?\s*(?:yaz|ekle|ulaş|ulas|konuş|konus|gel)\b',
+    # "wp var mı", "insta versene", "sosyal medya hesabın ne"
+    r'\b(?:numara|telefon|wp|whatsapp|insta|instagram|sosyal\s*medya)[a-zçğıöşü]*\s*(?:paylaş|paylas|iste|at|ver|yaz|söyle|soyle|var\s*mı|var\s*mi|alabilir|hesab)[a-zçğıöşü]*',
+    r'\b(?:dışarıdan|disaridan|site\s*dışı|site\s*disi)\s*(?:konuş|konus|yazış|yazis|görüş|gorus|iletişim|iletisim)[a-zçğıöşü]*',
+    r'\b(?:wp|whatsapp|insta|instagram|telegram)[a-zçğıöşü\']*\s+(?:yaz|ekle|ulaş|ulas|konuş|konus|gel|görüş|gorus)[a-zçğıöşü]*',
 )
 
 RAKAM_KELIMELERI = {

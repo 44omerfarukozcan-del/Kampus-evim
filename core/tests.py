@@ -757,6 +757,10 @@ class BildirimVeDuzeltmeTestleri(TestCase):
             "wp gel knk",
             "instadan ekle @omer_test",
             "Numaranı ver oradan konuşalım",
+            "bana numaranı versene",
+            "numaranı bana verir misin",
+            "telini atsana",
+            "instagramını söyler misin",
             "mailim test@gmail.com yaz",
             "TR33 0006 1005 1978 6457 8413 26 hesaba at",
         ]
