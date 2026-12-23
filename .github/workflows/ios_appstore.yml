@@ -19,11 +19,20 @@ on:
           - 'true'
           - 'false'
         default: 'true'
+      macos_runner:
+        description: 'Bulut Mac Sunucusu (ARM64 yoğun olursa macos-15-intel seç)'
+        required: true
+        type: choice
+        options:
+          - 'macos-15-intel'
+          - 'macos-latest'
+          - 'macos-15'
+        default: 'macos-15-intel'
 
 jobs:
   build-and-upload-ios:
     name: iOS Archive & App Store Upload (macOS)
-    runs-on: macos-latest
+    runs-on: ${{ inputs.macos_runner || 'macos-15-intel' }}
     timeout-minutes: 35
 
     steps:
