@@ -217,8 +217,13 @@
         border: 1px solid rgba(15, 37, 87, 0.08);
         border-radius: 16px;
         padding: 10px;
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
         position: relative;
+        transition: transform 0.09s ease, background-color 0.09s ease;
+    }
+    .ke-mobile-card:active {
+        transform: scale(0.985);
+        background-color: #f8fafc;
     }
     .ke-mobile-thumb {
         width: 106px;
@@ -284,9 +289,13 @@
         }
         .ke-order-promo {
             order: 2;
+            content-visibility: auto;
+            contain-intrinsic-size: 520px;
         }
         .ke-order-steps {
             order: 3;
+            content-visibility: auto;
+            contain-intrinsic-size: 620px;
         }
     }
 </style>

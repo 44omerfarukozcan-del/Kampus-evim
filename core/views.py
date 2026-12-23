@@ -1301,7 +1301,7 @@ def sitemap_xml(request):
 
 def pwa_service_worker(request):
     sw_js = """
-const CACHE_NAME = 'kampusevim-pwa-v3';
+const CACHE_NAME = 'kampusevim-pwa-v4';
 self.addEventListener('install', (event) => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
     event.waitUntil(
@@ -1313,7 +1313,12 @@ self.addEventListener('fetch', (event) => {
     // HTML gezinmelerini ve POST isteklerini araya girmeden doğrudan ağa bırak (hız + sıfır CSRF hatası)
     if (event.request.method !== 'GET' || event.request.mode === 'navigate') return;
     const url = new URL(event.request.url);
-    if (url.pathname.startsWith('/static/') || url.pathname.startsWith('/media/pwa/')) {
+    if (
+        url.pathname.startsWith('/static/') ||
+        url.pathname.startsWith('/media/pwa/') ||
+        url.pathname.startsWith('/media/ilanlar/') ||
+        url.pathname.startsWith('/media/ilan_galeri/')
+    ) {
         event.respondWith(
             caches.match(event.request).then((cached) => cached || fetch(event.request).then((resp) => {
                 if (resp && resp.status === 200) {
