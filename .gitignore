@@ -17,4 +17,8 @@ ios_app/node_modules/
 ios_app/ios/App/Pods/
 ios_app/ios/App/build/
 ios_app/ios/App/CapApp-SPM/symlinks/
+ios_app/android/.gradle/
+ios_app/android/build/
+ios_app/android/app/build/
+ios_app/android/capacitor-cordova-android-plugins/build/
 media/sicil_belgeleri/*.pdf

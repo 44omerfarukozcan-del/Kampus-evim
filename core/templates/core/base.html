@@ -1239,6 +1239,15 @@
                         plugins.SplashScreen.hide().catch(function() {});
                     });
                 }
+                if (plugins.App && typeof plugins.App.addListener === 'function') {
+                    plugins.App.addListener('backButton', function(ev) {
+                        if (ev && ev.canGoBack) {
+                            window.history.back();
+                        } else {
+                            plugins.App.exitApp();
+                        }
+                    });
+                }
             }
 
             document.addEventListener('click', function(e) {

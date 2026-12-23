@@ -1,0 +1,97 @@
+name: Build Signed Native Android AAB & APK (v2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Google Play Version Code (ilk sürüm 1 idi, yeni sürüm 2 olmalı)'
+        required: true
+        default: '2'
+      version_name:
+        description: 'Sürüm Adı (örn. 1.1.0)'
+        required: true
+        default: '1.1.0'
+
+jobs:
+  build-android:
+    name: Native Capacitor Android AAB + APK (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: 'ios_app/package-lock.json'
+
+      - name: Java 21 (Temurin) kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Capacitor Android bağımlılıklarını kur ve senkronize et
+        working-directory: ios_app
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Sürüm numarasını ve imzalama anahtarını hazırla
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for var in ANDROID_KEYSTORE_BASE64 ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Eksik GitHub Secret: $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+
+          sed -i "s/versionCode [0-9]*/versionCode ${VERSION_CODE}/" ios_app/android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" ios_app/android/app/build.gradle
+
+          KEYSTORE_PATH="$RUNNER_TEMP/signing.keystore"
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: İmzalı Release AAB (Google Play) ve APK derle
+        working-directory: ios_app/android
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease --no-daemon
+
+      - name: İmzayı doğrula ve çıktıları hazırla
+        run: |
+          mkdir -p "$RUNNER_TEMP/android_out"
+          cp ios_app/android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/android_out/KampusEvim-v${{ inputs.version_code }}-Native.aab"
+          cp ios_app/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/android_out/KampusEvim-v${{ inputs.version_code }}-Native.apk"
+          jarsigner -verify -certs "$RUNNER_TEMP/android_out/KampusEvim-v${{ inputs.version_code }}-Native.aab" | tail -n 5
+          ls -lh "$RUNNER_TEMP/android_out"
+
+      - name: İmzalı AAB ve APK dosyalarını indirilebilir yap (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KampusEvim-Android-v${{ inputs.version_code }}-Native
+          path: ${{ runner.temp }}/android_out/*
+          retention-days: 30
+
+      - name: Geçici keystore dosyasını temizle
+        if: always()
+        run: rm -f "$ANDROID_KEYSTORE_PATH"
