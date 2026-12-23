@@ -23,8 +23,16 @@ workflows:
       - name: Apple Distribution sertifikasi ve App Store profilini otomatik olustur
         script: |
           keychain initialize
+          CERT_KEY_PATH="/tmp/ios_dist_private_key.pem"
+          if [ -n "${CERTIFICATE_PRIVATE_KEY:-}" ]; then
+            printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" > "$CERT_KEY_PATH"
+          else
+            openssl genrsa -out "$CERT_KEY_PATH" 2048
+          fi
+          chmod 600 "$CERT_KEY_PATH"
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
+            --certificate-key="@file:$CERT_KEY_PATH" \
             --create
           keychain add-certificates
           xcode-project use-profiles --project "$XCODE_PROJECT"
