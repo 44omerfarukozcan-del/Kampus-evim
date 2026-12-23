@@ -1,0 +1,52 @@
+workflows:
+  ios-appstore:
+    name: KampusEvim iOS App Store (M2 Mac)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: GitHubActions
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.kampusevim.ios
+      vars:
+        BUNDLE_ID: "com.kampusevim.ios"
+        XCODE_PROJECT: "ios_app/ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        APP_STORE_APPLE_ID: 6851320148
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Capacitor iOS bagimliliklarini kur ve senkronize et
+        script: |
+          cd ios_app
+          npm ci
+          npx cap sync ios
+
+      - name: Otomatik Apple imzalama profillerini projeye uygula
+        script: |
+          xcode-project use-profiles --project "$XCODE_PROJECT"
+
+      - name: Derleme numarasini otomatik artir
+        script: |
+          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          NEXT_BUILD=$((LATEST_BUILD + 1))
+          echo "Yeni derleme numarasi: $NEXT_BUILD"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${NEXT_BUILD};/g" ios_app/ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = 1.0;/g" ios_app/ios/App/App.xcodeproj/project.pbxproj
+
+      - name: iOS IPA derle ve imzala
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
