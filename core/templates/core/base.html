@@ -1097,6 +1097,66 @@
                 });
             }
         })();
+
+        // Yerli iOS / Mobil Uygulama Köprüsü (Capacitor Haptics, StatusBar, SplashScreen, Native Share)
+        (function() {
+            var cap = window.Capacitor;
+            var isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+            var plugins = (cap && cap.Plugins) ? cap.Plugins : {};
+
+            function hapticTap(style) {
+                if (isNative && plugins.Haptics && typeof plugins.Haptics.impact === 'function') {
+                    plugins.Haptics.impact({ style: style || 'LIGHT' }).catch(function() {});
+                }
+            }
+
+            if (isNative) {
+                document.documentElement.classList.add('ke-native-app');
+                if (plugins.StatusBar) {
+                    if (typeof plugins.StatusBar.setStyle === 'function') {
+                        plugins.StatusBar.setStyle({ style: 'DARK' }).catch(function() {});
+                    }
+                    if (typeof plugins.StatusBar.setBackgroundColor === 'function') {
+                        plugins.StatusBar.setBackgroundColor({ color: '#0b1c44' }).catch(function() {});
+                    }
+                }
+                if (plugins.SplashScreen && typeof plugins.SplashScreen.hide === 'function') {
+                    window.addEventListener('load', function() {
+                        plugins.SplashScreen.hide().catch(function() {});
+                    });
+                }
+            }
+
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.js-favori-btn') || e.target.closest('.ke-bottom-nav a')) {
+                    hapticTap('LIGHT');
+                }
+                var shareBtn = e.target.closest('.js-ke-share-btn');
+                if (!shareBtn) return;
+                e.preventDefault();
+                hapticTap('MEDIUM');
+
+                var title = shareBtn.getAttribute('data-share-title') || document.title || 'KampüsEvim';
+                var text = shareBtn.getAttribute('data-share-text') || 'KampüsEvim güvenli öğrenci ev ilanı';
+                var url = shareBtn.getAttribute('data-share-url') || window.location.href;
+
+                if (isNative && plugins.Share && typeof plugins.Share.share === 'function') {
+                    plugins.Share.share({ title: title, text: text, url: url, dialogTitle: 'İlanı Paylaş' }).catch(function() {});
+                    return;
+                }
+                if (navigator.share) {
+                    navigator.share({ title: title, text: text, url: url }).catch(function() {});
+                    return;
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(function() {
+                        var orig = shareBtn.innerHTML;
+                        shareBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Link Kopyalandı';
+                        setTimeout(function() { shareBtn.innerHTML = orig; }, 2200);
+                    }).catch(function() {});
+                }
+            });
+        })();
     </script>
 </body>
 </html>

@@ -396,6 +396,13 @@
                             <i class="bi bi-person-plus-fill me-1"></i>.edu.tr ile Ücretsiz Kayıt Ol
                         </a>
                     {% endif %}
+                    <button type="button"
+                            class="btn btn-outline-secondary fw-bold py-2 rounded-3 js-ke-share-btn"
+                            data-share-title="{{ ilan.baslik }} - KampüsEvim"
+                            data-share-text="{{ ilan.ilce }} • {{ ilan.fiyat|tl_format }} ₺/Ay • KampüsEvim güvenli öğrenci ilanı"
+                            data-share-url="https://xn--kampsevim-t9a.com{% url 'ilan_detay' ilan.id %}">
+                        <i class="bi bi-share-fill me-1"></i>İlanı Paylaş
+                    </button>
                 </div>
             {% else %}
             <div class="text-center mb-3">
@@ -468,6 +475,14 @@
                         {% if favori_mi %}Favorilerden Çıkar{% else %}Favorilere Kaydet{% endif %}
                     </button>
                 </form>
+
+                <button type="button"
+                        class="btn btn-outline-primary fw-bold py-2 rounded-3 js-ke-share-btn"
+                        data-share-title="{{ ilan.baslik }} - KampüsEvim"
+                        data-share-text="{{ ilan.ilce }} • {{ ilan.fiyat|tl_format }} ₺/Ay • KampüsEvim doğrulanmış öğrenci ilanı"
+                        data-share-url="https://xn--kampsevim-t9a.com{% url 'ilan_detay' ilan.id %}">
+                    <i class="bi bi-share-fill me-1"></i>İlanı Paylaş
+                </button>
 
                 {% if request.user != ilan.kullanici %}
                     <button type="button" class="btn btn-outline-secondary btn-sm mt-1 rounded-3" data-bs-toggle="modal" data-bs-target="#sikayetModal">

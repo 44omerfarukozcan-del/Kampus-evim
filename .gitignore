@@ -8,5 +8,13 @@ __pycache__/
 private_uploads/
 backups/
 playstore_paket/
+appstore_paket/
 *.keystore
+*.p8
+*.p12
+*.mobileprovision
+ios_app/node_modules/
+ios_app/ios/App/Pods/
+ios_app/ios/App/build/
+ios_app/ios/App/CapApp-SPM/symlinks/
 media/sicil_belgeleri/*.pdf
