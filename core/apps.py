@@ -6,10 +6,11 @@ def _sqlite_wal_aktif_et(sender, connection, **kwargs):
     if connection.vendor == 'sqlite':
         try:
             with connection.cursor() as cursor:
-                cursor.execute('PRAGMA busy_timeout=15000;')
+                cursor.execute('PRAGMA busy_timeout=20000;')
                 cursor.execute('PRAGMA synchronous=NORMAL;')
                 cursor.execute('PRAGMA temp_store=MEMORY;')
-                cursor.execute('PRAGMA cache_size=-8000;')
+                cursor.execute('PRAGMA cache_size=-32000;')
+                cursor.execute('PRAGMA mmap_size=134217728;')
         except Exception:
             pass
 

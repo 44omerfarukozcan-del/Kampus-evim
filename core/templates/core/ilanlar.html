@@ -60,7 +60,7 @@
     <div>
         <h2 class="fw-bold mb-1" style="color: var(--ke-navy);">
             <i class="bi bi-houses-fill text-primary me-2"></i>Tüm Öğrenci İlanları
-            <span class="badge bg-primary bg-opacity-10 text-primary fs-6 ms-1">{{ ilanlar|length }} İlan</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary fs-6 ms-1">{{ toplam_ilan_sayisi|default:ilanlar|length }} İlan</span>
         </h2>
         <p class="text-muted small mb-0">Kampüse yakınlık, bütçe ve yaşam alışkanlıklarına göre filtrele veya haritada keşfet.</p>
     </div>
@@ -314,6 +314,30 @@
         </div>
     {% endfor %}
 </div>
+
+{% if sayfa_obj and sayfa_obj.has_other_pages %}
+<nav aria-label="İlan sayfaları" class="mt-4 d-flex justify-content-center">
+    <ul class="pagination pagination-sm shadow-sm">
+        {% if sayfa_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link fw-semibold" href="?{% if sayfa_sorgu %}{{ sayfa_sorgu }}&{% endif %}sayfa={{ sayfa_obj.previous_page_number }}">
+                    <i class="bi bi-chevron-left"></i> Önceki
+                </a>
+            </li>
+        {% endif %}
+        <li class="page-item disabled">
+            <span class="page-link fw-bold text-dark">Sayfa {{ sayfa_obj.number }} / {{ sayfa_obj.paginator.num_pages }}</span>
+        </li>
+        {% if sayfa_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link fw-semibold" href="?{% if sayfa_sorgu %}{{ sayfa_sorgu }}&{% endif %}sayfa={{ sayfa_obj.next_page_number }}">
+                    Sonraki <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}

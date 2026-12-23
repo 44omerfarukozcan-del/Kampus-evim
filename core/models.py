@@ -376,6 +376,12 @@ class Ilan(models.Model):
     risk_notlari = models.TextField(blank=True, default='', verbose_name="Sahtecilik / Mükerrer Analiz Notları")
     mukerrer_uyari = models.BooleanField(default=False, verbose_name="Mükerrer / Kopya İlan Uyarısı")
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['is_active', 'yayin_durumu', '-olusturulma_tarihi'], name='ilan_aktif_yayin_tarih_idx'),
+            models.Index(fields=['is_active', 'yayin_durumu', 'ilce', 'fiyat'], name='ilan_aktif_ilce_fiyat_idx'),
+        ]
+
     def save(self, *args, **kwargs):
         if not self.son_yayin_tarihi:
             self.son_yayin_tarihi = timezone.now() + timedelta(days=30)
@@ -458,6 +464,12 @@ class Mesaj(models.Model):
     tarih = models.DateTimeField(auto_now_add=True)
     okundu = models.BooleanField(default=False)
     supheli_odeme_uyarisi = models.BooleanField(default=False, verbose_name="Şüpheli Kapora/Ödeme Uyarısı")
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['alici', 'okundu', '-tarih'], name='mesaj_alici_okundu_tarih_idx'),
+            models.Index(fields=['gonderen', 'alici', 'tarih'], name='mesaj_sohbet_tarih_idx'),
+        ]
 
     def __str__(self):
         return f"{self.gonderen.username} -> {self.alici.username}"

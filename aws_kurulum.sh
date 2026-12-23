@@ -107,7 +107,7 @@ User=${SVC_USER}
 Group=www-data
 UMask=007
 WorkingDirectory=${APP_DIR}
-ExecStart=${APP_DIR}/venv/bin/gunicorn --access-logfile - --workers 3 --threads 1 --timeout 30 --max-requests 500 --max-requests-jitter 50 --bind unix:${APP_DIR}/kampusevim.sock config.wsgi:application
+ExecStart=${APP_DIR}/venv/bin/gunicorn --access-logfile - --worker-class gthread --workers 4 --threads 2 --timeout 30 --keep-alive 5 --max-requests 1000 --max-requests-jitter 100 --bind unix:${APP_DIR}/kampusevim.sock config.wsgi:application
 Restart=always
 RestartSec=3
 

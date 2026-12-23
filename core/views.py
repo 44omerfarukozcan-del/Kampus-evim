@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
@@ -227,12 +228,21 @@ def ilanlar_listesi(request):
     if siralama == 'uyum' and uye_mi:
         ilan_listesi.sort(key=lambda x: getattr(x, 'eslesme_puani', 0) or 0, reverse=True)
 
+    toplam_ilan_sayisi = len(ilan_listesi)
+    sayfalayici = Paginator(ilan_listesi, 18)
+    sayfa_obj = sayfalayici.get_page(request.GET.get('sayfa') or 1)
+    sorgu_kopya = request.GET.copy()
+    sorgu_kopya.pop('sayfa', None)
+
     return render(request, 'core/ilanlar.html', {
-        'ilanlar': ilan_listesi,
+        'ilanlar': sayfa_obj.object_list,
+        'sayfa_obj': sayfa_obj,
+        'toplam_ilan_sayisi': toplam_ilan_sayisi,
+        'sayfa_sorgu': sorgu_kopya.urlencode(),
         'favori_ilan_idleri': _kullanici_favori_idleri(request.user),
         'ilce_secenekleri': Ilan.ILCE_SECENEKLERI,
         'kampus_secenekleri': Ilan.KAMPUS_SECENEKLERI,
-        'harita_verisi_json': json.dumps(harita_verisi, ensure_ascii=False),
+        'harita_verisi_json': json.dumps(harita_verisi[:200], ensure_ascii=False),
         'konum_gizli': not uye_mi,
     })
 
@@ -1079,10 +1089,28 @@ class GuvenliPasswordResetView(auth_views.PasswordResetView):
             return redirect('password_reset')
 
 
+def _ip_hiz_limiti_asildi_mi(request, bolge, maks_istek=20, pencere_sn=60):
+    """Yoğunluk veya bot taşkınında ağır uçları (AI / giriş) koruyan hafif önbellek tabanlı hız sınırlayıcı."""
+    xff = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    ip = (xff.split(',')[0].strip() if xff else request.META.get('REMOTE_ADDR', '0.0.0.0')) or '0.0.0.0'
+    anahtar = f"ke_rl_{bolge}_{ip}"
+    mevcut = cache.get(anahtar, 0)
+    if mevcut >= maks_istek:
+        return True
+    cache.set(anahtar, mevcut + 1, pencere_sn)
+    return False
+
+
 # --- YAPAY ZEKA (KAMPÜSAİ) API ENDPOINTLERİ ---
 def ai_sohbet_api(request):
     if request.method != 'POST':
         return JsonResponse({'hata': 'Yalnızca POST desteklenir.'}, status=405)
+    if _ip_hiz_limiti_asildi_mi(request, 'ai_chat', maks_istek=20, pencere_sn=60):
+        return JsonResponse({
+            'yanit': 'Çok hızlı istek gönderdiniz. Lütfen birkaç saniye bekleyip tekrar sorun.',
+            'ilanlar': [],
+            'kaynak': 'limit',
+        }, status=429)
 
     try:
         veri = json.loads(request.body.decode('utf-8'))
@@ -1098,6 +1126,8 @@ def ai_sohbet_api(request):
 def ai_ilan_metni_api(request):
     if request.method != 'POST':
         return JsonResponse({'hata': 'Yalnızca POST desteklenir.'}, status=405)
+    if _ip_hiz_limiti_asildi_mi(request, 'ai_ilan', maks_istek=12, pencere_sn=60):
+        return JsonResponse({'hata': 'Kısa sürede çok fazla yapay zekâ metin isteği gönderildi. Lütfen biraz bekleyin.'}, status=429)
 
     try:
         veri = json.loads(request.body.decode('utf-8'))

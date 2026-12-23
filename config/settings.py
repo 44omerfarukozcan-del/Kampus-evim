@@ -158,7 +158,7 @@ try:
             'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
             'LOCATION': str(_CACHE_DIR),
             'TIMEOUT': 600,
-            'OPTIONS': {'MAX_ENTRIES': 2000},
+            'OPTIONS': {'MAX_ENTRIES': 10000, 'CULL_FREQUENCY': 4},
         }
     }
 except Exception:
@@ -167,6 +167,9 @@ except Exception:
             'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
         }
     }
+
+# Oturumları önbellek destekli DB ile oku -> yoğunlukta SQLite okuma yükü düşer, kalıcılık korunur
+SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
 
 # 1-5. HAFTA: ÖZEL KULLANICI MODELİMİZ (.edu.tr İÇİN)
 AUTH_USER_MODEL = 'core.Kullanici'
