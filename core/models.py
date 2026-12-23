@@ -213,6 +213,15 @@ class KullaniciProfili(models.Model):
     min_butce = models.PositiveIntegerField(blank=True, null=True, verbose_name="Min. Bütçe (TL)")
     max_butce = models.PositiveIntegerField(blank=True, null=True, verbose_name="Maks. Bütçe (TL)")
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.profil_resmi and 'default.png' not in str(self.profil_resmi.name):
+            try:
+                from .image_utils import gorsel_dosyasini_optimize_et
+                gorsel_dosyasini_optimize_et(self.profil_resmi.path, max_kenar=480, kalite=82, min_boyut_kb=35)
+            except Exception:
+                pass
+
     def __str__(self):
         return f"{self.kullanici.username} Profili"
 
@@ -371,6 +380,12 @@ class Ilan(models.Model):
         if not self.son_yayin_tarihi:
             self.son_yayin_tarihi = timezone.now() + timedelta(days=30)
         super().save(*args, **kwargs)
+        if self.ilan_resmi:
+            try:
+                from .image_utils import gorsel_dosyasini_optimize_et
+                gorsel_dosyasini_optimize_et(self.ilan_resmi.path, max_kenar=1280, kalite=82, min_boyut_kb=90)
+            except Exception:
+                pass
 
     def __str__(self):
         return self.baslik
@@ -408,6 +423,15 @@ class IlanFotograf(models.Model):
     resim = models.ImageField(upload_to='ilan_resimleri/galeri/')
     foto_hash = models.CharField(max_length=64, blank=True, default='', db_index=True)
     eklenme_tarihi = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.resim:
+            try:
+                from .image_utils import gorsel_dosyasini_optimize_et
+                gorsel_dosyasini_optimize_et(self.resim.path, max_kenar=1280, kalite=82, min_boyut_kb=90)
+            except Exception:
+                pass
 
     def __str__(self):
         return f"{self.ilan.baslik} - Ek Fotoğraf #{self.id}"

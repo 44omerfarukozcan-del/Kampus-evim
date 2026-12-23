@@ -1301,7 +1301,7 @@ def sitemap_xml(request):
 
 def pwa_service_worker(request):
     sw_js = """
-const CACHE_NAME = 'kampusevim-pwa-v4';
+const CACHE_NAME = 'kampusevim-pwa-v5';
 self.addEventListener('install', (event) => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
     event.waitUntil(
@@ -1316,8 +1316,8 @@ self.addEventListener('fetch', (event) => {
     if (
         url.pathname.startsWith('/static/') ||
         url.pathname.startsWith('/media/pwa/') ||
-        url.pathname.startsWith('/media/ilanlar/') ||
-        url.pathname.startsWith('/media/ilan_galeri/')
+        url.pathname.startsWith('/media/ilan_resimleri/') ||
+        url.pathname.startsWith('/media/profil_resimleri/')
     ) {
         event.respondWith(
             caches.match(event.request).then((cached) => cached || fetch(event.request).then((resp) => {
