@@ -618,6 +618,27 @@ def ilan_risk_analizi_yap(ilan, foto_hash_listesi=None):
     return ilan.risk_skoru, ilan.mukerrer_uyari, ilan.risk_notlari
 
 
+def tam_onayli_ogrenci_mi(user):
+    """
+    Katı güvenlik kapısı: Kullanıcı yönetici değilse, ilan detaylarını, açık sokak konumunu,
+    soru-cevapları, özel mesajlaşmayı ve ilan vermeyi kullanabilmesi için HEM Güncel Öğrenci
+    Belgesi HEM DE Adli Sicil Belgesi onaylı olmalıdır.
+    """
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    if user.is_staff or user.is_superuser:
+        return True
+    try:
+        ogrenci_ok = bool(user.ogrenci_belgesi.onay_durumu)
+    except Exception:
+        ogrenci_ok = False
+    try:
+        sicil_ok = bool(user.sicilbelgesi.onay_durumu)
+    except Exception:
+        sicil_ok = False
+    return ogrenci_ok and sicil_ok
+
+
 # ==============================================================================
 # 6. MESAJLAŞMA & SORU-CEVAP: DIŞ İLETİŞİM / BYPASS FİLTRESİ, SPAM & KAPORA KALKANI
 # ==============================================================================
@@ -634,10 +655,13 @@ DIS_ILETISIM_PLATFORM_DESENLERI = (
     r'\bvatsap\b',
     r'\bwp(?:\'?den|\'?dan|\'?ten|\'?tan|den|dan)?\b',
     r'\bw[\s.\-_]+p\b',
-    r'\binsta(?:gram)?(?:\'?dan|\'?da|dan|da|m)?\b',
-    r'\btelegram(?:dan|da)?\b',
-    r'\bsnapchat\b',
+    r'\binsta(?:gram)?(?:\'?dan|\'?da|dan|da|m|n|ni|nı)?\b',
+    r'\big(?:\s*[:=]|\s+hesab|\s+ad|\s+ver|\s+at|\s+ne)\b',
+    r'\btelegram(?:dan|da|in|ın|im|ım)?\b',
+    r'\bsnap(?:chat)?\b',
     r'\bdiscord\b',
+    r'\btiktok\b',
+    r'\bfacebook\b',
     r'\bwa\.me\b',
     r'\bt\.me\b',
     r'https?://',
@@ -647,9 +671,10 @@ DIS_ILETISIM_PLATFORM_DESENLERI = (
 )
 
 DIS_ILETISIM_ISTEME_DESENLERI = (
-    r'\bnumara(?:n|nı|ni|m|mı|mi|sını|sini)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|yolla)\b',
-    r'\b(?:tel|telefon|cep|gsm)(?:unu|umu|un|um|u|nu|nı|ni)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|yolla)\b',
-    r'\b(?:numara|telefon|wp|whatsapp|insta|instagram)\s*(?:paylaş|paylas|istiyorum|atsana|versene|yazsana)\b',
+    r'\bnumara(?:n|nı|ni|m|mı|mi|sını|sini)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|yolla|kaç|kac|ne|nedir)\b',
+    r'\b(?:tel|telefon|cep|gsm)(?:unu|umu|un|um|u|nu|nı|ni)?\s*(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|yolla|kaç|kac|ne|nedir|no)\b',
+    r'\btel\s*no\b',
+    r'\b(?:numara|telefon|wp|whatsapp|insta|instagram|sosyal\s*medya)\s*(?:paylaş|paylas|istiyorum|atsana|versene|yazsana|var\s*mı|var\s*mi|alabilir\s*miyim)\b',
     r'\b(?:dışarıdan|disaridan|site\s*dışı|site\s*disi)\s*(?:konuş|konus|yazış|yazis|görüş|gorus)\b',
     r'\b(?:wp|whatsapp|insta|instagram|telegram)(?:\'?dan|\'?den|dan|den)?\s*(?:yaz|ekle|ulaş|ulas|konuş|konus|gel)\b',
 )

@@ -43,7 +43,7 @@ from .verification import (
     whatsapp_otp_gonder, whatsapp_otp_dogrula,
     ogrenci_belgesi_analiz_et, sicil_belgesi_analiz_et,
     hesap_durumu_guncelle, ilan_risk_analizi_yap, mesaj_guvenlik_kontrolu,
-    dis_iletisim_ihlali_tespit_et, telefon_normalize
+    dis_iletisim_ihlali_tespit_et, tam_onayli_ogrenci_mi, telefon_normalize
 )
 
 # --- YARDIMCI: İLÇE VARSAYILAN HARİTA KOORDİNATLARI (SAMSUN) ---
@@ -180,7 +180,7 @@ def ilanlar_listesi(request):
         aktif_ilanlar = aktif_ilanlar.order_by('-fiyat')
 
     ilan_listesi = list(aktif_ilanlar)
-    uye_mi = request.user.is_authenticated
+    uye_mi = tam_onayli_ogrenci_mi(request.user)
     kullanici_profili = _profil_getir(request.user) if uye_mi else None
 
     harita_verisi = []
@@ -698,9 +698,14 @@ def ilan_detay(request, id):
             kullanici_profili = _profil_getir(request.user)
             eslesme_puani = kullanici_profili.eslesme_puani_hesapla(ilan_sahibi_profili, ilan=ilan)
 
+    tam_onayli = tam_onayli_ogrenci_mi(request.user) or (request.user.is_authenticated and request.user == ilan.kullanici)
+
     soru_form = IlanSoruForm()
     if request.method == 'POST' and request.user.is_authenticated:
         if 'soru_gonder' in request.POST and request.user != ilan.kullanici:
+            if not tam_onayli:
+                messages.warning(request, "🔒 Soru sorabilmek için hem Öğrenci Belgenizin hem de Adli Sicil Belgenizin onaylanması gerekir.")
+                return redirect('basvuru_durumu')
             soru_form = IlanSoruForm(request.POST)
             if soru_form.is_valid():
                 soru_metni = soru_form.cleaned_data.get('soru_metni', '')
@@ -733,10 +738,9 @@ def ilan_detay(request, id):
                 messages.error(request, "⚠️ Cevap metni boş bırakılamaz.")
             return redirect('ilan_detay', id=ilan.id)
 
-    uye_mi = request.user.is_authenticated
     lat = None
     lng = None
-    if uye_mi:
+    if tam_onayli:
         lat = ilan.enlem
         lng = ilan.boylam
         if lat is None or lng is None:
@@ -754,18 +758,19 @@ def ilan_detay(request, id):
     context = {
         'ilan': ilan,
         'fotograflar': ilan.tum_fotograflar,
-        'sorular': sorular if uye_mi else [],
+        'sorular': sorular if tam_onayli else [],
         'soru_sayisi': sorular.count(),
         'soru_form': soru_form,
         'sikayet_form': SikayetForm(),
-        'eslesme_puani': eslesme_puani,
+        'eslesme_puani': eslesme_puani if tam_onayli else None,
         'favori_mi': favori_mi,
         'ilan_sahibi_profili': ilan_sahibi_profili,
         'harita_lat': lat,
         'harita_lng': lng,
         'benzer_ilanlar': benzer_ilanlar,
         'ai_analiz': ai_analiz,
-        'detay_kilitli': not uye_mi,
+        'detay_kilitli': not tam_onayli,
+        'belge_onay_bekliyor': request.user.is_authenticated and not tam_onayli,
     }
     return render(request, 'core/ilan_detay.html', context)
 
@@ -929,6 +934,9 @@ def kullanici_engelle(request, kullanici_id):
 # --- ÖZEL MESAJLAŞMA (DM) ---
 @login_required(login_url='/giris/')
 def mesajlar_kutusu(request):
+    if not tam_onayli_ogrenci_mi(request.user):
+        messages.warning(request, "🔒 Mesajlaşma kutusunu kullanabilmek için hem Güncel Öğrenci Belgenizin hem de Adli Sicil Belgenizin onaylanması gerekir.")
+        return redirect('basvuru_durumu')
     mesajlar = Mesaj.objects.filter(Q(gonderen=request.user) | Q(alici=request.user)).select_related('gonderen', 'alici').order_by('-tarih')
     okunmamis_harita = dict(
         Mesaj.objects.filter(alici=request.user, okundu=False)
@@ -956,6 +964,12 @@ def mesajlar_kutusu(request):
 # --- CANLI MESAJLAŞMA (ENGELLEME, SPAM & KAPORA GÜVENLİK UYARILI) ---
 @login_required(login_url='/giris/')
 def sohbet_detay(request, kullanici_id):
+    if not tam_onayli_ogrenci_mi(request.user):
+        engel_msg = "🔒 Mesajlaşabilmek için hem Güncel Öğrenci Belgenizin hem de Adli Sicil Belgenizin onaylanması gerekir."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'error', 'message': engel_msg}, status=403)
+        messages.warning(request, engel_msg)
+        return redirect('basvuru_durumu')
     karsi_taraf = get_object_or_404(Kullanici, id=kullanici_id)
     if karsi_taraf == request.user:
         return redirect('mesajlar_kutusu')

@@ -262,18 +262,28 @@
                 <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
                     <i class="bi bi-geo-alt-fill"></i>
                 </div>
-                <h5 class="fw-bold mb-2">🔒 Tam Sokak Konumu & Google Yol Tarifi Üyelere Özel</h5>
-                <p class="small text-muted mx-auto mb-3" style="max-width: 520px;">
-                    Bölge: <strong>{{ ilan.ilce }}</strong> ({{ ilan.kampus_yakinligi }}). Öğrencilerimizin ev güvenliği için açık sokak/site adresi ve harita pini yalnızca <strong>.edu.tr</strong> ile giriş yapmış doğrulanmış öğrencilere gösterilir.
-                </p>
-                <div class="d-flex justify-content-center flex-wrap gap-2">
-                    <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary fw-bold rounded-3 px-4">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Konumu Görmek İçin Giriş Yap
+                {% if belge_onay_bekliyor %}
+                    <h5 class="fw-bold mb-2">⏳ Belgeleriniz Onay Aşamasında — Açık Konum Kilitli</h5>
+                    <p class="small text-muted mx-auto mb-3" style="max-width: 520px;">
+                        Bölge: <strong>{{ ilan.ilce }}</strong> ({{ ilan.kampus_yakinligi }}). Öğrenci güvenliği gereği açık sokak/site adresi, tam harita pini ve mesajlaşma yalnızca <strong>Öğrenci Belgesi ve Adli Sicil Belgesi onaylanan</strong> öğrencilere açılır.
+                    </p>
+                    <a href="{% url 'basvuru_durumu' %}" class="btn btn-primary fw-bold rounded-3 px-4">
+                        <i class="bi bi-patch-check-fill me-1"></i>Başvuru &amp; Belge Durumunu Gör
                     </a>
-                    <a href="{% url 'kayit_ol' %}" class="btn btn-outline-primary fw-bold rounded-3 px-4">
-                        .edu.tr ile Ücretsiz Kayıt Ol
-                    </a>
-                </div>
+                {% else %}
+                    <h5 class="fw-bold mb-2">🔒 Tam Sokak Konumu &amp; Google Yol Tarifi Onaylı Öğrencilere Özel</h5>
+                    <p class="small text-muted mx-auto mb-3" style="max-width: 520px;">
+                        Bölge: <strong>{{ ilan.ilce }}</strong> ({{ ilan.kampus_yakinligi }}). Öğrencilerimizin ev güvenliği için açık sokak/site adresi ve harita pini yalnızca <strong>.edu.tr + Öğrenci &amp; Adli Sicil onaylı</strong> öğrencilere gösterilir.
+                    </p>
+                    <div class="d-flex justify-content-center flex-wrap gap-2">
+                        <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary fw-bold rounded-3 px-4">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Konumu Görmek İçin Giriş Yap
+                        </a>
+                        <a href="{% url 'kayit_ol' %}" class="btn btn-outline-primary fw-bold rounded-3 px-4">
+                            .edu.tr ile Ücretsiz Kayıt Ol
+                        </a>
+                    </div>
+                {% endif %}
             </div>
             {% endif %}
         </div>
@@ -287,10 +297,17 @@
 
             {% if detay_kilitli %}
                 <div class="alert alert-light border rounded-3 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <span class="small text-muted">
-                        <i class="bi bi-lock-fill text-primary me-1"></i>Soruları görüntülemek ve ilan sahibine soru sormak için <strong>.edu.tr</strong> hesabınızla giriş yapmalısınız.
-                    </span>
-                    <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary btn-sm fw-bold rounded-3">Giriş Yap</a>
+                    {% if belge_onay_bekliyor %}
+                        <span class="small text-muted">
+                            <i class="bi bi-hourglass-split text-warning me-1"></i>Soruları görmek ve ilan sahibine soru sormak için <strong>Öğrenci ve Adli Sicil belgelerinizin onaylanması</strong> beklenmektedir.
+                        </span>
+                        <a href="{% url 'basvuru_durumu' %}" class="btn btn-primary btn-sm fw-bold rounded-3">Başvuru Durumu</a>
+                    {% else %}
+                        <span class="small text-muted">
+                            <i class="bi bi-lock-fill text-primary me-1"></i>Soruları görüntülemek ve ilan sahibine soru sormak için <strong>.edu.tr</strong> hesabınızla giriş yapmalısınız.
+                        </span>
+                        <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary btn-sm fw-bold rounded-3">Giriş Yap</a>
+                    {% endif %}
                 </div>
             {% else %}
             {% for s in sorular %}
@@ -367,12 +384,18 @@
                     </ul>
                 </div>
                 <div class="d-grid gap-2">
-                    <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary fw-bold py-2 rounded-3">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap ve Detayları Gör
-                    </a>
-                    <a href="{% url 'kayit_ol' %}" class="btn ke-btn-gold fw-bold py-2 rounded-3">
-                        <i class="bi bi-person-plus-fill me-1"></i>.edu.tr ile Ücretsiz Kayıt Ol
-                    </a>
+                    {% if belge_onay_bekliyor %}
+                        <a href="{% url 'basvuru_durumu' %}" class="btn btn-primary fw-bold py-2 rounded-3">
+                            <i class="bi bi-patch-check-fill me-1"></i>Başvuru &amp; Belge Durumunu Gör
+                        </a>
+                    {% else %}
+                        <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-primary fw-bold py-2 rounded-3">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap ve Detayları Gör
+                        </a>
+                        <a href="{% url 'kayit_ol' %}" class="btn ke-btn-gold fw-bold py-2 rounded-3">
+                            <i class="bi bi-person-plus-fill me-1"></i>.edu.tr ile Ücretsiz Kayıt Ol
+                        </a>
+                    {% endif %}
                 </div>
             {% else %}
             <div class="text-center mb-3">

@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from .models import Ilan, Kullanici, SicilBelgesi, OgrenciBelgesi
+from .verification import tam_onayli_ogrenci_mi
 
 ILCE_MERKEZ_KOORD = {
     'Atakum': (41.3315, 36.2650),
@@ -45,7 +46,7 @@ def _yayindaki_ilanlar():
 
 
 def _ilan_serialize(request, ilan, detayli=False):
-    uye_mi = bool(getattr(request, 'user', None) and request.user.is_authenticated)
+    uye_mi = tam_onayli_ogrenci_mi(getattr(request, 'user', None))
     if uye_mi:
         lat = ilan.enlem
         lng = ilan.boylam

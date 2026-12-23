@@ -4,7 +4,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from .models import (
-    Kullanici, KullaniciProfili, SicilBelgesi,
+    Kullanici, KullaniciProfili, OgrenciBelgesi, SicilBelgesi,
     Ilan, IlanSoru, Mesaj, Favori, Sikayet
 )
 from .emails import sicil_onay_maili_gonder
@@ -31,6 +31,10 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         )
         KullaniciProfili.objects.create(kullanici=self.sahip)
         KullaniciProfili.objects.create(kullanici=self.ogrenci)
+        OgrenciBelgesi.objects.create(kullanici=self.sahip, onay_durumu=True, durum='Onaylandı')
+        SicilBelgesi.objects.create(kullanici=self.sahip, onay_durumu=True, durum='Onaylandı')
+        OgrenciBelgesi.objects.create(kullanici=self.ogrenci, onay_durumu=True, durum='Onaylandı')
+        SicilBelgesi.objects.create(kullanici=self.ogrenci, onay_durumu=True, durum='Onaylandı')
         self.ilan = Ilan.objects.create(
             kullanici=self.sahip,
             baslik='Atakum Sahile Yakın 2+1 Ev Arkadaşı',
@@ -107,6 +111,7 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertEqual(mail.outbox[0].to, ['ogrenci@samsun.edu.tr'])
 
     def test_sicil_onay_maili_gider(self):
+        SicilBelgesi.objects.filter(kullanici=self.ogrenci).delete()
         pdf = SimpleUploadedFile('sicil.pdf', b'%PDF-1.4 test', content_type='application/pdf')
         belge = SicilBelgesi.objects.create(kullanici=self.ogrenci, dosya=pdf, onay_durumu=True)
         sonuc = sicil_onay_maili_gonder(None, belge)
@@ -115,6 +120,7 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         self.assertIn('Onaylandı', mail.outbox[0].subject)
 
     def test_belge_yukleme_sadece_pdf_kabul_eder(self):
+        SicilBelgesi.objects.filter(kullanici=self.ogrenci).delete()
         self.client.force_login(self.ogrenci)
         sahte = SimpleUploadedFile('not_pdf.txt', b'hello', content_type='text/plain')
         response = self.client.post(reverse('belge_yukle'), {
@@ -349,6 +355,8 @@ class BildirimVeDuzeltmeTestleri(TestCase):
 
     def test_ogrenci_ve_adli_sicil_magic_bytes_ayri_degerlendirme_ve_yetkili_erisim(self):
         from .models import OgrenciBelgesi, Itiraz
+        OgrenciBelgesi.objects.filter(kullanici=self.ogrenci).delete()
+        SicilBelgesi.objects.filter(kullanici=self.ogrenci).delete()
         self.client.force_login(self.ogrenci)
 
         # Sahte PDF içeriği reddedilir (magic bytes kontrolü)
@@ -454,6 +462,8 @@ class BildirimVeDuzeltmeTestleri(TestCase):
 
     def test_ilan_onay_kapisi_risk_analizi_ve_yenileme(self):
         from .models import OgrenciBelgesi
+        OgrenciBelgesi.objects.filter(kullanici=self.ogrenci).delete()
+        SicilBelgesi.objects.filter(kullanici=self.ogrenci).delete()
         SicilBelgesi.objects.create(kullanici=self.ogrenci, onay_durumu=True, durum='Onaylandı')
         self.client.force_login(self.ogrenci)
         # Öğrenci belgesi olmadan ilan ekleme engellenmeli
@@ -785,7 +795,9 @@ class BildirimVeDuzeltmeTestleri(TestCase):
 
         # 2) Yüklenen PDF diskte AES/Fernet ile şifreli (KE_ENC_V1:) saklanmalı, yetkili indirmede %PDF- dönmeli
         sahte_pdf = SimpleUploadedFile("ogrenci.pdf", b"%PDF-1.4\nSamsun Universitesi Aktif Ogrenci", content_type="application/pdf")
-        ob = OgrenciBelgesi.objects.create(kullanici=self.ogrenci, dosya=sahte_pdf)
+        ob = self.ogrenci.ogrenci_belgesi
+        ob.dosya = sahte_pdf
+        ob.save()
         with open(ob.dosya.path, 'rb') as f:
             disk_bayt = f.read()
         self.assertTrue(disk_bayt.startswith(DOSYA_ONEK))
@@ -840,3 +852,44 @@ class BildirimVeDuzeltmeTestleri(TestCase):
         r_login = self.client.get(reverse('giris_yap'))
         self.assertEqual(r_login.status_code, 200)
         self.assertIn('csrftoken', r_login.cookies)
+
+    def test_belge_onaysiz_kullanici_detay_ve_mesaj_kilidi(self):
+        # Belgeleri henüz onaylanmamış (İncelemede) öğrenci giriş yapsa bile ilan detayı/konum ve mesajlaşma kilitli olmalı
+        bekleyen = Kullanici.objects.create_user(
+            username='onay_bekleyen', email='bekleyen@samsun.edu.tr', password='TestPassword123!',
+            eposta_dogrulandi=True, hesap_durumu='İncelemede',
+        )
+        OgrenciBelgesi.objects.create(kullanici=bekleyen, onay_durumu=False, durum='İncelemede')
+        SicilBelgesi.objects.create(kullanici=bekleyen, onay_durumu=False, durum='İncelemede')
+
+        self.ilan.mahalle = 'Gizli Sokak No 99'
+        self.ilan.save(update_fields=['mahalle'])
+
+        self.client.force_login(bekleyen)
+
+        # 1) İlan detayında açık sokak/sahip/konum kilitli olmalı
+        r_det = self.client.get(reverse('ilan_detay', args=[self.ilan.id]))
+        self.assertEqual(r_det.status_code, 200)
+        html = r_det.content.decode('utf-8')
+        self.assertNotIn('Gizli Sokak No 99', html)
+        self.assertNotIn('@ilan_sahibi', html)
+        self.assertIn('Belgeleriniz Onay Aşamasında', html)
+
+        # 2) Soru sorma engellenmeli
+        r_soru = self.client.post(reverse('ilan_detay', args=[self.ilan.id]), {'soru_gonder': '1', 'soru_metni': 'Merhaba'})
+        self.assertEqual(r_soru.status_code, 302)
+        self.assertIn('/basvuru-durumu/', r_soru['Location'])
+        self.assertEqual(IlanSoru.objects.count(), 0)
+
+        # 3) Mesajlar kutusu ve DM sohbeti kilitli olmalı
+        r_msg = self.client.get(reverse('mesajlar_kutusu'))
+        self.assertEqual(r_msg.status_code, 302)
+        self.assertIn('/basvuru-durumu/', r_msg['Location'])
+
+        r_dm = self.client.post(
+            reverse('sohbet_detay', args=[self.sahip.id]),
+            {'icerik': 'Merhaba'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(r_dm.status_code, 403)
+        self.assertEqual(Mesaj.objects.count(), 0)
