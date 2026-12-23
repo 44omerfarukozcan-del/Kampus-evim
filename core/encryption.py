@@ -7,6 +7,7 @@ KampüsEvim — KVKK Uyumlu Kişisel Veri & Hassas Belge Şifreleme Modülü
 """
 
 import base64
+from functools import lru_cache
 import hashlib
 import hmac
 import logging
@@ -21,22 +22,34 @@ DOSYA_ONEK = b'KE_ENC_V1:'
 METIN_ONEK = 'enc:v1:'
 
 
-def _anahtar_baytlari():
+def _anahtar_kaynagi():
     ham = getattr(settings, 'FIELD_ENCRYPTION_KEY', '') or os.environ.get('FIELD_ENCRYPTION_KEY', '')
     if ham:
-        kaynak = ham.encode('utf-8')
-    else:
-        kaynak = (getattr(settings, 'SECRET_KEY', 'kampusevim-default-key') or 'kampusevim-default-key').encode('utf-8')
+        return ham.encode('utf-8')
+    return (getattr(settings, 'SECRET_KEY', 'kampusevim-default-key') or 'kampusevim-default-key').encode('utf-8')
+
+
+@lru_cache(maxsize=4)
+def _anahtar_baytlari_onbellekli(kaynak):
     return hashlib.pbkdf2_hmac('sha256', kaynak, b'kampusevim-kvkk-aes-salt-v1', 120_000, dklen=32)
 
 
-def _fernet_al():
+def _anahtar_baytlari():
+    return _anahtar_baytlari_onbellekli(_anahtar_kaynagi())
+
+
+@lru_cache(maxsize=4)
+def _fernet_onbellekli(kaynak):
     try:
         from cryptography.fernet import Fernet
-        fernet_key = base64.urlsafe_b64encode(_anahtar_baytlari())
+        fernet_key = base64.urlsafe_b64encode(_anahtar_baytlari_onbellekli(kaynak))
         return Fernet(fernet_key)
     except Exception:
         return None
+
+
+def _fernet_al():
+    return _fernet_onbellekli(_anahtar_kaynagi())
 
 
 def _yedek_stream_xor(veri, nonce, anahtar):

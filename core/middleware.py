@@ -10,7 +10,7 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
-from django.db import connections
+from django.db import connection, connections
 
 from .models import ZiyaretGunlugu
 
@@ -122,17 +122,17 @@ def _ip_konum_sorgula(ip):
     return sonuc
 
 
-def _arka_planda_konum_guncelle(kayit_id, ham_ip):
-    """Sayfa hızını 0 ms etkilemeden ziyaret kaydına ülke/şehir bilgisini yazar ve DB bağlantısını temizce kapatır."""
+def _arka_planda_ziyaret_kaydet(kayit_verisi, ham_ip, konum_hazir):
+    """Ziyaret kaydını ve gerekirse IP konumunu arka planda kaydeder (0 ms yanıt gecikmesi)."""
     if not _GEO_SEMAPHORE.acquire(blocking=False):
         return
     try:
-        ulke, sehir, kod = _ip_konum_sorgula(ham_ip)
-        ZiyaretGunlugu.objects.filter(id=kayit_id).update(
-            ulke=ulke,
-            sehir=sehir,
-            ulke_kodu=kod,
-        )
+        if not konum_hazir and ham_ip:
+            ulke, sehir, kod = _ip_konum_sorgula(ham_ip)
+            kayit_verisi['ulke'] = ulke
+            kayit_verisi['sehir'] = sehir
+            kayit_verisi['ulke_kodu'] = kod
+        ZiyaretGunlugu.objects.create(**kayit_verisi)
     except Exception:
         pass
     finally:
@@ -313,27 +313,27 @@ class ZiyaretTakipMiddleware:
 
             ulke, sehir, kod = onbellek_konum if onbellek_konum else ('', '', '')
 
-            kayit = ZiyaretGunlugu.objects.create(
-                kullanici=kullanici,
-                oturum_anahtari=oturum_kodu,
-                sayfa=path[:255],
-                sayfa_basligi=_sayfa_etiketi(path),
-                cihaz=cihaz,
-                tarayici=tarayici,
-                ulke=ulke,
-                sehir=sehir,
-                ulke_kodu=kod,
-                ip_ozet=ip_ozet,
-                yonlendiren=yonlendiren,
-            )
-
-            if not onbellek_konum and ham_ip:
-                t = threading.Thread(
-                    target=_arka_planda_konum_guncelle,
-                    args=(kayit.id, ham_ip),
+            kayit_verisi = {
+                'kullanici_id': kullanici.id if kullanici else None,
+                'oturum_anahtari': oturum_kodu,
+                'sayfa': path[:255],
+                'sayfa_basligi': _sayfa_etiketi(path),
+                'cihaz': cihaz,
+                'tarayici': tarayici,
+                'ulke': ulke,
+                'sehir': sehir,
+                'ulke_kodu': kod,
+                'ip_ozet': ip_ozet,
+                'yonlendiren': yonlendiren,
+            }
+            if connection.in_atomic_block:
+                ZiyaretGunlugu.objects.create(**kayit_verisi)
+            else:
+                threading.Thread(
+                    target=_arka_planda_ziyaret_kaydet,
+                    args=(kayit_verisi, ham_ip, bool(onbellek_konum)),
                     daemon=True,
-                )
-                t.start()
+                ).start()
         except Exception:
             pass
 

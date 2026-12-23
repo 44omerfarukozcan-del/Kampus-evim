@@ -95,18 +95,18 @@
             touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
-        /* Anlık Üst Gezinme İlerleme Çubuğu (0 ms dokunma tepkisi) */
+        /* Anlık Üst Gezinme İlerleme Çubuğu (iPhone Dynamic Island altında net görünür) */
         #keNavProgress {
             position: fixed;
-            top: 0;
+            top: env(safe-area-inset-top, 0px);
             left: 0;
             width: 0;
-            height: 3px;
+            height: 3.5px;
             background: linear-gradient(90deg, #fbbf24, #f59e0b, #38bdf8);
             z-index: 9999;
             opacity: 0;
             pointer-events: none;
-            transition: width 0.25s ease-out, opacity 0.18s ease;
+            transition: width 0.22s ease-out, opacity 0.16s ease;
         }
         #keNavProgress.aktif {
             opacity: 1;
@@ -1139,16 +1139,17 @@
             }
         })();
 
-        // Mobil Sıfır Gecikme: Anlık Dokunma Tepkisi, Akıllı Ön-Yükleme (Prefetch) ve Üst İlerleme Çubuğu
+        // Mobil Sıfır Gecikme: iOS Safari dahil anlık dokunma tepkisi, alt menü geçişi & üst ilerleme çubuğu
         (function() {
             var bar = document.getElementById('keNavProgress');
             var prefetched = Object.create(null);
+            var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
 
             function startBar() {
                 if (!bar) return;
                 bar.classList.add('aktif');
-                bar.style.width = '38%';
-                setTimeout(function() { if (bar.classList.contains('aktif')) bar.style.width = '78%'; }, 180);
+                bar.style.width = '42%';
+                setTimeout(function() { if (bar.classList.contains('aktif')) bar.style.width = '82%'; }, 160);
             }
             function resetBar() {
                 if (!bar) return;
@@ -1170,7 +1171,7 @@
             }
 
             function prefetchUrl(href) {
-                if (prefetched[href]) return;
+                if (isIOS || prefetched[href]) return;
                 prefetched[href] = true;
                 var l = document.createElement('link');
                 l.rel = 'prefetch';
@@ -1178,11 +1179,6 @@
                 l.as = 'document';
                 document.head.appendChild(l);
             }
-
-            document.addEventListener('touchstart', function(e) {
-                var a = e.target.closest('a');
-                if (canPrefetch(a)) prefetchUrl(a.href);
-            }, { passive: true });
 
             document.addEventListener('pointerdown', function(e) {
                 var a = e.target.closest('a');
