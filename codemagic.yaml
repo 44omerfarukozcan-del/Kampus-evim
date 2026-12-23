@@ -6,9 +6,6 @@ workflows:
     integrations:
       app_store_connect: GitHubActions
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.kampusevim.ios
       vars:
         BUNDLE_ID: "com.kampusevim.ios"
         XCODE_PROJECT: "ios_app/ios/App/App.xcodeproj"
@@ -23,8 +20,13 @@ workflows:
           npm ci
           npx cap sync ios
 
-      - name: Otomatik Apple imzalama profillerini projeye uygula
+      - name: Apple Distribution sertifikasi ve App Store profilini otomatik olustur
         script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
           xcode-project use-profiles --project "$XCODE_PROJECT"
 
       - name: Derleme numarasini otomatik artir
