@@ -761,6 +761,14 @@ class BildirimVeDuzeltmeTestleri(TestCase):
             "numaranı bana verir misin",
             "telini atsana",
             "instagramını söyler misin",
+            "i n s t a ver",
+            "mailini versene",
+            "bana mail at",
+            "e-posta adresin ne",
+            "gmailim ahmet55",
+            "samsun.edu.tr den yaz",
+            "beni ara konuşalım",
+            "site dışı konuşalım",
             "mailim test@gmail.com yaz",
             "TR33 0006 1005 1978 6457 8413 26 hesaba at",
         ]
@@ -769,11 +777,12 @@ class BildirimVeDuzeltmeTestleri(TestCase):
             self.assertTrue(ihlal, f"Engellenmesi gerekirdi: {ornek}")
             self.assertTrue(len(msj) > 10)
 
-        # Normal öğrenci mesajları engellenmemeli (kira/oda/tarih gibi sayılar serbest)
+        # Normal öğrenci mesajları engellenmemeli (kira/oda/tarih/İsmail gibi isimler serbest)
         serbestler = [
-            "Merhaba, Atakum 2+1 ev için kira 7500 TL mi?",
+            "Merhaba İsmail, Atakum 2+1 ev için kira 7500 TL mi?",
             "Saat 14:30 gibi evi görmeye gelebilir miyim?",
             "Faturalar aylık ortalama 1200 TL civarı tutuyor.",
+            "Evde internet ve doğalgaz var mı, tramvaya kaç dakika?",
         ]
         for ornek in serbestler:
             ihlal, _ = dis_iletisim_ihlali_tespit_et(ornek)

@@ -648,39 +648,63 @@ ODEME_UYARI_DESENLERI = (
     r'\bhesap\s*no\b', r'\bpeşinat\b', r'\bpesinat\b', r'\bpara\s*gönder\b',
 )
 
-# Telefon numarası, sosyal medya, e-posta, harici link ve IBAN paylaşım/isteme desenleri
+# Telefon numarası, mail, sosyal medya, harici uygulama, link ve IBAN (sıfır taviz anti-bypass)
 DIS_ILETISIM_PLATFORM_DESENLERI = (
+    # WhatsApp / Telegram / Instagram / Sosyal Medya / Harici Uygulamalar
     r'\bwhat[\s.\-_]*s[\s.\-_]*a+p+\b',
     r'\bwat[\s.\-_]*s[\s.\-_]*a+p+\b',
     r'\bvatsap\b',
-    r'\bwp(?:\'?den|\'?dan|\'?ten|\'?tan|den|dan)?\b',
+    r'\bwp(?:[a-zçğıöşü\']*)?\b',
     r'\bw[\s.\-_]+p\b',
-    r'\binsta(?:gram)?(?:\'?dan|\'?da|dan|da|m|n|ni|nı)?\b',
-    r'\big(?:\s*[:=]|\s+hesab|\s+ad|\s+ver|\s+at|\s+ne)\b',
-    r'\btelegram(?:dan|da|in|ın|im|ım)?\b',
-    r'\bsnap(?:chat)?\b',
-    r'\bdiscord\b',
-    r'\btiktok\b',
-    r'\bfacebook\b',
+    r'\binsta(?:g|gram)?[a-zçğıöşü\']*\b',
+    r'\bi[\s.\-_]*n[\s.\-_]*s[\s.\-_]*t[\s.\-_]*a\b',
+    r'\big(?:\s*[:=]|\s+(?:hesab|ad|ver|at|ne|nedir|yaz|ekle|var|mı|mi|kaç|kac))',
+    r'\btelegram[a-zçğıöşü\']*\b',
+    r'\btg(?:\s*[:=]|\s+(?:hesab|ad|ver|at|ne|yaz|ekle|gel))',
+    r'\bsnap(?:chat)?[a-zçğıöşü\']*\b',
+    r'\bdiscord[a-zçğıöşü\']*\b',
+    r'\btiktok[a-zçğıöşü\']*\b',
+    r'\bfacebook[a-zçğıöşü\']*\b',
+    r'\bmessenger[a-zçğıöşü\']*\b',
+    r'\btwitter[a-zçğıöşü\']*\b',
+    r'\blinkedin[a-zçğıöşü\']*\b',
+    r'\bsignal\b',
+    r'\bviber\b',
+    r'\bskype\b',
+    r'\bfacetime\b',
+    r'\bimessage\b',
+    r'\bsms(?:\s+at|\s+yaz|\s+gönder|\s+gonder)?\b',
+    # E-posta / Mail / Sağlayıcılar & Uzantılar (İsmail gibi isimleri engellememek için \b ile başlar)
+    r'\b(?:e[\s.\-_]*)?mail[a-zçğıöşü\']*\b',
+    r'\be[\s.\-_]*posta[a-zçğıöşü\']*\b',
+    r'\bgmail[a-zçğıöşü\']*\b',
+    r'\bhotmail[a-zçğıöşü\']*\b',
+    r'\boutlook[a-zçğıöşü\']*\b',
+    r'\bicloud[a-zçğıöşü\']*\b',
+    r'\byahoo[a-zçğıöşü\']*\b',
+    r'\byandex[a-zçğıöşü\']*\b',
+    r'\b(?:et|at)\s+(?:gmail|hotmail|outlook|samsun|omu)\b',
+    r'\b[a-z0-9._%+\-]+\s*(?:@|\(at\)|\[at\])\s*[a-z0-9.\-]+\b',
+    r'\.(?:com|net|org|edu|gov|tr|me|io|co)\b',
+    r'\bnokta\s*(?:com|net|edu|tr)\b',
+    # Harici linkler & @kullanıcıadı etiketleri
     r'\bwa\.me\b',
     r'\bt\.me\b',
+    r'\bx\.com\b',
     r'https?://',
-    r'\bwww\.[a-z0-9\-]+\.[a-z]{2,}\b',
-    r'[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}',
-    r'(?:^|\s)@[a-z0-9._]{3,30}\b',
+    r'\bwww\.[a-z0-9\-]+',
+    r'(?:^|\s)@[a-z0-9._]{2,30}\b',
 )
 
 DIS_ILETISIM_ISTEME_DESENLERI = (
-    # "numaranı versene", "bana numaranı verir misin", "numaranı bana atsana", "numaranı alabilir miyim", "numara kaç"
-    r'\bnumara[a-zçğıöşü]*\b(?:\s+[a-zçğıöşü]+){0,3}\s+(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|alayım|alayim|yolla|söyle|soyle|kaç|kac|ne|nedir|iste)[a-zçğıöşü]*',
-    r'\b(?:ver|at|yaz|paylaş|paylas|gönder|gonder|yolla|söyle|soyle)[a-zçğıöşü]*\s+(?:bana\s+)?numara[a-zçğıöşü]*\b',
-    # "telini versene", "telefonunu atsana", "telefon numaran kaç", "tel no"
-    r'\b(?:tel|telefon|cep|gsm)[a-zçğıöşü]*\b(?:\s+[a-zçğıöşü]+){0,3}\s+(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|alayım|alayim|yolla|söyle|soyle|kaç|kac|ne|nedir|no|numara)[a-zçğıöşü]*',
+    # Numara / Telefon / Cep / GSM geçerek isteme, paylaşma veya ima etme
+    r'\bnumara(?:n|nı|ni|na|m|mı|mi|ma|sını|sini|yı|yi|lar)?[a-zçğıöşü\']*\b',
+    r'\b(?:tel|telefon|cep|gsm)(?:in|ini|un|unu|im|imi|um|umu|dan|den|la|le|no|numara)[a-zçğıöşü\']*\b',
+    r'\b(?:tel|telefon|cep|gsm)\b(?:\s+[a-zçğıöşü]+){0,3}\s+(?:ver|at|yaz|paylaş|paylas|gönder|gonder|bırak|birak|alabilir|alayım|alayim|yolla|söyle|soyle|kaç|kac|ne|nedir|no|numara|konuş|konus|ara)[a-zçğıöşü]*',
     r'\btel\s*no\b',
-    # "wp var mı", "insta versene", "sosyal medya hesabın ne"
-    r'\b(?:numara|telefon|wp|whatsapp|insta|instagram|sosyal\s*medya)[a-zçğıöşü]*\s*(?:paylaş|paylas|iste|at|ver|yaz|söyle|soyle|var\s*mı|var\s*mi|alabilir|hesab)[a-zçğıöşü]*',
-    r'\b(?:dışarıdan|disaridan|site\s*dışı|site\s*disi)\s*(?:konuş|konus|yazış|yazis|görüş|gorus|iletişim|iletisim)[a-zçğıöşü]*',
-    r'\b(?:wp|whatsapp|insta|instagram|telegram)[a-zçğıöşü\']*\s+(?:yaz|ekle|ulaş|ulas|konuş|konus|gel|görüş|gorus)[a-zçğıöşü]*',
+    r'\b(?:beni\s+ara|ara\s+beni|arayayım|arayayim|arayabilir\s+miyim|çaldır|caldir|çağrı\s+at|cagri\s+at)\b',
+    r'\b(?:sosyal\s*medya|dışarıdan|disaridan|site\s*dışı|site\s*disi|buradan\s*değil|buradan\s*degil|özelden\s*yaz|ozelden\s*yaz)\b',
+    r'\b(?:hesabın|hesabin|kullanıcı\s*adın|kullanici\s*adin)[a-zçğıöşü]*\s*(?:ne|nedir|ver|at|yaz|söyle|soyle|paylaş|paylas)[a-zçğıöşü]*',
 )
 
 RAKAM_KELIMELERI = {
@@ -741,13 +765,26 @@ def dis_iletisim_ihlali_tespit_et(icerik):
             "Lütfen görüşmelerinizi KampüsEvim platformu içinden devam ettirin."
         )
 
-    # 4) WhatsApp / Instagram / Telegram / E-posta / Harici link / @handle
+    # 4) WhatsApp / Instagram / Telegram / E-posta / Harici link / @handle (boşlukla gizlenenler dahil)
+    bosluksuz = re.sub(r'[\s.\-_]+', '', sade)
+    gizli_platformlar = (
+        'whatsapp', 'watsap', 'vatsap', 'instagram', 'telegram', 'snapchat',
+        'discord', 'tiktok', 'facebook', 'linkedin', 'gmail', 'hotmail',
+        'outlook', 'icloud', 'eposta', 'facetime', 'imessage',
+    )
+    if any(p in bosluksuz for p in gizli_platformlar):
+        return True, (
+            "🛡️ Güvenliğiniz için telefon, e-posta, WhatsApp, Instagram veya herhangi bir dış iletişim "
+            "kanalı paylaşmak/istemek kesinlikle engellenmiştir. Tüm görüşmelerinizi yalnızca KampüsEvim "
+            "sohbet ekranından güvenle sürdürebilirsiniz."
+        )
+
     for desen in DIS_ILETISIM_PLATFORM_DESENLERI:
         if re.search(desen, norm) or re.search(desen, sade):
             return True, (
-                "🛡️ Güvenliğiniz ve site dışı dolandırıcılığa karşı koruma için WhatsApp, Instagram, "
-                "Telegram, e-posta veya harici bağlantı paylaşmak engellenmiştir. "
-                "Tüm görüşmelerinizi KampüsEvim sohbetinden güvenle yapabilirsiniz."
+                "🛡️ Güvenliğiniz için telefon, e-posta, WhatsApp, Instagram veya herhangi bir dış iletişim "
+                "kanalı paylaşmak/istemek kesinlikle engellenmiştir. Tüm görüşmelerinizi yalnızca KampüsEvim "
+                "sohbet ekranından güvenle sürdürebilirsiniz."
             )
 
     # 5) Karşı taraftan numara / dış iletişim isteme
