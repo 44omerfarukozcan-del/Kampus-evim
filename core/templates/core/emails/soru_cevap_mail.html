@@ -12,14 +12,14 @@
                 <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e5e7eb; box-shadow:0 4px 16px rgba(15,23,42,0.06);">
                     <!-- Üst Marka Çubuğu -->
                     <tr>
-                        <td style="background-color:#0d6efd; padding:20px 28px; border-bottom:4px solid #ffc107;">
+                        <td style="background-color:#111827; padding:20px 28px; border-bottom:4px solid #e11d48;">
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                                 <tr>
                                     <td style="font-size:22px; font-weight:800; color:#ffffff; letter-spacing:-0.3px;">
-                                        🏠 KampüsEvim
+                                        🏠 Kampüs<span style="color:#fb7185;">Evim</span>
                                     </td>
                                     <td align="right">
-                                        <span style="display:inline-block; background-color:#22c55e; color:#ffffff; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px;">
+                                        <span style="display:inline-block; background-color:#16a34a; color:#ffffff; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px;">
                                             ✅ SORUNUZ CEVAPLANDI
                                         </span>
                                     </td>
@@ -35,7 +35,7 @@
                                 Merhaba <strong>{% if soran.first_name %}{{ soran.first_name }} {{ soran.last_name }}{% else %}{{ soran.username }}{% endif %}</strong>,
                             </p>
                             <p style="margin:0 0 20px; font-size:15px; line-height:1.6; color:#4b5563;">
-                                İlan sahibi <strong style="color:#0d6efd;">@{{ ilan_sahibi.username }}</strong>, <strong>"{{ ilan.baslik }}"</strong> başlıklı ilana sorduğunuz soruyu yanıtladı.
+                                İlan sahibi <strong style="color:#e11d48;">@{{ ilan_sahibi.username }}</strong>, <strong>"{{ ilan.baslik }}"</strong> başlıklı ilana sorduğunuz soruyu yanıtladı.
                             </p>
 
                             <!-- Sorunuz -->
@@ -66,7 +66,7 @@
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                                 <tr>
                                     <td align="center">
-                                        <a href="{{ ilan_url }}" style="display:inline-block; background-color:#ffc107; color:#111827; font-size:15px; font-weight:800; text-decoration:none; padding:13px 32px; border-radius:8px; box-shadow:0 2px 6px rgba(255,193,7,0.35);">
+                                        <a href="{{ ilan_url }}" style="display:inline-block; background-color:#e11d48; color:#ffffff; font-size:15px; font-weight:800; text-decoration:none; padding:13px 32px; border-radius:8px; box-shadow:0 2px 6px rgba(225,29,72,0.32);">
                                             İlanı ve Cevabı Görüntüle ➔
                                         </a>
                                     </td>
@@ -77,9 +77,9 @@
 
                     <!-- Alt Bilgi -->
                     <tr>
-                        <td style="background-color:#1e293b; padding:18px 28px; text-align:center; color:#cbd5e1; font-size:12px; line-height:1.6;">
-                            Bu bildirim <a href="{{ site_url }}" style="color:#ffc107; text-decoration:none; font-weight:700;">KampüsEvim</a> tarafından otomatik olarak gönderilmiştir.<br>
-                            <a href="{{ gizlilik_url }}" style="color:#94a3b8; text-decoration:underline;">Gizlilik Politikası</a> &bull; Samsun, Türkiye
+                        <td style="background-color:#111827; padding:18px 28px; text-align:center; color:#d4d4d8; font-size:12px; line-height:1.6;">
+                            Bu bildirim <a href="{{ site_url }}" style="color:#fb7185; text-decoration:none; font-weight:700;">KampüsEvim</a> tarafından otomatik olarak gönderilmiştir.<br>
+                            <a href="{{ gizlilik_url }}" style="color:#a1a1aa; text-decoration:underline;">Gizlilik Politikası</a> &bull; Samsun, Türkiye
                         </td>
                     </tr>
                 </table>

@@ -3,10 +3,10 @@
 {% block title %}Yönetim ve Güvenlik Merkezi - KampüsEvim{% endblock %}
 
 {% block content %}
-<div class="mb-4 p-4 rounded-4 text-white shadow-sm" style="background: linear-gradient(135deg, #091838 0%, #163780 65%, #1d4ed8 100%);">
+<div class="mb-4 p-4 rounded-4 text-white shadow-sm" style="background: linear-gradient(135deg, #111827 0%, #18181b 58%, #9f1239 100%);">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <span class="badge bg-warning text-dark fw-bold rounded-pill px-3 py-1 mb-2">🛡️ 2FA Korumalı Yönetim Paneli</span>
+            <span class="badge ke-badge-coral fw-bold rounded-pill px-3 py-1 mb-2">🛡️ 2FA Korumalı Yönetim Paneli</span>
             <h2 class="fw-bold mb-0">KampüsEvim Yönetici Merkezi</h2>
             <small style="color: rgba(255,255,255,0.82);">Yönetici: @{{ user.username }} • Rol: {{ user.get_yonetici_rolu_display }}</small>
         </div>

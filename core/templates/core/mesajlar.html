@@ -16,7 +16,7 @@
             {% for kisi in kisiler %}
                 <a href="{% url 'sohbet_detay' kisi.id %}" class="list-group-item list-group-item-action p-3 d-flex justify-content-between align-items-center gap-3">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 48px; height: 48px; background: linear-gradient(135deg, #0f2557, #2563eb);">
+                        <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 48px; height: 48px; background: linear-gradient(135deg, #18181b, #e11d48);">
                             {{ kisi.username|make_list|first|upper }}
                         </div>
                         <div>

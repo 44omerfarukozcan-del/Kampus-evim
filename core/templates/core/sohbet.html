@@ -5,11 +5,11 @@
 {% block content %}
 <div class="mx-auto" style="max-width: 780px;">
     <div class="ke-card overflow-hidden">
-        <div class="p-3 text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);">
+        <div class="p-3 text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #111827 0%, #27272a 60%, #9f1239 100%);">
             <div>
                 <h5 class="mb-0 fw-bold">💬 @{{ karsi_taraf.username }} ({{ karsi_taraf.first_name }} {{ karsi_taraf.last_name }})</h5>
                 {% if eslesme_puani is not None %}
-                    <small class="badge bg-warning text-dark mt-1 fw-bold">🤝 Ev Arkadaşlığı Uyumunuz: %{{ eslesme_puani }}</small>
+                    <small class="badge ke-badge-coral mt-1 fw-bold">🤝 Ev Arkadaşlığı Uyumunuz: %{{ eslesme_puani }}</small>
                 {% endif %}
             </div>
             <div class="d-flex gap-2">

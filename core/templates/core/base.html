@@ -36,7 +36,7 @@
     </script>
     <!-- iPhone (iOS) & Android PWA Uygulama Ayarları -->
     <link rel="manifest" href="{% url 'pwa_manifest' %}">
-    <meta name="theme-color" content="#0f2557">
+    <meta name="theme-color" content="#111827">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -76,15 +76,60 @@
 
     <style>
         :root {
-            --ke-navy: #0f2557;
-            --ke-blue: #1d4ed8;
-            --ke-sky: #2563eb;
-            --ke-gold: #f59e0b;
-            --ke-gold-dark: #d97706;
-            --ke-bg: #f4f7fb;
-            --ke-ink: #0f172a;
-            --ke-muted: #64748b;
-            --ke-border: rgba(15, 37, 87, 0.08);
+            --ke-navy: #111827;
+            --ke-blue: #e11d48;
+            --ke-sky: #f43f5e;
+            --ke-gold: #e11d48;
+            --ke-gold-dark: #be123c;
+            --ke-bg: #f8f8fa;
+            --ke-ink: #111827;
+            --ke-muted: #52525b;
+            --ke-border: rgba(17, 24, 39, 0.08);
+            --bs-primary: #e11d48;
+            --bs-primary-rgb: 225, 29, 72;
+            --bs-link-color: #e11d48;
+            --bs-link-color-rgb: 225, 29, 72;
+            --bs-link-hover-color: #be123c;
+            --bs-link-hover-color-rgb: 190, 18, 60;
+        }
+        .btn-primary {
+            --bs-btn-bg: #e11d48;
+            --bs-btn-border-color: #e11d48;
+            --bs-btn-hover-bg: #be123c;
+            --bs-btn-hover-border-color: #be123c;
+            --bs-btn-active-bg: #9f1239;
+            --bs-btn-active-border-color: #9f1239;
+            --bs-btn-disabled-bg: #e11d48;
+            --bs-btn-disabled-border-color: #e11d48;
+        }
+        .btn-outline-primary {
+            --bs-btn-color: #e11d48;
+            --bs-btn-border-color: #e11d48;
+            --bs-btn-hover-bg: #e11d48;
+            --bs-btn-hover-border-color: #e11d48;
+            --bs-btn-hover-color: #ffffff;
+            --bs-btn-active-bg: #be123c;
+            --bs-btn-active-border-color: #be123c;
+            --bs-btn-active-color: #ffffff;
+        }
+        .page-link {
+            color: #e11d48;
+        }
+        .page-link:hover {
+            color: #be123c;
+            background-color: #fff1f2;
+        }
+        .ke-accent-text {
+            color: #fb7185 !important;
+        }
+        .ke-badge-coral {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important;
+            color: #ffffff !important;
+        }
+        .ke-badge-coral-soft {
+            background: #fff1f2 !important;
+            color: #be123c !important;
+            border: 1px solid #fecdd3 !important;
         }
 
         html {
@@ -102,7 +147,7 @@
             left: 0;
             width: 0;
             height: 3.5px;
-            background: linear-gradient(90deg, #fbbf24, #f59e0b, #38bdf8);
+            background: linear-gradient(90deg, #fb7185, #e11d48, #be123c);
             z-index: 9999;
             opacity: 0;
             pointer-events: none;
@@ -125,10 +170,11 @@
             flex: 1;
         }
 
-        /* Navbar */
+        /* Navbar — Antrasit Kömür & Mercan */
         .ke-navbar {
-            background: linear-gradient(90deg, #0b1c44 0%, #163780 55%, #1d4ed8 100%);
-            box-shadow: 0 4px 20px rgba(11, 28, 68, 0.18);
+            background: linear-gradient(90deg, #0f172a 0%, #18181b 55%, #27272a 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 20px rgba(9, 13, 22, 0.22);
             padding-top: 0.7rem;
             padding-bottom: 0.7rem;
         }
@@ -144,16 +190,16 @@
             width: 36px;
             height: 36px;
             border-radius: 10px;
-            background: linear-gradient(135deg, #fbbf24, #f59e0b);
-            color: #0f172a;
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            color: #ffffff;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 1.15rem;
-            box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+            box-shadow: 0 3px 12px rgba(225, 29, 72, 0.38);
         }
         .ke-navbar .nav-link {
-            color: rgba(255, 255, 255, 0.9) !important;
+            color: rgba(255, 255, 255, 0.88) !important;
             font-weight: 600;
             font-size: 0.92rem;
             border-radius: 8px;
@@ -161,16 +207,16 @@
             transition: background-color 0.2s ease, color 0.2s ease;
         }
         .ke-navbar .nav-link:hover {
-            background-color: rgba(255, 255, 255, 0.12);
+            background-color: rgba(255, 255, 255, 0.1);
             color: #fff !important;
         }
         .ke-btn-gold {
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
             border: none;
-            color: #0f172a !important;
+            color: #ffffff !important;
             font-weight: 700;
             border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.32);
+            box-shadow: 0 4px 14px rgba(225, 29, 72, 0.34);
             transition: transform 0.12s ease, box-shadow 0.12s ease;
         }
         .ke-btn-gold:active, .btn:active {
@@ -179,23 +225,23 @@
         @media (hover: hover) and (pointer: fine) {
             .ke-btn-gold:hover {
                 transform: translateY(-1px);
-                box-shadow: 0 6px 16px rgba(245, 158, 11, 0.45);
-                color: #0f172a !important;
+                box-shadow: 0 6px 18px rgba(225, 29, 72, 0.46);
+                color: #ffffff !important;
             }
             .ke-listing-card:hover {
                 transform: translateY(-6px);
-                box-shadow: 0 16px 32px rgba(15, 37, 87, 0.12);
+                box-shadow: 0 16px 32px rgba(17, 24, 39, 0.12);
             }
             .ke-listing-card:hover .ke-img-wrap img {
                 transform: scale(1.06);
             }
             .ke-fav-btn:hover {
                 transform: scale(1.1);
-                color: #ef4444;
+                color: #e11d48;
             }
             .ke-ai-fab:hover {
                 transform: translateY(-3px) scale(1.02);
-                box-shadow: 0 14px 34px rgba(29, 78, 216, 0.45);
+                box-shadow: 0 14px 34px rgba(225, 29, 72, 0.38);
             }
         }
 
@@ -247,7 +293,7 @@
             z-index: 2;
         }
         .ke-price-overlay small {
-            color: #fbbf24;
+            color: #fda4af;
             font-weight: 600;
             font-size: 0.76rem;
         }
@@ -329,24 +375,24 @@
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--ke-blue);
-            box-shadow: 0 0 0 0.22rem rgba(29, 78, 216, 0.16);
+            box-shadow: 0 0 0 0.22rem rgba(225, 29, 72, 0.16);
         }
 
         .bildirim-item:hover {
-            background-color: #f1f5f9;
+            background-color: #f4f4f5;
         }
 
-        /* Footer */
+        /* Footer — Antrasit Kömür */
         .ke-footer {
-            background: linear-gradient(180deg, #0b1939 0%, #071127 100%);
-            color: #cbd5e1;
+            background: linear-gradient(180deg, #111827 0%, #090d16 100%);
+            color: #d4d4d8;
         }
         .ke-footer a {
-            color: #cbd5e1;
+            color: #d4d4d8;
             transition: color 0.2s ease;
         }
         .ke-footer a:hover {
-            color: #fbbf24;
+            color: #fb7185;
         }
 
         /* KampüsAI Yüzen Asistan */
@@ -355,14 +401,14 @@
             right: 22px;
             bottom: 22px;
             z-index: 1050;
-            background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);
+            background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
             color: #ffffff;
-            border: 2px solid #fbbf24;
+            border: 2px solid #f43f5e;
             border-radius: 999px;
             padding: 12px 20px;
             font-weight: 800;
             font-size: 0.94rem;
-            box-shadow: 0 10px 28px rgba(15, 37, 87, 0.35);
+            box-shadow: 0 10px 28px rgba(17, 24, 39, 0.36);
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -379,18 +425,18 @@
             max-height: calc(100vh - 115px);
             background: #ffffff;
             border-radius: 20px;
-            border: 1px solid rgba(15, 37, 87, 0.14);
-            box-shadow: 0 24px 55px rgba(7, 17, 39, 0.28);
+            border: 1px solid rgba(17, 24, 39, 0.14);
+            box-shadow: 0 24px 55px rgba(9, 13, 22, 0.28);
             z-index: 1055;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
         .ke-ai-header {
-            background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);
+            background: linear-gradient(135deg, #111827 0%, #27272a 100%);
             color: #ffffff;
             padding: 14px 18px;
-            border-bottom: 3px solid #fbbf24;
+            border-bottom: 3px solid #e11d48;
         }
         .ke-ai-messages {
             flex: 1;
@@ -398,7 +444,7 @@
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
             padding: 14px;
-            background: #f4f7fb;
+            background: #f8f8fa;
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -413,18 +459,18 @@
         .ke-ai-bubble.bot {
             align-self: flex-start;
             background: #ffffff;
-            border: 1px solid #e2e8f0;
-            color: #0f172a;
+            border: 1px solid #e4e4e7;
+            color: #111827;
         }
         .ke-ai-bubble.user {
             align-self: flex-end;
-            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
             color: #ffffff;
         }
         .ke-ai-chip {
-            border: 1px solid #cbd5e1;
+            border: 1px solid #fecdd3;
             background: #ffffff;
-            color: #1e3a8a;
+            color: #9f1239;
             font-size: 0.76rem;
             font-weight: 600;
             padding: 5px 10px;
@@ -433,14 +479,14 @@
             transition: all 0.15s ease;
         }
         .ke-ai-chip:hover {
-            background: #eff6ff;
-            border-color: #2563eb;
+            background: #fff1f2;
+            border-color: #e11d48;
         }
         .ke-ai-mini-card {
             display: flex;
             gap: 10px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            background: #fafafa;
+            border: 1px solid #e4e4e7;
             border-radius: 12px;
             padding: 8px;
             text-decoration: none;
@@ -448,18 +494,18 @@
             transition: border-color 0.2s ease, transform 0.15s ease;
         }
         .ke-ai-mini-card:hover {
-            border-color: #2563eb;
+            border-color: #e11d48;
             transform: translateY(-1px);
             color: inherit;
         }
-        /* Mobil Alt Uygulama Navigasyon Çubuğu (Yalnızca Mobil / Android TWA) */
+        /* Mobil Alt Uygulama Navigasyon Çubuğu */
         .ke-bottom-nav {
             display: none;
         }
         .ke-mobile-toggler {
             border: none !important;
             padding: 6px 8px;
-            color: #fbbf24 !important;
+            color: #fb7185 !important;
             font-size: 1.65rem;
             line-height: 1;
             background: transparent;
@@ -475,10 +521,10 @@
                 overflow: hidden;
             }
             .ke-navbar {
-                background: linear-gradient(180deg, #091738 0%, #0f2454 100%);
+                background: linear-gradient(180deg, #0f172a 0%, #18181b 100%);
                 padding-top: 0.55rem;
                 padding-bottom: 0.55rem;
-                box-shadow: 0 2px 12px rgba(7, 17, 39, 0.25);
+                box-shadow: 0 2px 12px rgba(9, 13, 22, 0.28);
             }
             .ke-brand {
                 font-size: 1.2rem;
@@ -502,8 +548,8 @@
                 bottom: 0;
                 z-index: 1045;
                 background: rgba(255, 255, 255, 0.98);
-                border-top: 1px solid rgba(15, 37, 87, 0.1);
-                box-shadow: 0 -4px 16px rgba(11, 28, 68, 0.08);
+                border-top: 1px solid rgba(17, 24, 39, 0.1);
+                box-shadow: 0 -4px 16px rgba(17, 24, 39, 0.08);
                 padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
                 transform: translateZ(0);
                 will-change: transform;
@@ -519,7 +565,7 @@
                 justify-content: center;
                 gap: 2px;
                 text-decoration: none;
-                color: #475569;
+                color: #52525b;
                 font-size: 0.67rem;
                 font-weight: 600;
                 padding: 4px 2px;
@@ -528,7 +574,7 @@
             }
             .ke-bottom-nav a:active {
                 transform: scale(0.9);
-                color: #d97706;
+                color: #e11d48;
             }
             .ke-mobile-toggler:active, .ke-ai-fab:active {
                 transform: scale(0.92);
@@ -538,11 +584,11 @@
                 line-height: 1.1;
             }
             .ke-bottom-nav a.aktif {
-                color: #d97706;
+                color: #e11d48;
                 font-weight: 700;
             }
             .ke-bottom-nav a.aktif i {
-                color: #f59e0b;
+                color: #e11d48;
             }
             .ke-bottom-nav .ke-bnav-badge {
                 position: absolute;
@@ -601,7 +647,7 @@
         <div class="container">
             <a class="navbar-brand ke-brand text-white" href="{% url 'ana_sayfa' %}">
                 <span class="ke-brand-icon"><i class="bi bi-house-heart-fill"></i></span>
-                <span>Kampüs<span style="color:#fbbf24;">Evim</span></span>
+                <span>Kampüs<span style="color:#fb7185;">Evim</span></span>
             </a>
             <button class="navbar-toggler ke-mobile-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="Menüyü aç veya kapat">
                 <i class="bi bi-list"></i>
@@ -638,15 +684,15 @@
                             <a class="nav-link dropdown-toggle position-relative d-inline-flex align-items-center" href="#" id="bildirimDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <i class="bi bi-bell-fill me-1"></i>Bildirimler
                                 {% if user.toplam_bildirim_sayisi > 0 %}
-                                    <span class="badge rounded-pill bg-warning text-dark ms-1 fw-bold" style="font-size: 0.7rem;">
+                                    <span class="badge rounded-pill ke-badge-coral ms-1 fw-bold" style="font-size: 0.7rem;">
                                         {{ user.toplam_bildirim_sayisi }}
                                     </span>
                                 {% endif %}
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0 mt-2" aria-labelledby="bildirimDropdown" style="width: 340px; max-height: 430px; overflow-y: auto; border-radius: 14px;">
-                                <li class="p-3 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #0f2557, #1d4ed8); border-top-left-radius: 14px; border-top-right-radius: 14px;">
-                                    <span class="fw-bold"><i class="bi bi-bell-fill me-1 text-warning"></i> Bildirimler</span>
-                                    <span class="badge bg-warning text-dark fw-bold">{{ user.toplam_bildirim_sayisi }} Yeni</span>
+                                <li class="p-3 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg, #111827, #27272a); border-top-left-radius: 14px; border-top-right-radius: 14px;">
+                                    <span class="fw-bold"><i class="bi bi-bell-fill me-1 ke-accent-text"></i> Bildirimler</span>
+                                    <span class="badge ke-badge-coral fw-bold">{{ user.toplam_bildirim_sayisi }} Yeni</span>
                                 </li>
 
                                 {% if user.okunmamis_mesaj_sayisi > 0 %}
@@ -692,7 +738,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'basvuru_durumu' %}"><i class="bi bi-patch-check-fill me-1 text-warning"></i>Durumum</a>
+                            <a class="nav-link" href="{% url 'basvuru_durumu' %}"><i class="bi bi-patch-check-fill me-1 ke-accent-text"></i>Durumum</a>
                         </li>
 
                         <li class="nav-item">
@@ -701,7 +747,7 @@
 
                         {% if user.is_staff %}
                         <li class="nav-item">
-                            <a class="nav-link text-warning fw-bold" href="{% url 'yonetim_dashboard' %}"><i class="bi bi-shield-lock-fill me-1"></i>Yönetim</a>
+                            <a class="nav-link ke-accent-text fw-bold" href="{% url 'yonetim_dashboard' %}"><i class="bi bi-shield-lock-fill me-1"></i>Yönetim</a>
                         </li>
                         {% endif %}
 
@@ -755,20 +801,20 @@
                 <div class="col-lg-5">
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <span class="ke-brand-icon" style="width:32px;height:32px;font-size:1rem;"><i class="bi bi-house-heart-fill"></i></span>
-                        <h5 class="mb-0 fw-bold text-white">Kampüs<span style="color:#fbbf24;">Evim</span></h5>
+                        <h5 class="mb-0 fw-bold text-white">Kampüs<span style="color:#fb7185;">Evim</span></h5>
                     </div>
                     <p class="small mb-3" style="line-height:1.7; max-width:420px;">
                         Samsun'daki üniversite öğrencileri için geliştirilen güvenli ev ve oda arkadaşı platformu.
                         <strong>.edu.tr</strong> doğrulaması, <strong>e-Devlet adli sicil kontrolü</strong> ve akıllı yaşam uyumu algoritması ile her zaman güvende kalın.
                     </p>
                     <div class="d-flex flex-wrap gap-2">
-                        <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-3 py-2">🎓 Sadece .edu.tr</span>
+                        <span class="badge px-3 py-2" style="background:rgba(244,63,94,0.18);color:#fda4af;border:1px solid rgba(244,63,94,0.35);">🎓 Sadece .edu.tr</span>
                         <span class="badge bg-success bg-opacity-25 text-light border border-success border-opacity-25 px-3 py-2">🛡️ Adli Sicil Onaylı</span>
                     </div>
                 </div>
 
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <h6 class="text-uppercase fw-bold text-warning mb-3 small">Platform</h6>
+                    <h6 class="text-uppercase fw-bold ke-accent-text mb-3 small">Platform</h6>
                     <ul class="list-unstyled d-grid gap-2 small">
                         <li><a href="{% url 'ilanlar' %}" class="text-decoration-none">Tüm İlanlar & Harita</a></li>
                         {% if user.is_authenticated %}
@@ -781,9 +827,9 @@
                             <li><a href="{% url 'giris_yap' %}" class="text-decoration-none">Giriş Yap</a></li>
                         {% endif %}
                         <li><a href="{% url 'gizlilik_politikasi' %}" class="text-decoration-none">Gizlilik Politikası & KVKK</a></li>
-                        <li><a href="{% url 'api_docs' %}" class="text-decoration-none"><i class="bi bi-braces text-info me-1"></i>REST API v1 & Dokümantasyon</a></li>
+                        <li><a href="{% url 'api_docs' %}" class="text-decoration-none"><i class="bi bi-braces ke-accent-text me-1"></i>REST API v1 & Dokümantasyon</a></li>
                         <li>
-                            <button type="button" class="btn btn-link p-0 text-warning text-decoration-none fw-semibold small text-start" data-bs-toggle="modal" data-bs-target="#pwaKurulumModal">
+                            <button type="button" class="btn btn-link p-0 ke-accent-text text-decoration-none fw-semibold small text-start" data-bs-toggle="modal" data-bs-target="#pwaKurulumModal">
                                 <i class="bi bi-phone-fill me-1"></i>iPhone / Android'e Uygulama Olarak Kur
                             </button>
                         </li>
@@ -791,9 +837,9 @@
                 </div>
 
                 <div class="col-12 col-sm-6 col-lg-4">
-                    <h6 class="text-uppercase fw-bold text-warning mb-3 small">İletişim & Destek</h6>
+                    <h6 class="text-uppercase fw-bold ke-accent-text mb-3 small">İletişim & Destek</h6>
                     <ul class="list-unstyled d-grid gap-2 small mb-0">
-                        <li><i class="bi bi-geo-alt-fill text-warning me-2"></i>Samsun, Türkiye</li>
+                        <li><i class="bi bi-geo-alt-fill ke-accent-text me-2"></i>Samsun, Türkiye</li>
                         <li>
                             <a href="https://wa.me/905015795083?text=Merhaba,%20Kamp%C3%BCsEvim%20destek%20hatt%C4%B1ndan%20ula%C5%9F%C4%B1yorum." target="_blank" class="text-decoration-none">
                                 <i class="bi bi-whatsapp text-success me-2"></i>0501 579 50 83 (WhatsApp Destek)
@@ -815,7 +861,7 @@
 
             <hr class="border-secondary border-opacity-25 my-4">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-secondary">
-                <div>© 2026 <strong class="text-warning">Ömer Faruk Özcan</strong> | KampüsEvim Projesi</div>
+                <div>© 2026 <strong class="ke-accent-text">Ömer Faruk Özcan</strong> | KampüsEvim Projesi</div>
                 <div>Samsun'daki Üniversite Öğrencileri İçin Geliştirilmiştir</div>
             </div>
         </div>
@@ -825,8 +871,8 @@
     <div class="modal fade" id="pwaKurulumModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4">
-                <div class="modal-header text-white rounded-top-4" style="background: linear-gradient(135deg, #0b1c44, #1d4ed8);">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-phone-fill text-warning me-2"></i>KampüsEvim'i Telefonunuza Kurun</h5>
+                <div class="modal-header text-white rounded-top-4" style="background: linear-gradient(135deg, #111827, #27272a); border-bottom: 3px solid #e11d48;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-phone-fill ke-accent-text me-2"></i>KampüsEvim'i Telefonunuza Kurun</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4">
@@ -882,18 +928,18 @@
 
     <!-- YÜZEN KAMPÜSAİ YAPAY ZEKA ASİSTANI -->
     <button type="button" id="keAiFab" class="ke-ai-fab" aria-label="KampüsAI Asistanı Aç" title="KampüsAI Asistan">
-        <i class="bi bi-stars text-warning fs-5"></i>
+        <i class="bi bi-stars ke-accent-text fs-5"></i>
         <span class="d-none d-sm-inline">KampüsAI Asistan</span>
     </button>
 
     <div id="keAiPanel" class="ke-ai-panel d-none" role="dialog" aria-label="KampüsAI Yapay Zeka Asistanı">
         <div class="ke-ai-header d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
-                <span class="rounded-circle bg-warning text-dark d-inline-flex align-items-center justify-content-center fw-bold" style="width:34px;height:34px;">
+                <span class="rounded-circle ke-badge-coral d-inline-flex align-items-center justify-content-center fw-bold" style="width:34px;height:34px;">
                     <i class="bi bi-robot"></i>
                 </span>
                 <div>
-                    <div class="fw-bold lh-1">KampüsAI <span class="badge bg-warning text-dark ms-1" style="font-size:0.65rem;">YAPAY ZEKA</span></div>
+                    <div class="fw-bold lh-1">KampüsAI <span class="badge ke-badge-coral ms-1" style="font-size:0.65rem;">YAPAY ZEKA</span></div>
                     <small style="font-size:0.72rem;color:rgba(255,255,255,0.8);">Akıllı Ev Arkadaşı & İlan Asistanı</small>
                 </div>
             </div>
@@ -974,7 +1020,7 @@
                     const imgHtml = ilan.resim
                         ? `<img src="${escapeHtml(ilan.resim)}" style="width:68px;height:68px;object-fit:cover;border-radius:8px;flex-shrink:0;" alt="">`
                         : '';
-                    const nedenHtml = (ilan.nedenler || []).map(n => `<span style="background:#eff6ff;color:#1d4ed8;font-size:0.68rem;font-weight:700;padding:2px 6px;border-radius:6px;">${escapeHtml(n)}</span>`).join(' ');
+                    const nedenHtml = (ilan.nedenler || []).map(n => `<span style="background:#fff1f2;color:#be123c;font-size:0.68rem;font-weight:700;padding:2px 6px;border-radius:6px;">${escapeHtml(n)}</span>`).join(' ');
                     a.innerHTML = `
                         ${imgHtml}
                         <div style="min-width:0;flex:1;">
@@ -1017,7 +1063,7 @@
                 .then(r => r.json())
                 .then(data => {
                     const motorRozet = data.kaynak === 'gemini'
-                        ? '<div class="mt-1"><span style="font-size:0.66rem;background:#eff6ff;color:#1d4ed8;padding:2px 6px;border-radius:6px;font-weight:700;">✨ Gemini AI</span></div>'
+                        ? '<div class="mt-1"><span style="font-size:0.66rem;background:#fff1f2;color:#be123c;padding:2px 6px;border-radius:6px;font-weight:700;">✨ Gemini AI</span></div>'
                         : '';
                     loading.innerHTML = formatBotText(data.yanit || 'Yanıt oluşturulamadı.') + motorRozet;
                     renderIlanlar(data.ilanlar, data.toplam_eslesen, data.filtre_url);
@@ -1100,12 +1146,12 @@
     {% block extra_js %}{% endblock %}
     <!-- KVKK Çerez & Analitik Bilgilendirme Bandı (Sol Alt — KampüsAI ile çakışmaz) -->
     <div id="keCookieBanner" class="d-none position-fixed bottom-0 start-0 m-3 p-3 rounded-4 shadow-lg text-white"
-         style="max-width: min(390px, calc(100vw - 92px)); z-index: 1040; background: rgba(11, 28, 68, 0.96); border: 1px solid rgba(251, 191, 36, 0.45); backdrop-filter: blur(10px);">
+         style="max-width: min(390px, calc(100vw - 92px)); z-index: 1040; background: #111827; border: 1px solid rgba(244, 63, 94, 0.55);">
         <div class="d-flex align-items-start gap-2 mb-2">
-            <i class="bi bi-shield-check text-warning fs-5"></i>
-            <div class="small" style="line-height: 1.45; color: #e2e8f0;">
+            <i class="bi bi-shield-check ke-accent-text fs-5"></i>
+            <div class="small" style="line-height: 1.45; color: #e4e4e7;">
                 Platform deneyimini ölçmek için anonimleştirilmiş <strong>Google Analytics</strong> ve zorunlu oturum çerezleri kullanılır.
-                <a href="{% url 'gizlilik_politikasi' %}" class="text-warning text-decoration-underline">KVKK Metni</a>
+                <a href="{% url 'gizlilik_politikasi' %}" class="ke-accent-text text-decoration-underline">KVKK Metni</a>
             </div>
         </div>
         <div class="d-flex justify-content-end gap-2">
@@ -1231,7 +1277,7 @@
                         plugins.StatusBar.setStyle({ style: 'DARK' }).catch(function() {});
                     }
                     if (typeof plugins.StatusBar.setBackgroundColor === 'function') {
-                        plugins.StatusBar.setBackgroundColor({ color: '#0b1c44' }).catch(function() {});
+                        plugins.StatusBar.setBackgroundColor({ color: '#111827' }).catch(function() {});
                     }
                 }
                 if (plugins.SplashScreen && typeof plugins.SplashScreen.hide === 'function') {

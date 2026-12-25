@@ -6,8 +6,8 @@
 {% block extra_head %}
 <style>
     .ke-hero {
-        background: radial-gradient(circle at 85% 20%, rgba(251, 191, 36, 0.22), transparent 42%),
-                    linear-gradient(135deg, #0b1c44 0%, #14337a 52%, #1d4ed8 100%);
+        background: radial-gradient(circle at 85% 20%, rgba(244, 63, 94, 0.24), transparent 44%),
+                    linear-gradient(135deg, #090d16 0%, #18181b 52%, #27272a 100%);
         color: #ffffff;
         padding: 4.2rem 0 4.8rem;
         position: relative;
@@ -17,27 +17,27 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(251, 113, 133, 0.35);
         backdrop-filter: blur(8px);
         padding: 6px 16px;
         border-radius: 999px;
         font-size: 0.85rem;
         font-weight: 600;
-        color: #fef3c7;
+        color: #ffe4e6;
     }
     .ke-hero-search {
         background: #ffffff;
         border-radius: 16px;
         padding: 12px;
-        box-shadow: 0 20px 45px rgba(7, 17, 39, 0.35);
+        box-shadow: 0 20px 45px rgba(9, 13, 22, 0.38);
     }
     .ke-stat-card {
         background: #ffffff;
         border-radius: 16px;
-        border: 1px solid rgba(15, 37, 87, 0.08);
+        border: 1px solid rgba(24, 24, 27, 0.08);
         padding: 1.35rem 1.25rem;
-        box-shadow: 0 10px 26px rgba(15, 37, 87, 0.08);
+        box-shadow: 0 10px 26px rgba(24, 24, 27, 0.07);
         transition: transform 0.25s ease;
     }
     .ke-stat-card:hover {
@@ -56,7 +56,7 @@
         width: 44px;
         height: 44px;
         border-radius: 12px;
-        background: linear-gradient(135deg, #0f2557, #2563eb);
+        background: linear-gradient(135deg, #18181b, #e11d48);
         color: #ffffff;
         font-weight: 800;
         display: inline-flex;
@@ -65,20 +65,20 @@
         font-size: 1.15rem;
     }
     .ke-promo-card {
-        background: radial-gradient(circle at 90% 15%, rgba(251, 191, 36, 0.18), transparent 42%),
-                    linear-gradient(135deg, #091838 0%, #102a63 55%, #173d8c 100%);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: radial-gradient(circle at 90% 15%, rgba(244, 63, 94, 0.22), transparent 45%),
+                    linear-gradient(135deg, #090d16 0%, #18181b 55%, #27272a 100%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 22px;
-        box-shadow: 0 22px 50px rgba(7, 17, 39, 0.22);
+        box-shadow: 0 22px 50px rgba(9, 13, 22, 0.24);
         overflow: hidden;
     }
     .ke-video-shell {
         position: relative;
         border-radius: 16px;
         overflow: hidden;
-        background: #061026;
-        border: 2px solid rgba(251, 191, 36, 0.45);
-        box-shadow: 0 18px 42px rgba(2, 8, 23, 0.55);
+        background: #090d16;
+        border: 2px solid rgba(244, 63, 94, 0.48);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
         aspect-ratio: 16 / 9;
     }
     .ke-video-shell video {
@@ -86,7 +86,7 @@
         height: 100%;
         display: block;
         object-fit: contain;
-        background: #061026;
+        background: #090d16;
     }
     .ke-play-overlay {
         position: absolute;
@@ -95,7 +95,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: rgba(7, 18, 42, 0.28);
+        background: rgba(9, 13, 22, 0.30);
         cursor: pointer;
         transition: background 0.25s ease, opacity 0.25s ease;
         border: 0;
@@ -103,19 +103,19 @@
         padding: 0;
     }
     .ke-play-overlay:hover {
-        background: rgba(7, 18, 42, 0.14);
+        background: rgba(9, 13, 22, 0.14);
     }
     .ke-play-circle {
         width: 76px;
         height: 76px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #f5b700, #ffd447);
-        color: #091838;
+        background: linear-gradient(135deg, #f43f5e, #e11d48);
+        color: #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 2rem;
-        box-shadow: 0 0 0 10px rgba(245, 183, 0, 0.24), 0 14px 32px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 0 0 10px rgba(225, 29, 72, 0.26), 0 14px 32px rgba(0, 0, 0, 0.45);
         transition: transform 0.22s ease;
     }
     .ke-play-overlay:hover .ke-play-circle {
@@ -143,7 +143,7 @@
         background: #ffffff;
         border-radius: 16px;
         padding: 6px 6px 6px 14px;
-        box-shadow: 0 12px 30px rgba(6, 16, 40, 0.35);
+        box-shadow: 0 12px 30px rgba(9, 13, 22, 0.36);
         display: flex;
         align-items: center;
         gap: 8px;
@@ -154,7 +154,7 @@
         box-shadow: none !important;
         padding: 8px 4px !important;
         font-size: 0.94rem;
-        color: #0f172a;
+        color: #111827;
         background: transparent;
         flex: 1;
         min-width: 0;
@@ -164,14 +164,14 @@
         height: 44px;
         border-radius: 12px;
         border: none;
-        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-        color: #0b1c44;
+        background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+        color: #ffffff;
         font-size: 1.15rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.38);
+        box-shadow: 0 4px 12px rgba(225, 29, 72, 0.38);
     }
     .ke-mobile-stat-grid {
         display: grid;
@@ -181,10 +181,10 @@
     .ke-mobile-stat-item {
         background: #ffffff;
         border-radius: 16px;
-        border: 1px solid rgba(15, 37, 87, 0.08);
+        border: 1px solid rgba(24, 24, 27, 0.08);
         padding: 12px 6px 10px;
         text-align: center;
-        box-shadow: 0 8px 20px rgba(15, 37, 87, 0.09);
+        box-shadow: 0 8px 20px rgba(24, 24, 27, 0.07);
     }
     .ke-mobile-stat-ico {
         width: 34px;
@@ -199,7 +199,7 @@
     .ke-mobile-stat-num {
         font-size: 1.15rem;
         font-weight: 800;
-        color: #0b1c44;
+        color: #111827;
         line-height: 1.1;
     }
     .ke-mobile-stat-lbl {
@@ -214,7 +214,7 @@
         align-items: center;
         gap: 12px;
         background: #ffffff;
-        border: 1px solid rgba(15, 37, 87, 0.08);
+        border: 1px solid rgba(24, 24, 27, 0.08);
         border-radius: 16px;
         padding: 10px;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
@@ -262,8 +262,8 @@
     @media (max-width: 767.98px) {
         .ke-hero {
             padding: 1.35rem 0 3.7rem;
-            background: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.35), transparent 55%),
-                        linear-gradient(180deg, #091738 0%, #102a63 62%, #173d8c 100%);
+            background: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.28), transparent 55%),
+                        linear-gradient(180deg, #090d16 0%, #18181b 62%, #27272a 100%);
         }
         .ke-hero h1 {
             font-size: 1.52rem !important;
@@ -307,12 +307,12 @@
         <div class="row align-items-center g-4">
             <div class="col-lg-9 mx-auto text-center">
                 <div class="ke-hero-badge mb-3 d-none d-md-inline-flex">
-                    <i class="bi bi-patch-check-fill text-warning"></i>
+                    <i class="bi bi-patch-check-fill" style="color:#fb7185;"></i>
                     Sadece .edu.tr, Güncel Öğrenci Belgesi & Adli Sicil Doğrulamalı Topluluk
                 </div>
                 <h1 class="display-5 fw-800 mb-3" style="font-weight: 800; letter-spacing: -0.025em; line-height: 1.18;">
                     Kampüsüne Yakın, Yaşam Tarzına Uyumlu<br class="d-md-none">
-                    <span style="color:#fbbf24;">Güvenli Ev Arkadaşını Bul</span>
+                    <span style="color:#fb7185;">Güvenli Ev Arkadaşını Bul</span>
                 </h1>
                 <p class="lead mb-4 mx-auto d-none d-md-block" style="color: rgba(255,255,255,0.85); max-width: 720px;">
                     Atakum, İlkadım, Canik ve Ballıca çevresinde öğrenci evi veya oda arkadaşı arıyorsan; yapay uyum skoru, interaktif harita ve güvenli mesajlaşma ile doğru kişiyi dakikalar içinde keşfet.
@@ -379,8 +379,8 @@
                             <i class="bi bi-map-fill me-1"></i>İlanları & Haritayı İncele
                         </a>
                     {% endif %}
-                    <a href="#tanitim-filmi" id="keHeroPlayBtn" class="btn btn-outline-warning px-4 py-2 rounded-3 fw-semibold text-nowrap">
-                        <i class="bi bi-play-circle-fill me-1"></i>Tanıtım Filmini İzle
+                    <a href="#tanitim-filmi" id="keHeroPlayBtn" class="btn btn-outline-light px-4 py-2 rounded-3 fw-semibold text-nowrap" style="border-color: rgba(251, 113, 133, 0.65); color: #ffe4e6;">
+                        <i class="bi bi-play-circle-fill me-1" style="color:#fb7185;"></i>Tanıtım Filmini İzle
                     </a>
                 </div>
             </div>
@@ -409,14 +409,14 @@
             <div class="ke-mobile-stat-lbl">Onaylı Adli<br>Sicil</div>
         </div>
         <div class="ke-mobile-stat-item">
-            <div class="ke-mobile-stat-ico bg-warning bg-opacity-25" style="color:#d97706;">
+            <div class="ke-mobile-stat-ico" style="background:#f4f4f5; color:#18181b;">
                 <i class="bi bi-house-fill"></i>
             </div>
             <div class="ke-mobile-stat-num">{{ istatistikler.aktif_ilan }}</div>
             <div class="ke-mobile-stat-lbl">Aktif<br>İlan</div>
         </div>
         <div class="ke-mobile-stat-item">
-            <div class="ke-mobile-stat-ico bg-info bg-opacity-10 text-primary">
+            <div class="ke-mobile-stat-ico bg-primary bg-opacity-10 text-primary">
                 <i class="bi bi-chat-dots-fill"></i>
             </div>
             <div class="ke-mobile-stat-num">{{ istatistikler.toplam_etkilesim }}</div>
@@ -450,8 +450,8 @@
         </div>
         <div class="col-6 col-lg-3">
             <div class="ke-stat-card h-100 d-flex align-items-center gap-3">
-                <div class="ke-stat-icon bg-warning bg-opacity-25 text-warning">
-                    <i class="bi bi-houses-fill" style="color:#b45309;"></i>
+                <div class="ke-stat-icon" style="background:#f4f4f5; color:#18181b;">
+                    <i class="bi bi-houses-fill"></i>
                 </div>
                 <div>
                     <div class="fs-3 fw-bold text-dark lh-1">{{ istatistikler.aktif_ilan }}</div>
@@ -461,7 +461,7 @@
         </div>
         <div class="col-6 col-lg-3">
             <div class="ke-stat-card h-100 d-flex align-items-center gap-3">
-                <div class="ke-stat-icon bg-info bg-opacity-10 text-info">
+                <div class="ke-stat-icon bg-primary bg-opacity-10 text-primary">
                     <i class="bi bi-chat-heart-fill"></i>
                 </div>
                 <div>
@@ -479,7 +479,7 @@
     <div class="ke-promo-card p-4 p-lg-5 text-white">
         <div class="row align-items-center g-4">
             <div class="col-lg-5">
-                <span class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill mb-3">
+                <span class="badge ke-badge-coral fw-bold px-3 py-2 rounded-pill mb-3">
                     <i class="bi bi-camera-reels-fill me-1"></i>2 Dakikada KampüsEvim
                 </span>
                 <h2 class="fw-bold mb-3" style="line-height: 1.22;">
@@ -489,8 +489,8 @@
                     Samsun'daki tüm üniversite öğrencileri için geliştirilen .edu.tr, güncel öğrenci belgesi ve adli sicil doğrulaması, tam konum haritası, anlık e-posta bildirimi ve Google Gemini destekli KampüsAI deneyimini tek videoda izleyin.
                 </p>
                 <div class="d-flex flex-wrap gap-2 mb-4">
-                    <span class="ke-promo-chip"><i class="bi bi-volume-up-fill text-warning"></i>Türkçe Sesli Anlatım</span>
-                    <span class="ke-promo-chip"><i class="bi bi-stars text-info"></i>Canlı Ekran Görüntüleri</span>
+                    <span class="ke-promo-chip"><i class="bi bi-volume-up-fill" style="color:#fb7185;"></i>Türkçe Sesli Anlatım</span>
+                    <span class="ke-promo-chip"><i class="bi bi-stars" style="color:#fda4af;"></i>Canlı Ekran Görüntüleri</span>
                     <span class="ke-promo-chip"><i class="bi bi-badge-hd-fill text-success"></i>HD 16:9</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
@@ -542,8 +542,8 @@
                 <div class="ke-mobile-card">
                     <a href="{% url 'ilan_detay' ilan.id %}" class="ke-mobile-thumb text-decoration-none">
                         {% if ilan.ilan_turu == 'Oda Arayan' %}
-                            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-1" style="background: linear-gradient(135deg, #0f2557, #1d4ed8);">
-                                <i class="bi bi-mortarboard-fill text-warning fs-4"></i>
+                            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-1" style="background: linear-gradient(135deg, #111827, #27272a, #be123c);">
+                                <i class="bi bi-mortarboard-fill fs-4" style="color:#fda4af;"></i>
                                 <span style="font-size:0.62rem;font-weight:700;">Oda Arıyor</span>
                             </div>
                         {% elif ilan.ilan_resmi %}
@@ -601,11 +601,11 @@
                 <div class="ke-listing-card h-100 d-flex flex-column">
                     <div class="ke-img-wrap">
                         {% if ilan.ilan_turu == 'Oda Arayan' %}
-                            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-3" style="background: linear-gradient(135deg, #0f2557 0%, #1e40af 55%, #0ea5e9 100%);">
-                                <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center fw-bold shadow mb-2" style="width: 58px; height: 58px; font-size: 1.5rem;">
+                            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-3" style="background: linear-gradient(135deg, #111827 0%, #27272a 55%, #be123c 100%);">
+                                <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold shadow mb-2" style="width: 58px; height: 58px; font-size: 1.5rem; background: #e11d48;">
                                     {% if user.is_authenticated %}{{ ilan.kullanici.username|make_list|first|upper }}{% else %}<i class="bi bi-mortarboard-fill"></i>{% endif %}
                                 </div>
-                                <span class="badge bg-warning text-dark fw-bold mb-1 px-3 py-1">🔍 ODA ARIYOR</span>
+                                <span class="badge ke-badge-coral fw-bold mb-1 px-3 py-1">🔍 ODA ARIYOR</span>
                                 <small class="fw-semibold" style="color: rgba(255,255,255,0.92);">
                                     {% if user.is_authenticated and ilan.sahip_profili and ilan.sahip_profili.bolum %}🎓 {{ ilan.sahip_profili.bolum }}{% else %}🎓 Doğrulanmış Öğrenci{% endif %}
                                 </small>
@@ -642,7 +642,7 @@
                                     <span class="badge bg-success shadow-sm px-2 py-2">🤝 %{{ ilan.eslesme_puani }} Uyum</span>
                                 {% endif %}
                             {% else %}
-                                <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-warning text-dark{% endif %} shadow-sm px-2 py-2">
+                                <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-dark{% endif %} shadow-sm px-2 py-2">
                                     {{ ilan.ilan_turu }}
                                 </span>
                             {% endif %}
@@ -699,7 +699,7 @@
 <!-- 3 ADIMDA NASIL ÇALIŞIR? -->
 <section class="mb-5 ke-order-steps">
     <div class="text-center mb-4">
-        <span class="badge bg-warning bg-opacity-25 text-dark fw-bold px-3 py-2 rounded-pill mb-2">⚡ Nasıl Çalışır?</span>
+        <span class="badge ke-badge-coral-soft fw-bold px-3 py-2 rounded-pill mb-2">⚡ Nasıl Çalışır?</span>
         <h2 class="fw-bold">3 Adımda Güvenli Ev Arkadaşı</h2>
         <p class="text-muted mb-0">Üniversite öğrencileri için sıfırdan tasarlanan 3 katmanlı güvenlik ve eşleşme süreci</p>
     </div>
@@ -738,10 +738,10 @@
 
 <!-- KURUMSAL GÜVENLİK & KVKK VURGUSU -->
 <section class="mb-3">
-    <div class="p-4 p-md-5 rounded-4 text-white shadow-sm" style="background: linear-gradient(120deg, #0f2557 0%, #1e40af 100%);">
+    <div class="p-4 p-md-5 rounded-4 text-white shadow-sm" style="background: linear-gradient(120deg, #111827 0%, #27272a 62%, #881337 100%);">
         <div class="row align-items-center g-4">
             <div class="col-lg-8">
-                <span class="badge bg-warning text-dark fw-bold mb-2">🛡️ Kurumsal Güvenlik Standardı</span>
+                <span class="badge ke-badge-coral fw-bold mb-2">🛡️ Kurumsal Güvenlik Standardı</span>
                 <h3 class="fw-bold mb-2">Öğrenci Güvenliği ve KVKK Önceliğimizdir</h3>
                 <p class="mb-0" style="color: rgba(255,255,255,0.85); line-height: 1.65;">
                     KampüsEvim'de tüm üyeler kayıt anında .edu.tr e-posta, güncel öğrenci belgesi ve adli sicil doğrulamasından geçer; belgeler herkese açık alan dışında yalnızca doğrulama amacıyla saklanır ve üçüncü taraflarla paylaşılmaz.

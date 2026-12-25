@@ -21,8 +21,8 @@
     .ke-filter-box {
         background: #ffffff;
         border-radius: 16px;
-        border: 1px solid rgba(15, 37, 87, 0.08);
-        box-shadow: 0 8px 24px rgba(15, 37, 87, 0.06);
+        border: 1px solid rgba(24, 24, 27, 0.08);
+        box-shadow: 0 8px 24px rgba(24, 24, 27, 0.06);
     }
     .ke-view-switch .btn {
         border-radius: 10px;
@@ -38,9 +38,9 @@
         width: 230px !important;
     }
     .ke-cluster-badge {
-        background: linear-gradient(135deg, #0f2557, #1d4ed8);
+        background: linear-gradient(135deg, #18181b, #e11d48);
         color: #ffffff;
-        border: 3px solid #fbbf24;
+        border: 3px solid #ffffff;
         border-radius: 50%;
         width: 38px;
         height: 38px;
@@ -49,7 +49,7 @@
         justify-content: center;
         font-weight: 800;
         font-size: 13px;
-        box-shadow: 0 4px 12px rgba(15, 37, 87, 0.38);
+        box-shadow: 0 4px 12px rgba(24, 24, 27, 0.38);
     }
 </style>
 {% endblock %}
@@ -60,7 +60,7 @@
     <div>
         <h2 class="fw-bold mb-1" style="color: var(--ke-navy);">
             <i class="bi bi-houses-fill text-primary me-2"></i>Tüm Öğrenci İlanları
-            <span class="badge bg-primary bg-opacity-10 text-primary fs-6 ms-1">{{ toplam_ilan_sayisi|default:ilanlar|length }} İlan</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary fs-6 ms-1">{{ toplam_ilan_sayisi }} İlan</span>
         </h2>
         <p class="text-muted small mb-0">Kampüse yakınlık, bütçe ve yaşam alışkanlıklarına göre filtrele veya haritada keşfet.</p>
     </div>
@@ -181,7 +181,7 @@
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.274" data-lng="36.364" data-zoom="14">🎓 Canik Kampüsü</button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.488" data-lng="36.078" data-zoom="14">🎓 Ballıca Kampüsü</button>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill js-harita-odak" data-lat="41.345" data-lng="36.245" data-zoom="13">🎓 OMÜ / Atakum</button>
-            <button type="button" id="btnTamKonumToggle" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill">📌 Tam Konumlar: Açık</button>
+            <button type="button" id="btnTamKonumToggle" class="btn btn-sm btn-dark fw-bold rounded-pill">📌 Tam Konumlar: Açık</button>
         </div>
         <span class="small text-muted">
             {% if konum_gizli %}
@@ -201,11 +201,11 @@
             <div class="ke-listing-card h-100 d-flex flex-column position-relative">
                 <div class="ke-img-wrap">
                     {% if ilan.ilan_turu == 'Oda Arayan' %}
-                        <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-3" style="background: linear-gradient(135deg, #0f2557 0%, #1e40af 55%, #0ea5e9 100%);">
-                            <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center fw-bold shadow mb-2" style="width: 58px; height: 58px; font-size: 1.5rem;">
+                        <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-3" style="background: linear-gradient(135deg, #111827 0%, #27272a 55%, #be123c 100%);">
+                            <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold shadow mb-2" style="width: 58px; height: 58px; font-size: 1.5rem; background: #e11d48;">
                                 {% if request.user.is_authenticated %}{{ ilan.kullanici.username|make_list|first|upper }}{% else %}<i class="bi bi-mortarboard-fill"></i>{% endif %}
                             </div>
-                            <span class="badge bg-warning text-dark fw-bold mb-1 px-3 py-1">🔍 ODA ARIYOR</span>
+                            <span class="badge ke-badge-coral fw-bold mb-1 px-3 py-1">🔍 ODA ARIYOR</span>
                             <small class="fw-semibold" style="color: rgba(255,255,255,0.92);">
                                 {% if request.user.is_authenticated and ilan.sahip_profili and ilan.sahip_profili.bolum %}🎓 {{ ilan.sahip_profili.bolum }}{% else %}🎓 Doğrulanmış Öğrenci{% endif %}
                             </small>
@@ -243,7 +243,7 @@
                                 <span class="badge bg-success shadow-sm px-2 py-2">🤝 %{{ ilan.eslesme_puani }} Uyum</span>
                             {% endif %}
                         {% else %}
-                            <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-warning text-dark{% endif %} shadow-sm px-2 py-2">
+                            <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-dark{% endif %} shadow-sm px-2 py-2">
                                 {{ ilan.ilan_turu }}
                             </span>
                         {% endif %}
@@ -405,7 +405,7 @@ document.addEventListener('DOMContentLoaded', function() {
         kampusler.forEach(k => {
             const kampusIcon = L.divIcon({
                 className: 'custom-campus-pin',
-                html: `<div style="display:inline-block;background:#f59e0b;color:#0f172a;font-weight:800;padding:4px 10px;border-radius:999px;font-size:11px;white-space:nowrap;border:2px solid #0f2557;box-shadow:0 3px 10px rgba(0,0,0,0.25);">${k.kisa}</div>`,
+                html: `<div style="display:inline-block;background:#e11d48;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:11px;white-space:nowrap;border:2px solid #111827;box-shadow:0 3px 10px rgba(0,0,0,0.28);">${k.kisa}</div>`,
                 iconSize: null,
                 iconAnchor: [55, 14]
             });
@@ -435,8 +435,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const fiyatIcon = L.divIcon({
                 className: 'custom-price-pin',
                 html: `<div style="position:relative;display:inline-flex;flex-direction:column;align-items:center;">
-                    <div style="background:#0f2557;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #fbbf24;box-shadow:0 4px 12px rgba(0,0,0,0.32);">${ilan.fiyat.toLocaleString('tr-TR')} ₺</div>
-                    <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #fbbf24;margin-top:-1px;"></div>
+                    <div style="background:#111827;color:#ffffff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;border:2px solid #f43f5e;box-shadow:0 4px 12px rgba(0,0,0,0.34);">${ilan.fiyat.toLocaleString('tr-TR')} ₺</div>
+                    <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #f43f5e;margin-top:-1px;"></div>
                 </div>`,
                 iconSize: null,
                 iconAnchor: [38, 30]
@@ -448,24 +448,24 @@ document.addEventListener('DOMContentLoaded', function() {
             const yerEtiket = (!ilan.konum_gizli && ilan.mahalle) ? `${ilan.ilce} / ${ilan.mahalle}` : `${ilan.ilce} (Yaklaşık Bölge)`;
             const yolTarifiUrl = `https://www.google.com/maps/dir/?api=1&destination=${ilan.lat},${ilan.lng}`;
             const konumBilgiSatiri = ilan.konum_gizli
-                ? `<div style="font-size:10.5px;color:#b45309;margin-bottom:8px;">🔒 Tam sokak konumu ve yol tarifi üyelere özeldir</div>`
+                ? `<div style="font-size:10.5px;color:#be123c;margin-bottom:8px;">🔒 Tam sokak konumu ve yol tarifi üyelere özeldir</div>`
                 : `<div style="font-size:10.5px;color:#64748b;margin-bottom:8px;">Tam Konum: ${Number(ilan.lat).toFixed(5)}, ${Number(ilan.lng).toFixed(5)}</div>`;
             const yolTarifiButonu = ilan.konum_gizli
-                ? `<a href="/giris/?next=${encodeURIComponent(ilan.url)}" style="background:#fef3c7;color:#92400e;text-decoration:none;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;border:1px solid #fcd34d;">🔒 Giriş Yap</a>`
-                : `<a href="${yolTarifiUrl}" target="_blank" rel="noopener" style="background:#f1f5f9;color:#0f2557;text-decoration:none;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;">🧭 Yol Tarifi</a>`;
+                ? `<a href="/giris/?next=${encodeURIComponent(ilan.url)}" style="background:#fff1f2;color:#be123c;text-decoration:none;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;border:1px solid #fecdd3;">🔒 Giriş Yap</a>`
+                : `<a href="${yolTarifiUrl}" target="_blank" rel="noopener" style="background:#f4f4f5;color:#111827;text-decoration:none;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;border:1px solid #d4d4d8;">🧭 Yol Tarifi</a>`;
 
             const popupHtml = `
                 <div>
                     ${resimHtml}
                     <div style="padding:10px 12px;">
-                        <div style="font-size:11px;font-weight:700;color:#1d4ed8;margin-bottom:3px;">📍 ${yerEtiket} • ${ilan.oda_sayisi}</div>
-                        <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:4px;line-height:1.3;">${ilan.baslik}</div>
+                        <div style="font-size:11px;font-weight:700;color:#e11d48;margin-bottom:3px;">📍 ${yerEtiket} • ${ilan.oda_sayisi}</div>
+                        <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:4px;line-height:1.3;">${ilan.baslik}</div>
                         ${konumBilgiSatiri}
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                             <strong style="color:#15803d;font-size:14px;">${ilan.fiyat.toLocaleString('tr-TR')} ₺/Ay</strong>
                             <div style="display:flex;gap:5px;">
                                 ${yolTarifiButonu}
-                                <a href="${ilan.url}" style="background:#1d4ed8;color:#fff;text-decoration:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;">İncele ➔</a>
+                                <a href="${ilan.url}" style="background:#e11d48;color:#fff;text-decoration:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;">İncele ➔</a>
                             </div>
                         </div>
                     </div>

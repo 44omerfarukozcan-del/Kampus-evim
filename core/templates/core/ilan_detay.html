@@ -52,9 +52,9 @@
 </nav>
 
 {% if detay_kilitli %}
-<div class="alert border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 text-white" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 100%);">
+<div class="alert border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 text-white" style="background: linear-gradient(135deg, #111827 0%, #27272a 60%, #9f1239 100%);">
     <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center flex-shrink-0 fw-bold" style="width: 48px; height: 48px; font-size: 1.3rem;">
+        <div class="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0 fw-bold" style="width: 48px; height: 48px; font-size: 1.3rem; background: #e11d48;">
             <i class="bi bi-shield-lock-fill"></i>
         </div>
         <div>
@@ -65,7 +65,7 @@
         </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn btn-warning text-dark fw-bold rounded-3 px-3">
+        <a href="{% url 'giris_yap' %}?next={{ request.path }}" class="btn ke-btn-gold fw-bold rounded-3 px-3">
             <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap
         </a>
         <a href="{% url 'kayit_ol' %}" class="btn btn-outline-light fw-bold rounded-3 px-3">
@@ -81,11 +81,11 @@
         <div class="ke-card p-3 p-md-4 mb-4">
             <!-- ÇOKLU FOTOĞRAF GALERİSİ veya ODA ARAYAN ÖĞRENCİ KARTI -->
             {% if ilan.ilan_turu == 'Oda Arayan' %}
-                <div class="rounded-4 p-4 p-md-5 mb-4 text-white text-center shadow-sm" style="background: linear-gradient(135deg, #0b1c44 0%, #1d4ed8 60%, #0ea5e9 100%);">
-                    <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold shadow" style="width: 78px; height: 78px; font-size: 2rem;">
+                <div class="rounded-4 p-4 p-md-5 mb-4 text-white text-center shadow-sm" style="background: linear-gradient(135deg, #111827 0%, #27272a 58%, #be123c 100%);">
+                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold shadow" style="width: 78px; height: 78px; font-size: 2rem; background: #e11d48;">
                         {% if detay_kilitli %}<i class="bi bi-mortarboard-fill"></i>{% else %}{{ ilan.kullanici.username|make_list|first|upper }}{% endif %}
                     </div>
-                    <span class="badge bg-warning text-dark fw-bold px-3 py-2 mb-2">🔍 KALACAK ODA / EV ARIYOR</span>
+                    <span class="badge ke-badge-coral fw-bold px-3 py-2 mb-2">🔍 KALACAK ODA / EV ARIYOR</span>
                     {% if detay_kilitli %}
                         <h4 class="fw-bold mb-1">Doğrulanmış Üniversite Öğrencisi 🔒</h4>
                         <p class="mb-2 small" style="color: rgba(255,255,255,0.88);">
@@ -147,7 +147,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
                 <div>
                     <div class="d-flex flex-wrap gap-1 mb-2">
-                        <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-warning text-dark{% endif %} px-3 py-2">{{ ilan.ilan_turu }}</span>
+                        <span class="badge {% if ilan.ilan_turu == 'Ev Arkadaşı Arayan' %}bg-primary{% else %}bg-dark{% endif %} px-3 py-2">{{ ilan.ilan_turu }}</span>
                         <span class="badge bg-secondary bg-opacity-10 text-dark px-3 py-2">{{ ilan.oda_sayisi }}</span>
                         <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2"><i class="bi bi-geo-alt-fill me-1"></i>{{ ilan.ilce }}{% if not detay_kilitli and ilan.mahalle %} / {{ ilan.mahalle }}{% endif %}</span>
                         {% if ilan.yayin_durumu != 'Yayında' %}
@@ -199,7 +199,7 @@
 
             <!-- KAMPÜSAİ AKILLI FİYAT, GÜVEN VE UYUM ANALİZİ -->
             {% if ai_analiz %}
-            <div class="p-3 p-md-4 rounded-4 mb-4" style="background: linear-gradient(135deg, #f0f6ff 0%, #fefce8 100%); border: 1px solid #bfdbfe;">
+            <div class="p-3 p-md-4 rounded-4 mb-4" style="background: linear-gradient(135deg, #fff1f2 0%, #fafafa 100%); border: 1px solid #fecdd3;">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div class="fw-bold" style="color: var(--ke-navy);">
                         <i class="bi bi-stars text-primary me-1"></i>KampüsAI Akıllı İlan Analizi
@@ -258,7 +258,7 @@
             </div>
             <div id="detayHaritasi"></div>
             {% else %}
-            <div class="rounded-4 p-4 p-md-5 text-center border" style="background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);">
+            <div class="rounded-4 p-4 p-md-5 text-center border" style="background: linear-gradient(135deg, #fafafa 0%, #fff1f2 100%);">
                 <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
                     <i class="bi bi-geo-alt-fill"></i>
                 </div>
@@ -362,7 +362,7 @@
         <div class="ke-card p-4 mb-4 sticky-lg-top" style="top: 86px; z-index: 2;">
             {% if detay_kilitli %}
                 <div class="text-center mb-3">
-                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold" style="width: 88px; height: 88px; font-size: 2rem; background: linear-gradient(135deg, #0f2557, #2563eb);">
+                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold" style="width: 88px; height: 88px; font-size: 2rem; background: linear-gradient(135deg, #18181b, #e11d48);">
                         <i class="bi bi-shield-lock-fill"></i>
                     </div>
                     <h5 class="fw-bold mb-1">Doğrulanmış Öğrenci</h5>
@@ -409,7 +409,7 @@
                 {% if ilan_sahibi_profili.profil_resmi and 'default.png' not in ilan_sahibi_profili.profil_resmi.name %}
                     <img src="{{ ilan_sahibi_profili.profil_resmi.url }}" class="rounded-circle mb-2 shadow-sm border border-3 border-primary border-opacity-25" style="width: 92px; height: 92px; object-fit: cover;">
                 {% else %}
-                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-2 shadow-sm fw-bold" style="width: 92px; height: 92px; font-size: 2.1rem; background: linear-gradient(135deg, #0f2557, #2563eb);">
+                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-2 shadow-sm fw-bold" style="width: 92px; height: 92px; font-size: 2.1rem; background: linear-gradient(135deg, #18181b, #e11d48);">
                         {{ ilan.kullanici.username|make_list|first|upper }}
                     </div>
                 {% endif %}
@@ -426,7 +426,7 @@
 
             <!-- EŞLEŞME PUANI KUTUSU -->
             {% if eslesme_puani is not None %}
-                <div class="p-3 rounded-3 text-center mb-3" style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #bfdbfe;">
+                <div class="p-3 rounded-3 text-center mb-3" style="background: linear-gradient(135deg, #fff1f2, #ffe4e6); border: 1px solid #fecdd3;">
                     <div class="small fw-bold text-primary mb-1">🤝 Ev Arkadaşlığı Uyumunuz</div>
                     <div class="display-6 fw-bold text-primary mb-1">%{{ eslesme_puani }}</div>
                     <div class="progress mx-auto mb-1" style="height: 8px; max-width: 180px;">
@@ -511,8 +511,8 @@
                     <a href="{% url 'ilan_detay' benzer.id %}" class="d-block text-decoration-none">
                         <div class="ke-img-wrap" style="height: 165px;">
                             {% if benzer.ilan_turu == 'Oda Arayan' %}
-                                <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-2" style="background: linear-gradient(135deg, #0f2557, #1d4ed8, #0ea5e9);">
-                                    <span class="badge bg-warning text-dark fw-bold mb-1">🔍 ODA ARIYOR</span>
+                                <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-2" style="background: linear-gradient(135deg, #111827, #27272a, #be123c);">
+                                    <span class="badge ke-badge-coral fw-bold mb-1">🔍 ODA ARIYOR</span>
                                     <small class="fw-semibold">{% if detay_kilitli %}Doğrulanmış Öğrenci{% else %}@{{ benzer.kullanici.username }}{% endif %}</small>
                                 </div>
                             {% elif benzer.ilan_resmi %}
@@ -608,8 +608,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     L.circle([lat, lng], {
         radius: 25,
-        color: '#1d4ed8',
-        fillColor: '#38bdf8',
+        color: '#e11d48',
+        fillColor: '#fb7185',
         fillOpacity: 0.22,
         weight: 2
     }).addTo(map);

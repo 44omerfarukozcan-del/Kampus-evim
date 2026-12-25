@@ -1166,8 +1166,8 @@ def pwa_manifest(request):
         "scope": "/",
         "display": "standalone",
         "orientation": "portrait-primary",
-        "background_color": "#0b1d44",
-        "theme_color": "#0b1d44",
+        "background_color": "#111827",
+        "theme_color": "#111827",
         "lang": "tr",
         "dir": "ltr",
         "categories": ["education", "lifestyle", "social"],
@@ -1331,7 +1331,7 @@ def sitemap_xml(request):
 
 def pwa_service_worker(request):
     sw_js = """
-const CACHE_NAME = 'kampusevim-pwa-v5';
+const CACHE_NAME = 'kampusevim-pwa-v6';
 self.addEventListener('install', (event) => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
     event.waitUntil(
